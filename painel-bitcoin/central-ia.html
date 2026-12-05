@@ -440,15 +440,15 @@ setInterval(()=>{if(!RM.matches)step();},1000);
 /* ---------- Temas e gráficos ---------- */
 const T=[
  {id:'liquidez',side:'l',t:'Tetos e pisos',s:'Onde o preço pode travar ou parar de cair',title:'Tetos e pisos do preço',sub:'Pense numa escada. Nos tetos, muita gente vende e a alta costuma travar. Nos pisos, muita gente compra e a queda costuma parar. Barra maior = zona mais forte; o % é a distância até lá. O piso de 39,7 mil atrai o preço como um ímã, e ele costuma passar por lá antes de virar.'},
- {id:'custos',side:'l',t:'On-chain',s:'Preço médio que cada grupo pagou',title:'Preço médio de compra × preço atual (US$ mil)',sub:'Todos os grupos estão no prejuízo. Nos fundos de 2015, 2018 e 2022 o preço também caiu abaixo do custo médio do mercado e dos investidores antigos.'},
- {id:'queda',side:'l',t:'Gráfico e tendência',s:'Queda e força do movimento',title:'Tamanho da queda (%)',sub:'O preço está abaixo das médias de 20, 50 e 200 dias. RSI diário em 17: queda rápida demais, o que costuma gerar repiques, mas não marca o fundo sozinho.'},
- {id:'liq',side:'l',t:'Derivativos',s:'Apostas encerradas à força',title:'Liquidações em 4/12: quem perdeu',sub:'Cerca de US$ 3,7 bilhões em apostas foram encerradas em 24 horas no mercado de cripto. A maior parte era de quem apostava na alta.'},
- {id:'medo',side:'l',t:'Sentimento',s:'Índice de medo e ganância',title:'Medo e ganância: 9 de 100',sub:'Medo extremo. Costuma aparecer perto de fundos, mas não indica o dia exato da virada.'},
- {id:'juros',side:'r',t:'Juros e dólar',s:'Fed sobe juros em 9/12',title:'Teto dos juros nos EUA: expectativa do mercado (%)',sub:'O mercado espera alta em 9/12 e mais duas até junho de 2027. Juros altos e dólar forte tiram dinheiro de ativos de risco como o Bitcoin.'},
- {id:'etf',side:'r',t:'Fluxo dos ETFs',s:'Grandes investidores vendendo',title:'Fluxo dos ETFs de Bitcoin nos EUA (US$ bilhões)',sub:'Novembro teve o maior resgate desde a criação dos ETFs. Houve uma pequena entrada em 2/12, antes do choque do alerta quântico.'},
- {id:'geo',side:'r',t:'Geopolítica',s:'Ormuz, petróleo e alerta quântico',title:'Movimentos da semana (%)',sub:'Ataques no Estreito de Ormuz encareceram o petróleo e reforçam a inflação. O alerta dos EUA sobre computação quântica foi o gatilho da queda das criptos.'},
+ {id:'custos',side:'l',t:'Quem está no prejuízo',s:'Quanto cada grupo pagou por bitcoin',title:'Quanto cada grupo pagou × quanto vale hoje',sub:'Cada barra é o preço médio que um grupo pagou por 1 bitcoin. A parte vermelha é o prejuízo de hoje: todos estão perdendo. A Strategy é a empresa que mais comprou bitcoin no mundo. Em 2015, 2018 e 2022, quando até quem guarda há muito tempo ficou no prejuízo, o preço estava perto do fundo. Mas a recuperação pode levar meses.'},
+ {id:'queda',side:'l',t:'Tamanho da queda',s:'Quanto o preço já caiu',title:'Quanto o preço caiu (%)',sub:'O Bitcoin caiu 17% em um dia, 24% na semana e 65% desde o recorde. Quedas rápidas assim costumam ter pequenas subidas no meio do caminho, mas isso não quer dizer que a queda acabou.'},
+ {id:'liq',side:'l',t:'Apostas forçadas',s:'Quem apostou com dinheiro emprestado',title:'Apostas encerradas à força em 4/12',sub:'Algumas pessoas apostam com dinheiro emprestado. Quando o preço vai contra, a corretora encerra a aposta à força. Em 24 horas, US$ 3,7 bilhões foram encerrados assim, quase tudo de quem apostava na alta. Depois dessas limpezas, a pressão de venda costuma diminuir.'},
+ {id:'medo',side:'l',t:'Humor do mercado',s:'Índice de medo e ganância',title:'Humor do mercado: 9 de 100',sub:'Um índice de 0 a 100 que mede o humor de quem investe. 9 é medo extremo: muita gente vendendo por pânico. No passado, esses momentos ficaram perto de fundos, mas não mostram o dia exato da virada.'},
+ {id:'juros',side:'r',t:'Juros e dólar',s:'Juros dos EUA devem subir em 9/12',title:'Juros nos EUA: o que o mercado espera (%)',sub:'Quando os juros sobem nos EUA, aplicações seguras passam a render mais e parte do dinheiro sai de investimentos arriscados, como o Bitcoin. O mercado espera alta em 9/12 e mais duas até junho de 2027.'},
+ {id:'etf',side:'r',t:'Fundos de Bitcoin',s:'Grandes investidores tirando dinheiro',title:'Dinheiro entrando e saindo dos fundos de Bitcoin (US$ bilhões)',sub:'São fundos da bolsa americana (ETFs) por onde grandes investidores compram Bitcoin. Vermelho = dinheiro saindo. Novembro teve a maior saída da história desses fundos; em 2/12 entrou um pouco.'},
+ {id:'geo',side:'r',t:'Notícias do mundo',s:'Guerra, petróleo e alerta de segurança',title:'O que mexeu nos preços nesta semana (%)',sub:'Ataques a navios no Oriente Médio encareceram o petróleo, o que pressiona a inflação. E o governo dos EUA alertou que futuros computadores quânticos podem quebrar a segurança das criptomoedas, o que assustou quem tem cripto.'},
  {id:'sinais',side:'r',t:'Os 7 sinais',s:'Nota de −2 a +2 por pilar',title:'Leitura dos 7 sinais (avaliação do Claude)',sub:'5 de 7 sinais negativos. Leitura do momento: esperar confirmação antes de comprar tudo de uma vez.'},
- {id:'planos',side:'r',t:'Planos de entrada',s:'Ganho e perda possíveis',title:'Risco × retorno de cada plano (%)',sub:'Verde: ganho se o preço chegar ao alvo. Vermelho: perda se bater no ponto de saída. Compras parceladas têm a melhor relação, mas só valem se o preço cair até as faixas.'},
+ {id:'planos',side:'r',t:'Jeitos de entrar',s:'Quanto dá para ganhar ou perder',title:'Quanto dá para ganhar ou perder em cada plano (%)',sub:'Verde: quanto você ganha se o preço chegar ao alvo. Vermelho: quanto perde se o preço cair até o ponto de saída. Comprar parcelado tem o melhor equilíbrio, mas só funciona se o preço cair até as faixas planejadas.'},
  {id:'prazos',side:'r',t:'Cenários 1, 3 e 5 anos',s:'Pessimista, base e otimista',title:'Caminhos possíveis do preço até 2031 (US$ mil)',sub:'Cenários montados pelo Claude a partir dos ciclos passados e de projeções de analistas. Não são previsões.'}
 ];
 ['l','r'].forEach(sd=>{const ul=document.getElementById('side-'+sd);T.filter(x=>x.side===sd).forEach((x,i)=>{const li=document.createElement('li');const b=document.createElement('button');b.className='topic';b.type='button';b.dataset.id=x.id;b.setAttribute('aria-pressed','false');const s=document.createElement('strong');s.textContent=x.t;s.style.setProperty('--fd',(i*1.3)+'s');const sp2=document.createElement('span');sp2.textContent=x.s;b.append(s,sp2);li.appendChild(b);ul.appendChild(li);});});
@@ -470,10 +470,12 @@ function charts(id,B){
       lab(L0-8,yc,z[0],'m','right');lab(L0+u*z[3]+8,yc,z[1]+' · '+(pc>0?'+':'−')+nf(Math.abs(pc),0)+'%',z[4]==='a'?'o':'a','left');});
   }
   if(id==='custos'){
-    const C=[['Holders antigos',47.9],['Média do mercado',52.5],['Média 200 semanas',66],['Compradores recentes',69.7],['Média 200 dias',72],['Strategy',75.4]];
-    const X=v=>bx+v/80*bw,rh=bh/C.length;
-    C.forEach((c,i)=>{const y=by+i*rh;rect(bx,y+rh*0.45,X(c[1])-bx,rh*0.32,OR);lab(bx,y+rh*0.25,c[0],'','left');lab(X(c[1]),y+rh*0.25,nf(c[1],1),'o','right');});
-    line([[X(43.7),by-6],[X(43.7),by+bh]],WH);lab(X(43.7),by+bh+12,'Preço agora · 43,7','a','mid');
+    /* para iniciante: barra = preço médio pago; parte vermelha = prejuízo de hoje */
+    const C=[['Quem guarda há anos',47.9],['Média de todos',52.5],['Quem comprou há pouco',69.7],['Empresa Strategy',75.4]];
+    const now=P0/1000,X=v=>bx+v/80*bw,rh=bh/C.length,DIM='#3b5b8f';
+    C.forEach((c,i)=>{const y=by+i*rh,bh2=rh*0.3,yb=y+rh*0.5;rect(bx,yb,X(now)-bx,bh2,DIM);rect(X(now),yb,X(c[1])-X(now),bh2,BAD);
+      lab(bx,y+rh*0.28,c[0]+' · pagou '+nf(c[1],1)+' mil','','left');lab(X(c[1])+6,yb+bh2/2,'−'+nf((1-now/c[1])*100,0)+'%','r','left');line([[X(now),yb-5],[X(now),yb+bh2+5]],WH);});
+    line([[X(now),by+bh-6],[X(now),by+bh]],WH);lab(X(now),by+bh+12,'Hoje: '+nf(now,1)+' mil','a','mid');
   }
   if(id==='queda'){
     const Q=[['24 horas',-17.3],['7 dias',-24.1],['Desde o topo',-65.4]];const cw=bw/Q.length,Y=v=>by+(-v)/70*bh;
@@ -495,7 +497,7 @@ function charts(id,B){
     const J=[['Antes de 9/12',4.00],['9/12/2026',4.25],['1º sem/27',4.50],['jun/27',4.75]];const lo=3.75,hi=5,Y=v=>by+(hi-v)/(hi-lo)*bh,cw=bw/J.length;
     const pts=[];J.forEach((j,i)=>{pts.push([bx+i*cw,Y(j[1])],[bx+(i+1)*cw,Y(j[1])]);lab(bx+i*cw+cw/2,Y(j[1])-14,nf(j[1],2)+'%',i?'o':'a','mid');lab(bx+i*cw+cw/2,by+bh+14,j[0],'m','mid');});
     for(let w=0;w<3;w++)line(pts.map(p=>[p[0],p[1]+w*4]),OR);
-    line([[bx,Y(5.08<hi?5.08:hi)],[bx+bw,Y(5)]],MU);lab(bx+4,Y(5)+12,'Treasury de 10 anos: 5,08%','m','left');
+    line([[bx,Y(5.08<hi?5.08:hi)],[bx+bw,Y(5)]],MU);lab(bx+4,Y(5)+12,'Título de 10 anos dos EUA: 5,08%','m','left');
   }
   if(id==='etf'){
     const E=[['Novembro',-6.2],['10 pregões até 1/12',-4.18],['2/12',0.19]];const cw=bw/E.length,z=by+bh*0.12,Y=v=>z-v/7*bh*0.85;
@@ -514,7 +516,7 @@ function charts(id,B){
     line([[cx,by],[cx,by+bh]],MU);
   }
   if(id==='planos'){
-    const Pl=[['Comprar agora',20.1,-9.8],['Parcelado',31.5,-7.3],['Confirmação',9.8,-6.3],['Vender repique',14.6,-4.9]];const cw=bw/Pl.length,z=by+bh*0.68,Y=v=>z-v/34*bh*0.66;
+    const Pl=[['Comprar agora',20.1,-9.8],['Parcelado',31.5,-7.3],['Esperar virar',9.8,-6.3],['Vender na subida',14.6,-4.9]];const cw=bw/Pl.length,z=by+bh*0.68,Y=v=>z-v/34*bh*0.66;
     Pl.forEach((p,i)=>{const x=bx+i*cw+cw*0.25;rect(x,Y(p[1]),cw*0.5,z-Y(p[1]),OK);rect(x,z,cw*0.5,Y(p[2])-z,BAD);lab(x+cw*0.25,Y(p[1])-14,'+'+nf(p[1],1)+'%','g','mid');lab(x+cw*0.25,Y(p[2])+14,'−'+nf(-p[2],1)+'%','r','mid');lab(x+cw*0.25,by+bh+12,p[0],'m','mid');});
     line([[bx,z],[bx+bw,z]],MU);
   }
