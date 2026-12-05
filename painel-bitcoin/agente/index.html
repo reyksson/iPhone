@@ -140,7 +140,7 @@ function program(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};p.u=n=>U[n]||(U[n]=gl.getUniformLocation(p,n));return p;}
 const QV='attribute vec2 q;varying vec2 uv;void main(){uv=q*.5+.5;gl_Position=vec4(q,0.,1.);}';
 const VS=`attribute vec4 a;attribute vec4 e;attribute vec4 f;
-uniform float t,s,m,uE,uC,lvl,asp,mon,rt,au;uniform vec2 lk,chest,corep,coff,ms,rp;uniform vec4 pk;uniform vec2 pf;uniform sampler2D tY,tX,tI;varying vec3 vc;
+uniform float t,s,m,uE,uC,lvl,asp,mon,rt,au,am;uniform vec2 lk,chest,corep,coff,ms,rp;uniform vec4 pk;uniform vec2 pf;uniform sampler2D tY,tX,tI;varying vec3 vc;
 float u16(vec4 c){return (c.r*65280.+c.g*255.)/65535.;}
 /* onde esta partícula fica na pose k, e que cor a imagem tem ali */
 void pose(float k,vec2 uv,vec2 j,out vec2 pos,out vec3 col){
@@ -149,22 +149,44 @@ void pose(float k,vec2 uv,vec2 j,out vec2 pos,out vec3 col){
   pos=vec2(x,y);vec3 c=texture2D(tI,o+clamp(pos,.001,.999)/3.).rgb;float mx=max(max(c.r,c.g),max(c.b,.02));c=pow(c/mx,vec3(1.35));col=c*3./(c.r+c.g+c.b);}
 float ez(float k){return k<.5?4.*k*k*k:1.-pow(-2.*k+2.,3.)/2.;}
 float hs(float x){return fract(sin(x*127.1)*43758.5453);}
-/* aurora: filamentos de energia que nascem no contorno e sobem ondulando para fora */
-void aurora(){
-  float K=96.,sid=(floor(a.x*K)+.5)/K,side=step(.5,e.r),h1=hs(sid+side*3.1),h2=hs(sid*7.7+side);
-  vec2 uv=vec2(sid,mix(.004,.996,side));vec2 O=vec2(0.);vec3 c0;
+/* ponto do contorno externo na pose atual (acompanha a cabeça quando ela vira) */
+vec2 rim(float sid,float side){vec2 uv=vec2(sid,mix(.004,.996,side));vec2 O=vec2(0.);vec3 c0;
   vec2 ff=smoothstep(vec2(.35),vec2(.65),pf);vec4 pw=vec4((1.-ff.x)*(1.-ff.y),ff.x*(1.-ff.y),(1.-ff.x)*ff.y,ff.x*ff.y);
-  for(int i=0;i<4;i++){if(pw[i]>.001){vec2 q;pose(pk[i],uv,vec2(0.),q,c0);O+=q*pw[i];}}
-  vec2 cc=vec2(.5,.5);vec2 d=normalize((O-cc)*vec2(1.,asp)+vec2(0.,-.25));vec2 n=vec2(-d.y,d.x);
-  float ph=fract(t*(.05+.05*h1)+e.a);float L=(.12+.22*h2)*(1.+lvl*.6);
-  float w=sin(ph*6.+t*(.9+h1)+sid*40.)*.03*ph+sin(ph*14.-t*1.7+h2*20.)*.01*ph;
-  // parte das partículas forma um véu largo e suave em volta de cada filamento (a cortina da aurora)
-  float veil=step(.55,e.b);vec2 v=d*ph*L+n*(w+veil*(e.g-.5)*(.015+.09*ph));v.y-=ph*ph*.05;vec2 pos=O+v/vec2(1.,asp);
-  vec3 col=mix(mix(vec3(.15,.75,1.),vec3(.25,1.,.65),smoothstep(.0,.5,ph)),vec3(.6,.35,1.),smoothstep(.45,1.,ph));
-  float br=au*pow(1.-ph,1.4)*smoothstep(0.,.06,ph)*(.35+.65*pow(.5+.5*sin(t*(.4+h1*.6)+h2*30.),2.))*(1.+lvl*1.5)*smoothstep(.86,.7,O.y);
-  vc=col*br*mix(1.,.45,veil);gl_Position=vec4(pos.x*2.-1.,1.-pos.y*2.,0.,1.);gl_PointSize=s;}
+  for(int i=0;i<4;i++){if(pw[i]>.001){vec2 q;pose(pk[i],uv,vec2(0.),q,c0);O+=q*pw[i];}}return O;}
+/* aura elétrica: chamas serrilhadas sobem do contorno piscando rápido, e raios estalam em zigue-zague */
+void electric(){
+  float K=150.,sid=(floor(a.x*K)+.5)/K,side=step(.5,e.r),h1=hs(sid+side*3.1),h2=hs(sid*7.7+side);
+  vec2 O=rim(sid,side);vec2 cc=vec2(.5,.5);vec2 d0=normalize((O-cc)*vec2(1.,asp));
+  float ts=floor(t*14.+h1*3.),fl=.45+.55*hs(ts*.37+sid*91.);vec3 col;float br;vec2 v;
+  if(e.b<.72){ // chama
+    vec2 d=normalize(d0+vec2(0.,-1.1));vec2 n=vec2(-d.y,d.x);
+    float ph=fract(t*(1.1+.9*h1)+e.a);float L=(.03+.06*h2)*fl*(1.+lvl*.8);
+    float zg=(hs(floor(ph*5.)+ts*1.7+sid*33.)-.5)*.022*ph+sin(ph*9.+t*11.+h2*30.)*.004;
+    v=d*ph*L+n*zg;col=mix(vec3(.5,.85,1.),vec3(.1,.45,1.),smoothstep(0.,.7,ph));
+    br=pow(1.-ph,1.1)*fl*1.5;
+  }else{ // raio
+    float bs=floor(t*9.+h2*7.);float on=step(.9-lvl*.15,hs(bs*.71+sid*13.));
+    float rot=(hs(bs+sid*5.)-.5)*1.6;vec2 d=vec2(d0.x*cos(rot)-d0.y*sin(rot),d0.x*sin(rot)+d0.y*cos(rot));vec2 n=vec2(-d.y,d.x);
+    float ph=e.a;float kk=floor(ph*7.),fk=fract(ph*7.);
+    float zg=mix(hs(kk+bs*3.1+sid*17.),hs(kk+1.+bs*3.1+sid*17.),fk)-.5;
+    float L=.05+.08*hs(bs*1.3+sid);v=d*ph*L+n*zg*.03;col=vec3(.8,.95,1.);br=on*1.8*(1.-ph*.6);
+  }
+  br*=au*smoothstep(.87,.74,O.y);vec2 pos=O+v/vec2(1.,asp);
+  vc=col*br;gl_Position=vec4(pos.x*2.-1.,1.-pos.y*2.,0.,1.);gl_PointSize=s*(e.b<.72?2.2:1.);}
+/* aurora de fundo: cortinas que serpenteiam devagar atrás do ser */
+void auroraBg(){
+  float rid=floor(e.r*5.),sx=a.x,hr=hs(rid+1.3),g=e.g;
+  float y=.1+.3*hr+.08*sin(sx*2.6+t*.22+rid*2.1)+.03*sin(sx*6.3-t*.37+rid*1.7);
+  float x=-.08+1.16*sx+.025*sin(sx*4.+t*.3+rid);
+  float hang=pow(g,1.4)*(.22+.2*hs(rid+5.))*(.55+.45*sin(sx*23.+t*.45+rid*3.));
+  vec2 pos=vec2(x,y+hang);
+  float pt=pow(.5+.5*sin(sx*8.+t*.28+rid*4.),2.)*(.6+.4*sin(sx*37.-t*.6+rid));
+  vec3 base=mix(vec3(.15,1.,.55),vec3(.1,.75,.95),hr);vec3 col=mix(base,vec3(.55,.3,1.),smoothstep(.2,1.,g));
+  // fica atrás do ser: some onde o corpo está na frente
+  vec2 hd=(pos-vec2(.5,.33))/vec2(.2,.25);float body=max(smoothstep(1.1,.8,length(hd)),smoothstep(.04,-.04,abs(pos.x-.5)-(.13+max(0.,pos.y-.6)*1.3))*step(.55,pos.y));
+  vc=col*au*pow(1.-g,1.5)*pt*(1.-.9*body);gl_Position=vec4(pos.x*2.-1.,1.-pos.y*2.,0.,1.);gl_PointSize=s*1.6;}
 void main(){
-  if(au>0.){aurora();return;}
+  if(au>0.){if(am>.5)auroraBg();else electric();return;}
   float r1=e.a,r2=e.r,edge=smoothstep(.07,.0,min(a.y,1.-a.y));
   vec2 P0=vec2(0.);vec3 col=vec3(0.);vec2 jit=vec2(e.g,e.b)-.5;
   // cada partícula troca de pose no seu próprio tempo: o giro vira uma onda suave, não um salto
@@ -284,7 +306,7 @@ function buildLabels(){const L=[],add=(x,y,txt,cls,col)=>{const d=document.creat
   add(X0,yP(41700)-.018,'Mínima recente · 41,7 mil','nm','#b8c4ea');
   add(X0,yP(39400)+.022,'Bolsão de compradores · 39,4 a 40 mil','nm','#7ff0b4');
   clab.replaceChildren(...L);}
-var AUR_K=.45;const CH_N=1000000,AUR_N=160000,INTRO_N=200000,BIG=2.4;
+var AUR_K=.6,AUB_K=.8;const CH_N=1000000,AUR_N=160000,INTRO_N=200000,BIG=2.4;
 /* cada partícula guarda só a sua fatia da luz (2 números), o lugar no gráfico e sorteios: 16 bytes */
 function build(done){
   const my=++job,o={};for(const c of chunks){gl.deleteBuffer(c.bp);gl.deleteBuffer(c.be);}chunks=[];count=0;let q=0;
@@ -328,7 +350,9 @@ function drawGL(t,motion){
   if(uX>0){gl.uniform1f(pP.u('uE'),uX<1?1:uE);gl.uniform1f(pP.u('g'),gain*uX);pass(count);}
   gl.uniform1f(pP.u('au'),0);
   if(uX<1&&IN){gl.uniform1f(pP.u('uE'),uE);gl.uniform1f(pP.u('s'),psize*BIG);gl.uniform1f(pP.u('g'),gain*(count/IN)/(BIG*BIG)*(1-uX));pass(IN);}
-  if(auA>.01&&uC<=0){gl.uniform1f(pP.u('au'),auA);gl.uniform1f(pP.u('s'),psize*1.1);gl.uniform1f(pP.u('g'),gain*count/AUR_N*AUR_K);pass(Math.min(AUR_N,count));gl.uniform1f(pP.u('au'),0);}
+  if(auA>.01&&uC<=0){const M=Math.min(AUR_N,count);gl.uniform1f(pP.u('s'),psize);
+    gl.uniform1f(pP.u('au'),auA);gl.uniform1f(pP.u('am'),1);gl.uniform1f(pP.u('g'),gain*count/M*AUB_K);pass(M);
+    gl.uniform1f(pP.u('am'),0);gl.uniform1f(pP.u('g'),gain*count/M*AUR_K);pass(M);gl.uniform1f(pP.u('au'),0);}
   gl.disable(gl.BLEND);gl.disableVertexAttribArray(aE);gl.disableVertexAttribArray(aF);
   useQuad(pB);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(pB.u('x'),0);
   blur(fbA,fbB,2/CW,0);blur(fbB,fbC,0,1/BH);blur(fbC,fbB,1/BW,0);blur(fbB,fbC,0,2.2/BH);blur(fbC,fbB,2.2/BW,0);blur(fbB,fbC,0,4/BH);blur(fbC,fbB,4/BW,0);
