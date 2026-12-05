@@ -91,6 +91,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
   .side.l,.side.r{grid-row:auto}
   .live{grid-template-columns:1fr}
   .stage{min-height:400px}
+  .cl{font-size:10px}.csub{font-size:12.5px;bottom:50px}
 }
 </style>
 </head>
@@ -335,7 +336,7 @@ let cur=null,morph=0,mdir=0;
 const clabels=document.getElementById('clabels'),overlay=document.getElementById('overlay');
 const ser=document.getElementById('ser');
 function figBox(){const fw=Math.min(W,H*1126/1397);return {x:(W-fw)/2,w:fw};}
-function chartBox(){const f=figBox();return {x:f.x+f.w*0.05,y:H*0.17,w:f.w*0.9,h:H*0.6};}
+function chartBox(){const f=figBox();return W<520?{x:f.x+f.w*0.03,y:H*0.15,w:f.w*0.8,h:H*0.52}:{x:f.x+f.w*0.05,y:H*0.17,w:f.w*0.9,h:H*0.6};}
 const hexRGB=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
 function sendChart(S){const f=figBox(),nx=x=>(x-f.x)/f.w,ny=y=>y/H;
   const out=S.map(s=>s.k==='r'?{k:'r',x:nx(s.x),y:ny(s.y),w:s.w/f.w,h:s.h/H,c:hexRGB(s.c)}:{k:'l',pts:s.pts.map(p=>[nx(p[0]),ny(p[1])]),c:hexRGB(s.c),th:.007});

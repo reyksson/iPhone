@@ -249,6 +249,8 @@ const clab=document.getElementById('clab'),pinfo=document.getElementById('pinfo'
 
 /* ---------- Corpo: milhões de partículas na placa de vídeo, cada uma com um lugar no ser e um lugar no gráfico ---------- */
 const gl=glc.getContext('webgl',{alpha:false,antialias:false});
+/* se o aparelho derrubar o WebGL, mostra a imagem parada em vez de um quadro preto */
+glc.addEventListener('webglcontextlost',e=>{e.preventDefault();fig.classList.add('nogl');MODE='agent';});
 const GAIN=1.1,BLOOM=.8,THR=140,GM=1.5,SAT=1.35;
 const CHEST=[.502,.913],HEAD=[.505,.385],COREP=[.493,.439];
 /* Centro do brilho laranja em cada pose (fração da largura e da altura), medido nas imagens. Grade 3x3: linha = cima/centro/baixo, coluna = esquerda/centro/direita. */
@@ -256,7 +258,9 @@ const CORE={'centro':[0.492,0.438],'cima':[0.463,0.283],'baixo':[0.498,0.514],'e
 const GRID=[['cima-esquerda','cima','cima-direita'],['esquerda','centro','direita'],['baixo-esquerda','baixo','baixo-direita']];
 const ORDER=['cima-esquerda','cima','cima-direita','esquerda','centro','direita','baixo-esquerda','baixo','baixo-direita'];
 const TYW=2048,TXW=512,TXH=1024;var tY=null,tX=null,tI=null,TOT=new Float32Array(9),PW=900,PH=1117,PK=[4,4,4,4],PWT=[1,0,0,0],PF=[0,0],lookV={x:0,y:0},coreOff=[0,0],mouse={x:-9,y:-9,on:0},ripple={x:.5,y:.5,t:-99};
-var N=qn('n',5000000),count=0,chunks=[],job=0,HF=null,IW=900,IH=1117,BG=[1,10,25],total=0;
+// celulares e tablets: menos partículas (memória de vídeo e taxa de preenchimento bem menores que num computador)
+const MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&matchMedia('(pointer:coarse)').matches);
+var N=qn('n',MOBILE?(navigator.deviceMemory&&navigator.deviceMemory<4?600000:1200000):5000000),count=0,chunks=[],job=0,HF=null,IW=900,IH=1117,BG=[1,10,25],total=0;
 var pP,pB,pC,quad,fbA,fbB,fbC,CW=0,CH=0,BW=0,BH=0,psize=1.5,gain=1,W=0,H=0,DPR=1;
 var MODE='load',uS=0,sceneT=0,auA=0,uX=1,uE=0,uC=0,tween=null,look={x:0,y:0},lookT={x:0,y:0},lastMove=-1e9,level=0,talk=0,speaking=false,pulse=0;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
@@ -671,6 +675,7 @@ function customScene(S){const k=customK=customK===7?8:7;CITEMS=SCN[k];CITEMS.len
       ITEM(s.b||1.1,c,T*th,()=>{const d=Math.random()*T;let i=1;while(i<cum.length-1&&cum[i]<d)i++;const k=(d-cum[i-1])/((cum[i]-cum[i-1])||1),a=P[i-1],b=P[i];return [a[0]+(b[0]-a[0])*k+(Math.random()-.5)*th,a[1]+(b[1]-a[1])*k+(Math.random()-.5)*th/ASP];});}}
   normScene(CITEMS);CITEMS.g=36;return k;}
 if(EMBED)addEventListener('message',e=>{const d=e.data||{};
+  if(fig.classList.contains('nogl')){if(d.t==='chart')parent.postMessage({t:'shown'},'*');return;}
   if(d.t==='chart'){const k=customScene(d.S);if(MODE==='chart'&&SCENE===k)SCENE=-2;openScene(k);}
   else if(d.t==='agent'){if(busy||MODE==='move')pend=-1;else showAgent();}
   else if(d.t==='look'&&MODE==='agent'&&!RM.matches)lookAt(d.x,d.y);});
