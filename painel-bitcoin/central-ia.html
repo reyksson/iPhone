@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central IA Bitcoin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: cockpit de uma tela — cotações no topo, gráfico ao vivo, cabeça de IA no centro com temas nas laterais, manchetes embaixo. Tema escuro único, por escolha. */
+:root{
+  --bg:#050913; --panel:#0c1426; --line:#1d2a48; --fg:#e6eeff; --muted:#8c9bbd;
+  --accent:#4fc3ff; --lilac:#c38bff; --amber:#ffb547; --bad:#ff5d6c; --ok:#3ddc97; --above:#ff9f5a;
+  --display:'Chakra Petch',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+body{background-image:linear-gradient(rgba(29,42,72,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(29,42,72,.35) 1px,transparent 1px),radial-gradient(900px 500px at 50% 45%,rgba(79,195,255,.12),transparent 70%);background-size:36px 36px,36px 36px,auto}
+.app{max-width:1280px;margin:0 auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:600;font-size:22px;margin:0;letter-spacing:.04em}
+h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
+.back{color:var(--accent);font-size:13px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.back:hover{border-color:var(--accent)}
+.back:focus-visible,.topic:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tape{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:rgba(12,20,38,.85);white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.tape .track{display:inline-flex;gap:36px;padding:9px 0;animation:none}
+.tape.q{border-color:rgba(195,139,255,.45);box-shadow:0 0 18px rgba(195,139,255,.15) inset}
+.tape.n{border-color:rgba(255,181,71,.45);box-shadow:0 0 18px rgba(255,181,71,.12) inset}
+.qi{font-family:var(--mono);font-size:14px;display:inline-flex;gap:10px;align-items:baseline}
+.qi .s{color:var(--lilac);font-weight:500;text-shadow:0 0 10px rgba(195,139,255,.6)}
+.qi .dn{color:var(--bad)} .qi .up{color:var(--ok)} .qi .nt{color:var(--muted)}
+.ni{font-size:14px;display:inline-flex;gap:10px;align-items:center}
+.ni b{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--bg);background:var(--amber);border-radius:3px;padding:1px 6px;box-shadow:0 0 10px rgba(255,181,71,.6)}
+.ni span{color:#ffe2b3}
+.live{border:1px solid var(--line);border-radius:10px;background:rgba(12,20,38,.85);padding:10px 14px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;position:relative;overflow:hidden}
+.live .lv{display:flex;flex-direction:column;gap:2px;min-width:150px}
+.lbl{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.big{font-family:var(--mono);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--fg)}
+.chg{font-family:var(--mono);font-size:13px}
+.sim{font-size:11px;color:var(--amber);border:1px solid rgba(255,181,71,.5);border-radius:999px;padding:0 8px;align-self:flex-start}
+#spark{width:100%;height:96px;display:block}
+.main{display:grid;grid-template-columns:250px 1fr 250px;gap:12px;align-items:stretch}
+.side{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
+.topic{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:9px 12px;background:rgba(12,20,38,.8);transition:background .2s,box-shadow .2s,border-color .2s}
+.side.r .topic{border-left:1px solid var(--line);border-right:3px solid var(--accent)}
+.topic strong{display:block;font-family:var(--display);font-weight:500;font-size:15px;color:var(--accent);text-shadow:0 0 10px rgba(79,195,255,.45)}
+.topic span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.topic:hover{background:rgba(79,195,255,.08);box-shadow:0 0 18px rgba(79,195,255,.18)}
+.topic[aria-pressed="true"]{background:rgba(79,195,255,.14);border-color:var(--accent);box-shadow:0 0 22px rgba(79,195,255,.35)}
+.stage{position:relative;min-height:560px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,rgba(79,195,255,.10),transparent 62%),#040814;cursor:crosshair}
+.stage::before,.stage::after{content:'';position:absolute;width:18px;height:18px;border:2px solid var(--accent);pointer-events:none;z-index:3}
+.stage::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:12px}
+.stage::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:12px}
+#head{position:absolute;inset:0;width:100%;height:100%;display:block}
+.overlay{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ctitle{position:absolute;left:0;right:0;top:12px;text-align:center;font-family:var(--display);font-weight:600;font-size:18px;color:var(--fg);text-shadow:0 0 12px rgba(79,195,255,.6);padding:0 12px;opacity:0;transition:opacity .4s}
+.csub{position:absolute;left:16px;right:16px;bottom:52px;text-align:center;font-size:13.5px;color:var(--muted);opacity:0;transition:opacity .4s;max-width:62ch;margin:0 auto}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-family:var(--mono);font-size:12px;color:var(--muted);transition:opacity .4s}
+.clabels{position:absolute;inset:0;opacity:0;transition:opacity .5s}
+.on .ctitle,.on .csub,.on .clabels{opacity:1}
+.on .hint{opacity:0}
+.cl{position:absolute;font-family:var(--mono);font-size:11.5px;white-space:nowrap;color:var(--fg);text-shadow:0 0 6px #000,0 0 2px #000}
+.cl.m{color:var(--muted)} .cl.g{color:var(--ok)} .cl.r{color:var(--bad)} .cl.a{color:var(--accent)} .cl.o{color:var(--above)} .cl.big{font-size:30px;font-family:var(--display)}
+.cl.right{transform:translate(-100%,-50%)} .cl.left{transform:translate(0,-50%)} .cl.mid{transform:translate(-50%,-50%)}
+.btn{position:absolute;right:12px;bottom:12px;z-index:4;font:inherit;font-size:13px;color:var(--fg);background:rgba(12,20,38,.9);border:1px solid var(--accent);border-radius:999px;padding:6px 14px;cursor:pointer;box-shadow:0 0 14px rgba(79,195,255,.35)}
+.btn[hidden]{display:none}
+.foot{font-size:12px;color:var(--muted)}
+.foot a{color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){
+  .tape .track{animation:roll var(--dur,60s) linear infinite}
+  .tape:hover .track{animation-play-state:paused}
+  @keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .sim{animation:blink 1.8s ease-in-out infinite}
+  @keyframes blink{50%{opacity:.4}}
+  .topic strong{animation:flick 6s steps(1,end) infinite;animation-delay:var(--fd,0s)}
+  @keyframes flick{0%,96%,100%{opacity:1}97%{opacity:.3}98%{opacity:1}99%{opacity:.5}}
+}
+@media (prefers-reduced-motion:reduce){.tape{white-space:normal}.tape .track{flex-wrap:wrap;padding:9px 14px}}
+@media (max-width:900px){
+  .main{grid-template-columns:1fr 1fr}
+  .stage{grid-column:1 / -1;grid-row:1;min-height:440px}
+  .side.l{grid-row:2}.side.r{grid-row:2}
+  .side.r .topic{border-right:1px solid var(--line);border-left:3px solid var(--accent)}
+}
+@media (max-width:520px){
+  .main{grid-template-columns:1fr}
+  .side.l,.side.r{grid-row:auto}
+  .live{grid-template-columns:1fr}
+  .stage{min-height:400px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top">
+<h1>Central <b>IA</b> Bitcoin</h1>
+<a class="back" href="https://claude.ai/artifact/5ucizF39gDsy6KNY1we1dV">Abrir o Painel de Decisão</a>
+</div>
+
+<div class="tape q" aria-label="Cotações de 05/12/2026"><div class="track" id="quotes"></div></div>
+
+<div class="live">
+<div class="lv">
+<span class="lbl">BTC / USD</span>
+<span class="big" id="lp">—</span>
+<span class="chg" id="lc">—</span>
+<span class="sim" title="Esta página não tem acesso a cotações ao vivo">Simulação</span>
+</div>
+<canvas id="spark" role="img" aria-label="Gráfico simulado do preço do Bitcoin oscilando a partir de 43.700 dólares"></canvas>
+</div>
+
+<div class="main">
+<ul class="side l" id="side-l" aria-label="Temas de mercado"></ul>
+<div class="stage" id="stage">
+<canvas id="head" aria-label="Cabeça de inteligência artificial formada por números. Ela olha na direção do cursor e se transforma no gráfico do tema escolhido."></canvas>
+<div class="overlay" id="overlay">
+<div class="ctitle" id="ctitle"></div>
+<div class="clabels" id="clabels"></div>
+<p class="csub" id="csub"></p>
+<p class="hint" id="hint">Mova o cursor ou toque para a IA olhar · escolha um tema ao lado</p>
+</div>
+<button class="btn" id="back" type="button" hidden>Voltar à IA</button>
+</div>
+<ul class="side r" id="side-r" aria-label="Temas de macro e decisão"></ul>
+</div>
+
+<div class="tape n" aria-label="Manchetes de impacto mundial"><div class="track" id="news"></div></div>
+<p class="foot">Retrato de 05/12/2026 montado a partir de notícias e agregadores. As faixas de cotações e manchetes não mudam sozinhas, e o gráfico do topo é uma simulação: esta página não tem acesso a cotações ao vivo. Não é recomendação de investimento.</p>
+</div>
+
+<script>
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const nf=(v,d=0)=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const P0=43700;
+
+/* ---------- Faixas: cotações e manchetes ---------- */
+const QUOTES=[
+ ['BTC','US$ 43.700','▼ 17,3% em 24h','dn'],['ETH','abaixo de US$ 1.400','▼ 14,8% em 24h','dn'],
+ ['OURO','abaixo de US$ 3.650','▼ em queda','dn'],['TREASURY 10A','5,08%','▲ máxima de 2 semanas','up'],
+ ['JUROS EUA','3,75–4,00%','decisão em 9/12','nt'],['USD/JPY','161','▲ risco de intervenção','up'],
+ ['PETRÓLEO','—','▲ 5% com Ormuz','up'],['MEDO E GANÂNCIA','9 de 100','medo extremo','dn'],
+ ['LIQUIDAÇÕES 24H','US$ 3,7 bi','85% de comprados','dn'],['ETFs BTC NOV','−US$ 6,2 bi','recorde de saídas','dn']];
+const NEWS=[
+ 'NSA e CISA pedem migração imediata para criptografia pós-quântica',
+ 'Bitcoin cai abaixo de US$ 45 mil, menor nível desde fevereiro de 2024',
+ 'Mercado de cripto tem US$ 3,7 bilhões em liquidações em 24 horas',
+ 'Fed decide juros em 9/12; alta de 0,25 ponto é dada como certa',
+ 'Treasury de 10 anos passa de 5% e dólar renova máxima em 21 meses',
+ 'Ataques a navios no Estreito de Ormuz elevam o petróleo em 5%',
+ 'ETFs de Bitcoin têm recorde de saídas em novembro: US$ 6,2 bilhões',
+ 'Iene perto de 161 por dólar eleva o risco de intervenção do Japão',
+ 'Relatório de emprego dos EUA vem mais fraco que o esperado',
+ 'Ações de inteligência artificial recuam e pressionam ativos de risco',
+ 'Strategy tem 852,5 mil BTC a custo médio de US$ 75,4 mil',
+ 'Ethereum perde US$ 1.400 com saídas de US$ 715 milhões em ETFs'];
+function fillTape(id,items,make,dur){const t=document.getElementById(id);t.style.setProperty('--dur',dur+'s');for(let r=0;r<2;r++)items.forEach(it=>{const e=make(it);if(r)e.setAttribute('aria-hidden','true');t.appendChild(e);});}
+fillTape('quotes',QUOTES,q=>{const s=document.createElement('span');s.className='qi';const a=document.createElement('span');a.className='s';a.textContent=q[0];const b=document.createElement('span');b.textContent=q[1];const c=document.createElement('span');c.className=q[3];c.textContent=q[2];s.append(a,b,c);return s;},55);
+fillTape('news',NEWS,n=>{const s=document.createElement('span');s.className='ni';const b=document.createElement('b');b.textContent='MUNDO';const t=document.createElement('span');t.textContent=n;s.append(b,t);return s;},95);
+
+/* ---------- Gráfico do topo (simulação) ---------- */
+const sp=document.getElementById('spark'),sx=sp.getContext('2d');
+let hist=[],price=P0;
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+function step(){price+=price*gauss()*0.0016+(P0-price)*0.03;price=Math.max(41700,Math.min(46500,price));hist.push(price);if(hist.length>120)hist.shift();}
+for(let i=0;i<120;i++)step();
+function drawSpark(){
+  const dpr=Math.min(2,devicePixelRatio||1),w=sp.clientWidth,h=sp.clientHeight;sp.width=w*dpr;sp.height=h*dpr;sx.setTransform(dpr,0,0,dpr,0,0);sx.clearRect(0,0,w,h);
+  const lo=Math.min(...hist)-150,hi=Math.max(...hist)+150,X=i=>i/(hist.length-1)*(w-60),Y=v=>6+(hi-v)/(hi-lo)*(h-12);
+  sx.strokeStyle='rgba(29,42,72,.9)';sx.lineWidth=1;sx.font='10px IBM Plex Mono, monospace';sx.fillStyle='#8c9bbd';
+  [lo+150,(lo+hi)/2,hi-150].forEach(v=>{sx.beginPath();sx.moveTo(0,Y(v));sx.lineTo(w-60,Y(v));sx.stroke();sx.fillText(nf(v),w-54,Y(v)+3);});
+  const yb=Y(P0);sx.setLineDash([4,4]);sx.strokeStyle='rgba(140,155,189,.6)';sx.beginPath();sx.moveTo(0,yb);sx.lineTo(w-60,yb);sx.stroke();sx.setLineDash([]);
+  const g=sx.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(79,195,255,.35)');g.addColorStop(1,'rgba(79,195,255,0)');
+  sx.beginPath();hist.forEach((v,i)=>i?sx.lineTo(X(i),Y(v)):sx.moveTo(X(i),Y(v)));sx.lineTo(X(hist.length-1),h);sx.lineTo(0,h);sx.closePath();sx.fillStyle=g;sx.fill();
+  sx.beginPath();hist.forEach((v,i)=>i?sx.lineTo(X(i),Y(v)):sx.moveTo(X(i),Y(v)));sx.strokeStyle='#4fc3ff';sx.lineWidth=2;sx.shadowColor='#4fc3ff';sx.shadowBlur=10;sx.stroke();sx.shadowBlur=0;
+  const lx=X(hist.length-1),ly=Y(price);sx.fillStyle='#fff';sx.shadowColor='#4fc3ff';sx.shadowBlur=16;sx.beginPath();sx.arc(lx,ly,3.5,0,7);sx.fill();sx.shadowBlur=0;
+  document.getElementById('lp').textContent='US$ '+nf(price);
+  const c=(price/P0-1)*100,lc=document.getElementById('lc');lc.textContent=(c>=0?'▲ +':'▼ −')+nf(Math.abs(c),2)+'% desde o retrato';lc.style.color=c>=0?'var(--ok)':'var(--bad)';
+}
+drawSpark();
+setInterval(()=>{if(!RM.matches){step();drawSpark();}},1000);
+
+/* ---------- Temas e gráficos ---------- */
+const T=[
+ {id:'liquidez',side:'l',t:'Zonas de liquidez',s:'Onde o preço pode travar ou acelerar',title:'Zonas de liquidez e liquidação (US$)',sub:'Laranja: barreiras acima do preço. Azul: apoios abaixo. O maior bolsão de apostas na alta está em 39,4–40 mil, e o preço tende a ir buscá-lo.'},
+ {id:'custos',side:'l',t:'On-chain',s:'Preço médio que cada grupo pagou',title:'Preço médio de compra × preço atual (US$ mil)',sub:'Todos os grupos estão no prejuízo. Nos fundos de 2015, 2018 e 2022 o preço também caiu abaixo do custo médio do mercado e dos investidores antigos.'},
+ {id:'queda',side:'l',t:'Gráfico e tendência',s:'Queda e força do movimento',title:'Tamanho da queda (%)',sub:'O preço está abaixo das médias de 20, 50 e 200 dias. RSI diário em 17: queda rápida demais, o que costuma gerar repiques, mas não marca o fundo sozinho.'},
+ {id:'liq',side:'l',t:'Derivativos',s:'Apostas encerradas à força',title:'Liquidações em 4/12: quem perdeu',sub:'Cerca de US$ 3,7 bilhões em apostas foram encerradas em 24 horas no mercado de cripto. A maior parte era de quem apostava na alta.'},
+ {id:'medo',side:'l',t:'Sentimento',s:'Índice de medo e ganância',title:'Medo e ganância: 9 de 100',sub:'Medo extremo. Costuma aparecer perto de fundos, mas não indica o dia exato da virada.'},
+ {id:'juros',side:'r',t:'Juros e dólar',s:'Fed sobe juros em 9/12',title:'Teto dos juros nos EUA: expectativa do mercado (%)',sub:'O mercado espera alta em 9/12 e mais duas até junho de 2027. Juros altos e dólar forte tiram dinheiro de ativos de risco como o Bitcoin.'},
+ {id:'etf',side:'r',t:'Fluxo dos ETFs',s:'Grandes investidores vendendo',title:'Fluxo dos ETFs de Bitcoin nos EUA (US$ bilhões)',sub:'Novembro teve o maior resgate desde a criação dos ETFs. Houve uma pequena entrada em 2/12, antes do choque do alerta quântico.'},
+ {id:'geo',side:'r',t:'Geopolítica',s:'Ormuz, petróleo e alerta quântico',title:'Movimentos da semana (%)',sub:'Ataques no Estreito de Ormuz encareceram o petróleo e reforçam a inflação. O alerta dos EUA sobre computação quântica foi o gatilho da queda das criptos.'},
+ {id:'sinais',side:'r',t:'Os 7 sinais',s:'Nota de −2 a +2 por pilar',title:'Leitura dos 7 sinais (avaliação do Claude)',sub:'5 de 7 sinais negativos. Leitura do momento: esperar confirmação antes de comprar tudo de uma vez.'},
+ {id:'planos',side:'r',t:'Planos de entrada',s:'Ganho e perda possíveis',title:'Risco × retorno de cada plano (%)',sub:'Verde: ganho se o preço chegar ao alvo. Vermelho: perda se bater no ponto de saída. Compras parceladas têm a melhor relação, mas só valem se o preço cair até as faixas.'},
+ {id:'prazos',side:'r',t:'Cenários 1, 3 e 5 anos',s:'Pessimista, base e otimista',title:'Caminhos possíveis do preço até 2031 (US$ mil)',sub:'Cenários montados pelo Claude a partir dos ciclos passados e de projeções de analistas. Não são previsões.'}
+];
+['l','r'].forEach(sd=>{const ul=document.getElementById('side-'+sd);T.filter(x=>x.side===sd).forEach((x,i)=>{const li=document.createElement('li');const b=document.createElement('button');b.className='topic';b.type='button';b.dataset.id=x.id;b.setAttribute('aria-pressed','false');const s=document.createElement('strong');s.textContent=x.t;s.style.setProperty('--fd',(i*1.3)+'s');const sp2=document.createElement('span');sp2.textContent=x.s;b.append(s,sp2);li.appendChild(b);ul.appendChild(li);});});
+
+/* Cada gráfico devolve formas (barras e linhas que as partículas preenchem) e rótulos */
+const OK='#3ddc97',BAD='#ff5d6c',AC='#4fc3ff',OR='#ff9f5a',MU='#8c9bbd',WH='#e6eeff';
+function charts(id,B){
+  const S=[],L=[];const rect=(x,y,w,h,c)=>S.push({k:'r',x,y,w,h,c});const line=(pts,c)=>S.push({k:'l',pts,c});const lab=(x,y,t,cls,al)=>L.push({x,y,t,cls:cls||'',al:al||'mid'});
+  const {x:bx,y:by,w:bw,h:bh}=B;
+  if(id==='liquidez'){
+    const Z=[[56000,58000,2,'a','Vendidos acumulados'],[52500,53800,3,'a','Preço médio do mercado'],[50000,51000,3,'a','Barreira dos 50 mil'],[47900,48000,2,'a','Custo dos holders antigos'],[46900,46900,1,'a','Primeiros vendidos'],[41700,41700,2,'b','Mínima da queda'],[39400,40000,3,'b','Maior bolsão de comprados'],[37000,38500,3,'b','Base de 2024'],[30000,33000,1,'b','Capitulação final']];
+    const lo=28500,hi=59500,Y=v=>by+(hi-v)/(hi-lo)*bh,L0=bx+bw*0.24,maxW=bw*0.36;
+    Z.forEach(z=>{const y1=Y(z[1]),y0=Y(z[0]),h=Math.max(7,y0-y1),yc=(y0+y1)/2;rect(L0,yc-h/2,maxW*z[2]/3,h,z[3]==='a'?OR:AC);lab(L0-8,yc,z[0]===z[1]?nf(z[0]/1000,1)+' mil':nf(z[0]/1000,1)+'–'+nf(z[1]/1000,1),'m','right');lab(L0+maxW*z[2]/3+8,yc,z[4],z[3]==='a'?'o':'a','left');});
+    line([[bx,Y(P0)],[bx+bw,Y(P0)]],WH);lab(bx+bw,Y(P0)-12,'Preço · 43.700','','right');
+  }
+  if(id==='custos'){
+    const C=[['Holders antigos',47.9],['Média do mercado',52.5],['Média 200 semanas',66],['Compradores recentes',69.7],['Média 200 dias',72],['Strategy',75.4]];
+    const X=v=>bx+v/80*bw,rh=bh/C.length;
+    C.forEach((c,i)=>{const y=by+i*rh;rect(bx,y+rh*0.45,X(c[1])-bx,rh*0.32,OR);lab(bx,y+rh*0.25,c[0],'','left');lab(X(c[1]),y+rh*0.25,nf(c[1],1),'o','right');});
+    line([[X(43.7),by-6],[X(43.7),by+bh]],WH);lab(X(43.7),by+bh+12,'Preço agora · 43,7','a','mid');
+  }
+  if(id==='queda'){
+    const Q=[['24 horas',-17.3],['7 dias',-24.1],['Desde o topo',-65.4]];const cw=bw/Q.length,Y=v=>by+(-v)/70*bh;
+    Q.forEach((q,i)=>{const x=bx+i*cw+cw*0.25;rect(x,by,cw*0.5,Y(q[1])-by,BAD);lab(x+cw*0.25,Y(q[1])+14,'−'+nf(-q[1],1)+'%','r','mid');lab(x+cw*0.25,by-12,q[0],'m','mid');});
+    line([[bx,by],[bx+bw,by]],MU);
+  }
+  if(id==='liq'){
+    const cw=bw/2,Y=v=>by+bh-v/100*bh;
+    [['Apostas na alta',85,BAD],['Apostas na queda',15,OK]].forEach((q,i)=>{const x=bx+i*cw+cw*0.25;rect(x,Y(q[1]),cw*0.5,by+bh-Y(q[1]),q[2]);lab(x+cw*0.25,Y(q[1])-14,q[1]+'%',i?'g':'r','mid');lab(x+cw*0.25,by+bh+14,q[0],'m','mid');});
+    line([[bx,by+bh],[bx+bw,by+bh]],MU);lab(bx+bw/2,by+8,'Total 24h: US$ 3,7 bilhões','a','mid');
+  }
+  if(id==='medo'){
+    const cx=bx+bw/2,cy=by+bh*0.82,R=Math.min(bw*0.45,bh*0.75);const cols=[BAD,'#f2c14e',MU,'#8fd694',OK];
+    for(let s=0;s<5;s++){const pts=[];for(let r=0;r<3;r++){}const a0=Math.PI*(1-s/5),a1=Math.PI*(1-(s+1)/5);for(let w=0;w<4;w++){const rr=R-w*7;const p=[];for(let a=a0;a>=a1-0.001;a-=0.02)p.push([cx+Math.cos(a)*rr,cy-Math.sin(a)*rr]);line(p,cols[s]);}}
+    const an=Math.PI*(1-9/100);line([[cx,cy],[cx+Math.cos(an)*R*0.85,cy-Math.sin(an)*R*0.85]],WH);
+    lab(cx,cy-R*0.35,'9','big','mid');lab(cx-R,cy+14,'0 · medo','r','mid');lab(cx+R,cy+14,'100 · euforia','g','mid');
+  }
+  if(id==='juros'){
+    const J=[['Antes de 9/12',4.00],['9/12/2026',4.25],['1º sem/27',4.50],['jun/27',4.75]];const lo=3.75,hi=5,Y=v=>by+(hi-v)/(hi-lo)*bh,cw=bw/J.length;
+    const pts=[];J.forEach((j,i)=>{pts.push([bx+i*cw,Y(j[1])],[bx+(i+1)*cw,Y(j[1])]);lab(bx+i*cw+cw/2,Y(j[1])-14,nf(j[1],2)+'%',i?'o':'a','mid');lab(bx+i*cw+cw/2,by+bh+14,j[0],'m','mid');});
+    for(let w=0;w<3;w++)line(pts.map(p=>[p[0],p[1]+w*4]),OR);
+    line([[bx,Y(5.08<hi?5.08:hi)],[bx+bw,Y(5)]],MU);lab(bx+4,Y(5)+12,'Treasury de 10 anos: 5,08%','m','left');
+  }
+  if(id==='etf'){
+    const E=[['Novembro',-6.2],['10 pregões até 1/12',-4.18],['2/12',0.19]];const cw=bw/E.length,z=by+bh*0.12,Y=v=>z-v/7*bh*0.85;
+    E.forEach((e,i)=>{const x=bx+i*cw+cw*0.25;const y1=Math.min(z,Y(e[1])),h=Math.max(6,Math.abs(Y(e[1])-z));rect(x,y1,cw*0.5,h,e[1]<0?BAD:OK);lab(x+cw*0.25,e[1]<0?y1+h+14:y1-14,(e[1]<0?'−':'+')+nf(Math.abs(e[1]),2).replace(/,?0+$/,'')+' bi',e[1]<0?'r':'g','mid');lab(x+cw*0.25,by-8,e[0],'m','mid');});
+    line([[bx,z],[bx+bw,z]],MU);
+  }
+  if(id==='geo'){
+    const G=[['Petróleo (semana)',5],['Bitcoin (7 dias)',-24.1],['Ethereum (24h)',-14.8]];const cw=bw/G.length,z=by+bh*0.25,Y=v=>z-v/26*bh*0.7;
+    G.forEach((g,i)=>{const x=bx+i*cw+cw*0.25;const y1=Math.min(z,Y(g[1])),h=Math.abs(Y(g[1])-z);rect(x,y1,cw*0.5,h,g[1]<0?BAD:OK);lab(x+cw*0.25,g[1]<0?y1+h+14:y1-14,(g[1]<0?'−':'+')+nf(Math.abs(g[1]),1)+'%',g[1]<0?'r':'g','mid');lab(x+cw*0.25,by-4,g[0],'m','mid');});
+    line([[bx,z],[bx+bw,z]],MU);
+  }
+  if(id==='sinais'){
+    const Sg=[['Gráfico',-2],['Juros e dólar',-2],['Fluxo dos ETFs',-2],['Geopolítica',-1],['Derivativos',-1],['On-chain',1],['Sentimento',1]];
+    const cx=bx+bw*0.62,u=bw*0.17,rh=bh/Sg.length;
+    Sg.forEach((s,i)=>{const y=by+i*rh+rh*0.25,h=rh*0.5;rect(s[1]<0?cx+s[1]*u:cx,y,Math.abs(s[1])*u,h,s[1]<0?BAD:OK);lab(bx+bw*0.62-2.2*u,y+h/2,s[0],'','right');lab(s[1]<0?cx+s[1]*u-8:cx+s[1]*u+8,y+h/2,(s[1]>0?'+':'−')+Math.abs(s[1]),s[1]<0?'r':'g',s[1]<0?'right':'left');});
+    line([[cx,by],[cx,by+bh]],MU);
+  }
+  if(id==='planos'){
+    const Pl=[['Comprar agora',20.1,-9.8],['Parcelado',31.5,-7.3],['Confirmação',9.8,-6.3],['Vender repique',14.6,-4.9]];const cw=bw/Pl.length,z=by+bh*0.68,Y=v=>z-v/34*bh*0.66;
+    Pl.forEach((p,i)=>{const x=bx+i*cw+cw*0.25;rect(x,Y(p[1]),cw*0.5,z-Y(p[1]),OK);rect(x,z,cw*0.5,Y(p[2])-z,BAD);lab(x+cw*0.25,Y(p[1])-14,'+'+nf(p[1],1)+'%','g','mid');lab(x+cw*0.25,Y(p[2])+14,'−'+nf(-p[2],1)+'%','r','mid');lab(x+cw*0.25,by+bh+12,p[0],'m','mid');});
+    line([[bx,z],[bx+bw,z]],MU);
+  }
+  if(id==='prazos'){
+    const H=[[0,43.7,43.7,43.7],[1,30,60,95],[3,35,110,200],[5,20,150,300]];const X=t=>bx+t/5*bw*0.86,Y=v=>by+(1-v/320)*bh;
+    [[1,BAD,'Pessimista','r'],[2,AC,'Base','a'],[3,OK,'Otimista','g']].forEach(s=>{for(let w=0;w<2;w++)line(H.map(h=>[X(h[0]),Y(h[s[0]])+w*3]),s[1]);lab(X(5)+8,Y(H[3][s[0]]),s[2]+' · '+H[3][s[0]],s[3],'left');H.slice(1).forEach(h=>rect(X(h[0])-4,Y(h[s[0]])-4,8,8,s[1]));});
+    line([[bx,Y(43.7)],[X(5),Y(43.7)]],MU);
+    [[0,'Hoje'],[1,'1 ano'],[3,'3 anos'],[5,'5 anos']].forEach(a=>lab(X(a[0]),by+bh+14,a[1],'m','mid'));
+  }
+  return {S,L};
+}
+
+/* ---------- Cabeça de IA feita de números ---------- */
+const cv=document.getElementById('head'),cx=cv.getContext('2d'),stage=document.getElementById('stage');
+const GLY='0123456789₿Σλπ∆∫√≈∞µ01';
+const pts=[];
+(function build(){
+  const RINGS=46,SEG=56;
+  for(let r=1;r<RINGS;r++){const ph=r/RINGS*Math.PI;for(let s=0;s<SEG;s++){const th=s/SEG*Math.PI*2;
+    let x=Math.sin(ph)*Math.sin(th),y=Math.cos(ph),z=Math.sin(ph)*Math.cos(th);
+    x*=0.74;z*=0.86;
+    if(y<0){const t=-y;x*=1-0.36*Math.pow(t,1.6);z*=1-0.12*t*t;}
+    if(y>0.2&&z<0)z*=1.06;
+    let eye=0;
+    if(z>0){
+      z+=0.30*Math.exp(-(x*x)/0.005-Math.pow(y+0.14,2)/0.045)*(y<0.12?1:0.35);
+      [-1,1].forEach(sd=>{const d=(x-sd*0.26)**2/0.016+(y-0.05)**2/0.0035;if(d<1){eye=1-d;z-=0.07*(1-d);}});
+      z+=0.07*Math.exp(-(x*x)/0.025-Math.pow(y+0.46,2)/0.003)+0.06*Math.exp(-(x*x)/0.02-Math.pow(y+0.56,2)/0.003);if(Math.abs(y+0.505)<0.018&&Math.abs(x)<0.14)eye=0.35;
+      z+=0.07*Math.exp(-Math.pow(y-0.17,2)/0.003)*Math.exp(-Math.pow(Math.abs(x)-0.25,2)/0.03);
+    }
+    pts.push({x,y,z,eye,g:GLY[(Math.random()*GLY.length)|0],ring:r,seg:s,nz:Math.sin(ph)*Math.cos(th)});}}
+  [-1,1].forEach(sd=>{for(let a=0;a<70;a++){const t=a/70*Math.PI*2,rr=0.6+0.4*Math.random();pts.push({x:sd*(0.78+0.04*Math.cos(t)*rr),y:0.02+0.17*Math.sin(t)*rr,z:-0.02+0.07*Math.cos(t)*rr,eye:0,g:GLY[(Math.random()*GLY.length)|0]});}});
+  for(let r=0;r<7;r++){const y=-0.78-r*0.06;const rad=0.3+r*r*0.014;for(let s=0;s<40;s++){const th=s/40*Math.PI*2;pts.push({x:Math.sin(th)*rad,y,z:Math.cos(th)*rad*0.9-0.05,nz:Math.cos(th),eye:0,g:GLY[(Math.random()*GLY.length)|0]});}}
+  const sz=(x,y)=>{const tp=y<0?1-0.36*Math.pow(-y,1.6):1;const zz=y<0?1-0.12*y*y:1;const q=1-Math.pow(x/(0.74*tp),2)-y*y;return q<=0?0:0.86*zz*Math.sqrt(q)+0.30*Math.exp(-(x*x)/0.005-Math.pow(y+0.14,2)/0.045)*(y<0.12?1:0.35)+0.025;};
+  const F=(x,y,eye,dz)=>pts.push({x,y,z:sz(x,y)+(dz||0),eye,feat:1,g:GLY[(Math.random()*GLY.length)|0],nz:1});
+  [-1,1].forEach(sd=>{const ex=sd*0.26,ey=0.05;
+    for(let a=0;a<40;a++){const t=a/40*Math.PI*2;F(ex+Math.cos(t)*0.12,ey+Math.sin(t)*(Math.sin(t)>0?0.05:0.035),0.9);}
+    for(let a=0;a<14;a++){const t=a/14*Math.PI*2;F(ex+Math.cos(t)*0.04,ey+Math.sin(t)*0.035,1,0.01);}
+    F(ex,ey,1.5,0.02);F(ex,ey,1.5,0.02);
+    for(let a=0;a<22;a++){const u=a/21;F(ex+sd*(u-0.5)*0.26,0.16+0.035*Math.sin(u*Math.PI),0.5);}
+  });
+  for(let a=0;a<18;a++){const u=a/17;F(0,0.0-u*0.27,0.45,0.02);}
+  [-1,1].forEach(sd=>{for(let a=0;a<8;a++){const t=a/7*Math.PI;F(sd*(0.045+Math.cos(t)*0.035),-0.285-Math.sin(t)*0.02,0.45);}});
+  for(let a=0;a<30;a++){const u=a/29,x=(u-0.5)*0.3;F(x,-0.47+0.025*Math.cos((u-0.5)*Math.PI*2)-0.01,0.5);F(x*0.9,-0.53-0.03*Math.sin(u*Math.PI),0.4);}
+  pts.forEach((p,i)=>{p.d=Math.random()*0.35;p.sx=0;p.sy=0;p.tx=0;p.ty=0;p.tc=AC;p.ta=1;});
+})();
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);if(cur)layoutChart(cur);}
+let yaw=0,pitch=0,tyaw=0,tpitch=0,lastMove=0;
+function lookAt(clientX,clientY){const b=stage.getBoundingClientRect();const hx=b.left+W/2,hy=b.top+H*0.46;tyaw=Math.max(-1,Math.min(1,(clientX-hx)/(Math.max(W,400)*0.6)))*0.8;tpitch=Math.max(-1,Math.min(1,-(clientY-hy)/(Math.max(H,400)*0.6)))*0.55;lastMove=performance.now();}
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse')lookAt(e.clientX,e.clientY);});
+stage.addEventListener('pointerdown',e=>{lookAt(e.clientX,e.clientY);});
+
+/* ---------- Transformação em gráfico ---------- */
+let cur=null,morph=0,mdir=0;
+const clabels=document.getElementById('clabels'),overlay=document.getElementById('overlay');
+function chartBox(){const narrow=W<520;return {x:W*(narrow?0.08:0.12),y:H*0.17,w:W*(narrow?0.84:0.74),h:H*0.58};}
+function layoutChart(id){
+  const B=chartBox(),{S,L}=charts(id,B);
+  let area=0,len=0;S.forEach(s=>{if(s.k==='r')area+=Math.abs(s.w*s.h);else for(let i=1;i<s.pts.length;i++)len+=Math.hypot(s.pts[i][0]-s.pts[i-1][0],s.pts[i][1]-s.pts[i-1][1]);});
+  const N=pts.length*0.88;let gap=Math.sqrt(Math.max(1,area)/Math.max(1,N-len/4));gap=Math.max(4.5,Math.min(11,gap));
+  const tg=[];
+  S.forEach(s=>{if(s.k==='r'){const x0=Math.min(s.x,s.x+s.w),y0=Math.min(s.y,s.y+s.h),w=Math.abs(s.w),h=Math.abs(s.h);const nx=Math.max(1,Math.round(w/gap)),ny=Math.max(1,Math.round(h/gap));for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)tg.push([x0+(i+.5)*w/nx,y0+(j+.5)*h/ny,s.c]);}
+    else{for(let i=1;i<s.pts.length;i++){const [a,b]=[s.pts[i-1],s.pts[i]];const d=Math.hypot(b[0]-a[0],b[1]-a[1]);const n=Math.max(1,Math.round(d/(gap*0.7)));for(let k=0;k<n;k++)tg.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,s.c]);}}});
+  let use=tg;if(tg.length>pts.length){use=[];const st=tg.length/pts.length;for(let i=0;i<pts.length;i++)use.push(tg[Math.floor(i*st)]);}
+  const order=pts.map((_,i)=>i).sort(()=>Math.random()-.5);
+  order.forEach((pi,k)=>{const p=pts[pi];if(k<use.length){p.tx=use[k][0];p.ty=use[k][1];p.tc=use[k][2];p.ta=1;}else{p.tx=B.x+Math.random()*B.w;p.ty=B.y+Math.random()*B.h;p.tc=MU;p.ta=0.08;}});
+  gsize=Math.max(8,Math.min(13,gap*1.25));
+  clabels.replaceChildren();L.forEach(l=>{const d=document.createElement('div');d.className='cl '+l.cls+' '+l.al;d.textContent=l.t;d.style.left=l.x+'px';d.style.top=l.y+'px';if(l.al==='mid')d.style.transform='translate(-50%,-50%)';clabels.appendChild(d);});
+}
+let gsize=10;
+const backBtn=document.getElementById('back');
+function openTopic(id){
+  const t=T.find(x=>x.id===id);cur=id;layoutChart(id);mdir=1;if(RM.matches)morph=1.4;
+  document.getElementById('ctitle').textContent=t.title;document.getElementById('csub').textContent=t.sub;
+  document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+  backBtn.hidden=false;stage.setAttribute('aria-label','Gráfico: '+t.title+'. '+t.sub);
+}
+function closeTopic(){mdir=-1;overlay.classList.remove('on');document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed','false'));backBtn.hidden=true;if(RM.matches){morph=0;cur=null;}}
+document.querySelectorAll('.topic').forEach(b=>b.addEventListener('click',()=>{if(cur===b.dataset.id&&mdir===1){closeTopic();return;}if(innerWidth<900)stage.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});openTopic(b.dataset.id);}));
+backBtn.addEventListener('click',closeTopic);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeTopic();});
+
+/* ---------- Desenho ---------- */
+const ease=t=>t<0?0:t>1?1:t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+let t0=performance.now(),prev=t0;
+function frame(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;const t=(now-t0)/1000,motion=!RM.matches;
+  if(motion&&now-lastMove>3500){tyaw=Math.sin(t*0.35)*0.35;tpitch=Math.sin(t*0.23)*0.12;}
+  const k=motion?Math.min(1,dt*4):1;yaw+=(tyaw-yaw)*k;pitch+=(tpitch-pitch)*k;
+  if(mdir){morph+=mdir*dt*1.1;if(morph>=1.4){morph=1.4;mdir=0;overlay.classList.add('on');}if(morph<=0){morph=0;mdir=0;cur=null;}}
+  cx.clearRect(0,0,W,H);
+  const S=Math.min(W,H)*0.31,ccx=W/2,ccy=H*0.44,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),spp=Math.sin(pitch),D=4;
+  const flick=motion?Math.floor(t*12):0;
+  cx.textAlign='center';cx.textBaseline='middle';
+  const fs=Math.max(7,S/34);
+  for(let i=0;i<pts.length;i++){const p=pts[i];
+    const x1=p.x*cy+p.z*sy,z1=-p.x*sy+p.z*cy,y2=p.y*cp+z1*spp,z2=-p.y*spp+z1*cp;
+    const f=D/(D-z2);p.hx=ccx+x1*f*S;p.hy=ccy-y2*f*S;p.f=f;p.dz=(z2+1)/2;
+    const m=ease((morph-p.d)/1);p.m=m;p.X=p.hx+(p.tx-p.hx)*m;p.Y=p.hy+(p.ty-p.hy)*m;}
+  if(morph<0.6){const wa=1-morph/0.6;cx.lineWidth=1;
+    for(let i=0;i<pts.length;i++){const p=pts[i];if(p.ring===undefined)continue;const q=pts[i+1]&&pts[i+1].ring===p.ring?pts[i+1]:pts[i-p.seg];
+      const dz=(p.dz+q.dz)/2;if(dz<0.45)continue;const a=(dz-0.45)*1.2*wa*(motion?0.8+0.2*Math.sin(t*3-p.ring*0.35):1);
+      cx.strokeStyle='rgba(79,195,255,'+Math.min(.5,a).toFixed(3)+')';cx.beginPath();cx.moveTo(p.X,p.Y);cx.lineTo(q.X,q.Y);cx.stroke();}}
+  for(let i=0;i<pts.length;i++){const p=pts[i],m=p.m,depth=p.dz,f=p.f;
+    let a=(depth<0.5?0.06+depth*0.1:(0.12+1.6*(depth-0.5)*(depth-0.5)*3.2))*(1-m)+p.ta*m;
+    if(motion&&m<0.05)a*=0.75+0.25*Math.sin(t*2.2+(p.ring||0)*0.45-t*3);
+    if(a<0.03)continue;
+    if(motion&&((i*7+flick)%97===0))p.g=GLY[(Math.random()*GLY.length)|0];
+    cx.globalAlpha=Math.min(1,a);
+    const isEye=p.feat&&m<.5&&depth>0.62;if(p.feat&&depth<0.62&&m<.3)continue;if(isEye)a=Math.max(a,0.55+0.45*Math.min(1,p.eye));
+    const col=m>0.5?p.tc:(isEye?(p.eye>=0.9?'#ffffff':'#d6f3ff'):(depth>0.78?'#bfeaff':AC));
+    cx.fillStyle=col;
+    const sz=(fs*(p.feat?(p.eye>1?1.3:0.8):(0.55+0.6*depth)))*(1-m)+gsize*m;
+    if(isEye){cx.shadowColor='#7fd8ff';cx.shadowBlur=p.eye>=0.9?(motion?10+6*Math.sin(t*3):12):6;}
+    cx.font=(isEye?'600 ':'')+Math.round(sz)+'px IBM Plex Mono, monospace';
+    if(depth<0.5&&m<0.3){cx.fillRect(p.X-0.7,p.Y-0.7,1.4,1.4);}else cx.fillText(p.g,p.X,p.Y);
+    if(isEye)cx.shadowBlur=0;
+  }
+  cx.globalAlpha=1;
+  if(morph<0.5){const g=cx.createRadialGradient(ccx,ccy,0,ccx,ccy,S*1.4);g.addColorStop(0,'rgba(79,195,255,0.06)');g.addColorStop(1,'rgba(79,195,255,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    if(motion){const sy2=ccy-S*1.15+((t*0.45)%1)*S*2.6;const lg=cx.createLinearGradient(0,sy2-8,0,sy2+8);lg.addColorStop(0,'rgba(79,195,255,0)');lg.addColorStop(.5,'rgba(79,195,255,0.22)');lg.addColorStop(1,'rgba(79,195,255,0)');cx.fillStyle=lg;cx.fillRect(ccx-S*1.1,sy2-8,S*2.2,16);}}
+  requestAnimationFrame(frame);
+}
+new ResizeObserver(()=>{resize();drawSpark();}).observe(document.body);
+resize();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
