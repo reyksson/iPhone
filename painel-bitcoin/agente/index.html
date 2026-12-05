@@ -131,7 +131,7 @@ const CHEST=[.502,.913],HEAD=[.505,.385],COREP=[.493,.439];
 const CORE={'centro':[.493,.439],'cima':[.473,.242],'baixo':[.497,.526],'esquerda':[.383,.406],'direita':[.617,.406],'cima-esquerda':[.41,.271],'cima-direita':[.589,.271],'baixo-esquerda':[.4,.48],'baixo-direita':[.599,.48]};
 const GRID=[['cima-esquerda','cima','cima-direita'],['esquerda','centro','direita'],['baixo-esquerda','baixo','baixo-direita']];
 const ORDER=['cima-esquerda','cima','cima-direita','esquerda','centro','direita','baixo-esquerda','baixo','baixo-direita'];
-const TYW=2048,TXW=512,TXH=1024;var tY=null,tX=null,tI=null,TOT=new Float32Array(9),PW=900,PH=1117,PK=[4,4,4,4],PWT=[1,0,0,0],coreOff=[0,0],mouse={x:-9,y:-9,on:0},ripple={x:.5,y:.5,t:-99};
+const TYW=2048,TXW=512,TXH=1024;var tY=null,tX=null,tI=null,TOT=new Float32Array(9),PW=900,PH=1117,PK=[4,4,4,4],PWT=[1,0,0,0],PF=[0,0],lookV={x:0,y:0},coreOff=[0,0],mouse={x:-9,y:-9,on:0},ripple={x:.5,y:.5,t:-99};
 var N=qn('n',5000000),count=0,chunks=[],job=0,HF=null,IW=900,IH=1117,BG=[1,10,25],total=0;
 var pP,pB,pC,quad,fbA,fbB,fbC,CW=0,CH=0,BW=0,BH=0,psize=1.5,gain=1,W=0,H=0,DPR=1;
 var MODE='load',uE=0,uC=0,tween=null,look={x:0,y:0},lookT={x:0,y:0},lastMove=-1e9,level=0,talk=0,speaking=false,pulse=0;
@@ -140,7 +140,7 @@ function program(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};p.u=n=>U[n]||(U[n]=gl.getUniformLocation(p,n));return p;}
 const QV='attribute vec2 q;varying vec2 uv;void main(){uv=q*.5+.5;gl_Position=vec4(q,0.,1.);}';
 const VS=`attribute vec4 a;attribute vec4 e;attribute vec4 f;
-uniform float t,s,m,uE,uC,lvl,asp,mon,rt;uniform vec2 lk,chest,corep,coff,ms,rp;uniform vec4 pk,pw;uniform sampler2D tY,tX,tI;varying vec3 vc;
+uniform float t,s,m,uE,uC,lvl,asp,mon,rt;uniform vec2 lk,chest,corep,coff,ms,rp;uniform vec4 pk;uniform vec2 pf;uniform sampler2D tY,tX,tI;varying vec3 vc;
 float u16(vec4 c){return (c.r*65280.+c.g*255.)/65535.;}
 /* onde esta partícula fica na pose k, e que cor a imagem tem ali */
 void pose(float k,vec2 uv,vec2 j,out vec2 pos,out vec3 col){
@@ -151,6 +151,8 @@ float ez(float k){return k<.5?4.*k*k*k:1.-pow(-2.*k+2.,3.)/2.;}
 void main(){
   float r1=e.a,r2=e.r,edge=smoothstep(.07,.0,min(a.y,1.-a.y));
   vec2 P0=vec2(0.);vec3 col=vec3(0.);vec2 jit=vec2(e.g,e.b)-.5;
+  // cada partícula troca de pose no seu próprio tempo: o giro vira uma onda suave, não um salto
+  vec2 ff=smoothstep(vec2(r1*.35),vec2(.65+r1*.35),pf);vec4 pw=vec4((1.-ff.x)*(1.-ff.y),ff.x*(1.-ff.y),(1.-ff.x)*ff.y,ff.x*ff.y);
   for(int i=0;i<4;i++){if(pw[i]>.001){vec2 q;vec3 c;pose(pk[i],a.xy,jit,q,c);P0+=q*pw[i];col+=c*pw[i];}}
   // lugar no ser: cada pose é reconstruída da própria imagem; ao virar, as partículas migram de uma para a outra
   float isCore=step(col.b*1.6,col.r)*smoothstep(.78,.5,P0.y);
@@ -220,8 +222,8 @@ function readPoses(){
   tY=tex(TYW,9,dY,gl.NEAREST);tX=tex(TXW*3,TXH*3,dX,gl.NEAREST);tI=tex(0,0,atlas,gl.LINEAR);total=TOT[4];
 }
 /* mistura as poses vizinhas conforme o olhar (x e y de -1 a 1); perto de uma pose, ela "puxa" o ser para si */
-function updatePose(){const mag=v=>{const a=Math.max(0,Math.min(1,(v-.3)/.4));return a*a*a*(a*(a*6-15)+10);};
-  const gx=Math.max(0,Math.min(2,look.x+1)),gy=Math.max(0,Math.min(2,look.y+1)),i0=Math.min(1,gx|0),j0=Math.min(1,gy|0),fx=mag(gx-i0),fy=mag(gy-j0);
+function updatePose(){const mag=v=>{const a=Math.max(0,Math.min(1,v));return a*a*(3-2*a);};
+  const gx=Math.max(0,Math.min(2,look.x+1)),gy=Math.max(0,Math.min(2,look.y+1)),i0=Math.min(1,gx|0),j0=Math.min(1,gy|0),fx=mag(gx-i0),fy=mag(gy-j0);PF=[gx-i0,gy-j0];
   PK=[j0*3+i0,j0*3+i0+1,(j0+1)*3+i0,(j0+1)*3+i0+1];PWT=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];
   coreOff=[0,0];total=0;for(let i=0;i<4;i++){const c=CORE[ORDER[PK[i]]];coreOff[0]+=(c[0]-COREP[0])*PWT[i];coreOff[1]+=(c[1]-COREP[1])*PWT[i];total+=TOT[PK[i]]*PWT[i];}calib();}
 /* gráfico: mapa de liquidez do Bitcoin (retrato de 05/12/2026) desenhado pelas mesmas partículas */
@@ -291,7 +293,7 @@ function drawGL(t,motion){
   gl.uniform1f(pP.u('uE'),uE);gl.uniform1f(pP.u('uC'),uC);gl.uniform1f(pP.u('lvl'),level*talk);gl.uniform1f(pP.u('asp'),IH/IW);
   gl.uniform2f(pP.u('lk'),look.x,look.y);gl.uniform2f(pP.u('chest'),CHEST[0],CHEST[1]);gl.uniform2f(pP.u('corep'),COREP[0],COREP[1]);gl.uniform2f(pP.u('coff'),coreOff[0],coreOff[1]);
   gl.uniform2f(pP.u('ms'),mouse.x,mouse.y);gl.uniform1f(pP.u('mon'),mouse.on);gl.uniform2f(pP.u('rp'),ripple.x,ripple.y);gl.uniform1f(pP.u('rt'),Math.min(9,t-ripple.t));
-  gl.uniform4f(pP.u('pk'),PK[0],PK[1],PK[2],PK[3]);gl.uniform4f(pP.u('pw'),PWT[0],PWT[1],PWT[2],PWT[3]);
+  gl.uniform4f(pP.u('pk'),PK[0],PK[1],PK[2],PK[3]);gl.uniform2f(pP.u('pf'),PF[0],PF[1]);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tY);gl.uniform1i(pP.u('tY'),2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tX);gl.uniform1i(pP.u('tX'),3);
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tI);gl.uniform1i(pP.u('tI'),4);gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
@@ -330,7 +332,7 @@ scene.addEventListener('pointerdown',e=>{
   if(e.button>0||MODE!=='agent')return;lookAt(e.clientX,e.clientY);if(RM.matches){look.x=lookT.x;look.y=lookT.y;}hint.style.opacity=0;
   const p=figPos(e);if(!RM.matches){ripple.x=p.x;ripple.y=p.y;ripple.t=(performance.now()-t0)/1000;}
 });
-scene.addEventListener('pointerleave',()=>{lastMove=performance.now()-3500;mouse.t=-1e9;});
+scene.addEventListener('pointerleave',()=>{lastMove=performance.now()-10500;mouse.t=-1e9;});
 function coreNow(){return {x:COREP[0]+coreOff[0],y:COREP[1]+coreOff[1]};}
 
 /* ---------- Efeito de fala por cima do núcleo: rede de luz e ondas, só enquanto ele fala ---------- */
@@ -344,8 +346,9 @@ function frame(now){
   lvT=Math.max(base,pulse);pulse*=Math.pow(0.02,dt);level+=(lvT-level)*Math.min(1,dt*(lvT>level?18:6));
   talk+=((speaking&&MODE==='agent'?1:0)-talk)*Math.min(1,dt*(speaking?6:2.5));
   // olhar: segue o cursor; parado, passeia devagar; falando, encara quem ouve
-  if(motion){let tx=lookT.x,ty=lookT.y;if(speaking||MODE!=='agent'){tx=0;ty=0;}else if(now-lastMove>4000){const a=Math.sin(t*.31),b=Math.sin(t*.23+2);tx=a>.75?1:a<-.75?-1:0;ty=b>.85?1:b<-.85?-1:0;}
-    const k=Math.min(1,dt*3.4);look.x+=(tx-look.x)*k;look.y+=(ty-look.y)*k;}
+  if(motion){let tx=lookT.x,ty=lookT.y;if(speaking||MODE!=='agent'){tx=0;ty=0;}else if(now-lastMove>12000){const a=Math.sin(t*.31),b=Math.sin(t*.23+2);tx=a>.75?1:a<-.75?-1:0;ty=b>.85?1:b<-.85?-1:0;}
+    // mola amortecida: começa devagar, acelera e pousa sem tranco
+    const w=2.3;for(const a of ['x','y']){const tg=a==='x'?tx:ty,acc=w*w*(tg-look[a])-2*w*lookV[a];lookV[a]+=acc*dt;look[a]+=lookV[a]*dt;}}
   mouse.on+=((MODE==='agent'&&motion&&now-(mouse.t||-1e9)<2500?1:0)-mouse.on)*Math.min(1,dt*5);
   if(gl&&pP&&tY)updatePose();
   if(gl&&pP)drawGL(t,motion);
