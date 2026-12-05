@@ -46,7 +46,10 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .cs h3{margin:0;font-family:var(--display);font-weight:600;font-size:16px;color:var(--fg);text-shadow:0 0 12px rgba(79,195,255,.45)}
 .cs .k{font-family:var(--mono);font-size:10.5px;color:var(--accent)}
 .cs p{margin:0;font-size:12.5px;color:var(--muted);max-width:90ch}
-.cs .fg{position:relative;flex:1;min-height:200px}.cs .fg canvas,.cs .fg .lb{position:absolute;inset:0;width:100%;height:100%}
+.cs .fg{position:relative;flex:1;min-height:200px}
+.gl{margin:6px 0 2px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;font-size:12.5px;line-height:1.4}
+.gl dt{font-family:var(--mono);font-weight:600;color:var(--fg);white-space:nowrap}.gl dt.lo{color:var(--ok)}.gl dt.sh{color:var(--bad)}
+.gl dd{margin:0;color:#c9d4ec}.cs .fg canvas,.cs .fg .lb{position:absolute;inset:0;width:100%;height:100%}
 .dk-bar{display:flex;align-items:center;gap:10px;padding:8px 14px 0}
 .dk-prog{flex:1;display:flex;gap:3px}.dk-prog i{flex:1;height:3px;border-radius:2px;background:rgba(140,160,200,.22);overflow:hidden;cursor:pointer}
 .dk-prog i b{display:block;height:100%;width:0;background:var(--accent)}.dk-prog i.d b{width:100%;background:rgba(79,195,255,.55)}
@@ -54,8 +57,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .dk-b{font:500 13px var(--mono);color:var(--fg);background:#0a1222;border:1px solid var(--line);border-radius:8px;min-width:32px;height:28px;padding:0 8px;cursor:pointer;white-space:nowrap}
 .dk-b:hover{border-color:var(--accent)}.dk-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .dk-fz[aria-pressed="true"]{color:#03101f;background:var(--accent);border-color:var(--accent)}
-@media (min-width:901px){.cs{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);grid-template-rows:1fr auto auto 1fr;column-gap:22px}
-  .cs .fg{grid-column:1;grid-row:1/5;min-height:280px}.cs .k{grid-column:2;grid-row:2}.cs h3{grid-column:2;grid-row:3;font-size:18px;line-height:1.2}.cs p{grid-column:2;grid-row:4;align-self:start;font-size:13px;margin-top:6px}}
+@media (min-width:901px){.cs{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);grid-template-rows:1fr auto auto auto auto 1fr;column-gap:22px}
+  .cs .fg{grid-column:1;grid-row:1/7;min-height:280px}.cs .gl{grid-column:2;grid-row:4}.cs .k{grid-column:2;grid-row:2}.cs h3{grid-column:2;grid-row:3;font-size:18px;line-height:1.2}.cs p{grid-column:2;grid-row:5;align-self:start;font-size:13px;margin-top:6px}}
 @media (max-width:520px){.dk-bar{flex-wrap:wrap;padding:8px 10px 0}.dk-prog{flex-basis:100%;order:2}.dk-ctl{width:100%}.dk-n{margin-right:auto}.dk-b{min-width:40px;height:34px}.cs{padding:8px 10px 10px}.cs .fg{min-height:260px}}
 .agir{border-left:1px solid var(--line);padding-left:16px;display:flex;flex-direction:column;gap:6px}
 .agir h2{margin:0;font-family:var(--display);font-weight:600;font-size:15px;color:var(--fg)}
@@ -442,7 +445,8 @@ const T=[
  {id:'liquidez',side:'l',t:'Tetos e pisos',s:'Onde o preço pode travar ou parar de cair',title:'Tetos e pisos do preço',sub:'Pense numa escada. Nos tetos, muita gente vende e a alta costuma travar. Nos pisos, muita gente compra e a queda costuma parar. Barra maior = zona mais forte; o % é a distância até lá. O piso de 39,7 mil atrai o preço como um ímã, e ele costuma passar por lá antes de virar.'},
  {id:'custos',side:'l',t:'Quem está no prejuízo',s:'Quanto cada grupo pagou por bitcoin',title:'Quanto cada grupo pagou × quanto vale hoje',sub:'Cada barra é o preço médio que um grupo pagou por 1 bitcoin. A parte vermelha é o prejuízo de hoje: todos estão perdendo. A Strategy é a empresa que mais comprou bitcoin no mundo. Em 2015, 2018 e 2022, quando até quem guarda há muito tempo ficou no prejuízo, o preço estava perto do fundo. Mas a recuperação pode levar meses.'},
  {id:'queda',side:'l',t:'Tamanho da queda',s:'Quanto o preço já caiu',title:'Quanto o preço caiu (%)',sub:'O Bitcoin caiu 17% em um dia, 24% na semana e 65% desde o recorde. Quedas rápidas assim costumam ter pequenas subidas no meio do caminho, mas isso não quer dizer que a queda acabou.'},
- {id:'liq',side:'l',t:'Apostas forçadas',s:'Quem apostou com dinheiro emprestado',title:'Apostas encerradas à força em 4/12',sub:'Algumas pessoas apostam com dinheiro emprestado. Quando o preço vai contra, a corretora encerra a aposta à força. Em 24 horas, US$ 3,7 bilhões foram encerrados assim, quase tudo de quem apostava na alta. Depois dessas limpezas, a pressão de venda costuma diminuir.'},
+ {id:'liq',side:'l',t:'Long e short',s:'Quem foi forçado a sair do mercado',title:'Quem foi forçado a sair do mercado em 4/12',sub:'Em 4/12 o preço caiu rápido, e quem estava long com dinheiro emprestado foi o mais atingido: 85% do total. Depois dessas limpezas sobra menos gente obrigada a vender, e a pressão de venda costuma diminuir.',
+  gl:[['Long','comprar esperando que o preço suba.','lo'],['Short','apostar que o preço vai cair. Também chamado de venda a descoberto.','sh'],['Alavancagem','usar dinheiro emprestado da corretora para apostar mais do que se tem. O ganho e a perda ficam maiores.'],['Liquidação','quando o preço vai contra quem usou dinheiro emprestado, a corretora fecha a posição à força e o dinheiro colocado se perde.']]},
  {id:'medo',side:'l',t:'Humor do mercado',s:'Índice de medo e ganância',title:'Humor do mercado: 9 de 100',sub:'Um índice de 0 a 100 que mede o humor de quem investe. 9 é medo extremo: muita gente vendendo por pânico. No passado, esses momentos ficaram perto de fundos, mas não mostram o dia exato da virada.'},
  {id:'juros',side:'r',t:'Juros e dólar',s:'Juros dos EUA devem subir em 9/12',title:'Juros nos EUA: o que o mercado espera (%)',sub:'Quando os juros sobem nos EUA, aplicações seguras passam a render mais e parte do dinheiro sai de investimentos arriscados, como o Bitcoin. O mercado espera alta em 9/12 e mais duas até junho de 2027.'},
  {id:'etf',side:'r',t:'Fundos de Bitcoin',s:'Grandes investidores tirando dinheiro',title:'Dinheiro entrando e saindo dos fundos de Bitcoin (US$ bilhões)',sub:'São fundos da bolsa americana (ETFs) por onde grandes investidores compram Bitcoin. Vermelho = dinheiro saindo. Novembro teve a maior saída da história desses fundos; em 2/12 entrou um pouco.'},
@@ -483,9 +487,11 @@ function charts(id,B){
     line([[bx,by],[bx+bw,by]],MU);
   }
   if(id==='liq'){
-    const cw=bw/2,Y=v=>by+bh-v/100*bh;
-    [['Apostas na alta',85,BAD],['Apostas na queda',15,OK]].forEach((q,i)=>{const x=bx+i*cw+cw*0.25;rect(x,Y(q[1]),cw*0.5,by+bh-Y(q[1]),q[2]);lab(x+cw*0.25,Y(q[1])-14,q[1]+'%',i?'g':'r','mid');lab(x+cw*0.25,by+bh+14,q[0],'m','mid');});
-    line([[bx,by+bh],[bx+bw,by+bh]],MU);lab(bx+bw/2,by+8,'Total 24h: US$ 3,7 bilhões','a','mid');
+    /* duas barras deitadas: long (apostou na alta) e short (apostou na queda), com o valor perdido */
+    const Q=[['Long','apostou na alta',85,OK],['Short','apostou na queda',15,BAD]],th=Math.min(34,bh*0.13);
+    lab(bx,by+6,'Posições fechadas à força em 24 h: US$ 3,7 bilhões','a','left');
+    Q.forEach((q,i)=>{const y=by+bh*(0.24+i*0.42);lab(bx,y-14,q[0]+' · '+q[1],i?'r':'g','left');lab(bx,y+th+13,'perdeu ≈ US$ '+nf(3.7*q[2]/100,1)+' bi · '+q[2]+'% do total','','left');
+      rect(bx,y,bw*q[2]/100,th,q[3]);rect(bx+bw*q[2]/100,y,bw*(1-q[2]/100),th,'#1d2a48');});
   }
   if(id==='medo'){
     const cx=bx+bw/2,cy=by+bh*0.82,R=Math.min(bw*0.45,bh*0.75);const cols=[BAD,'#f2c14e',MU,'#8fd694',OK];
@@ -532,8 +538,8 @@ function charts(id,B){
 /* ---------- Carrossel: cotação + um slide por tema, desliza sozinho, congela com um toque ---------- */
 const deck=(function(){const sl=document.getElementById('slides'),prog=document.getElementById('dk-prog'),nEl=document.getElementById('dk-n'),fz=document.getElementById('dk-fz');
   const CS=[];T.forEach((t,i)=>{const d=document.createElement('div');d.className='slide cs';d.setAttribute('aria-roledescription','slide');d.setAttribute('aria-label',t.title);
-    d.innerHTML='<span class="k"></span><h3></h3><div class="fg"><canvas role="img"></canvas><div class="lb"></div></div><p></p>';
-    d.querySelector('.k').textContent=t.t;d.querySelector('h3').textContent=t.title;d.querySelector('p').textContent=t.sub;d.querySelector('canvas').setAttribute('aria-label',t.title+'. '+t.sub);
+    d.innerHTML='<span class="k"></span><h3></h3><div class="fg"><canvas role="img"></canvas><div class="lb"></div></div>'+(t.gl?'<dl class="gl"></dl>':'')+'<p></p>';
+    d.querySelector('.k').textContent=t.t;d.querySelector('h3').textContent=t.title;d.querySelector('p').textContent=t.sub;if(t.gl){const dl=d.querySelector('.gl');t.gl.forEach(g=>{const dt=document.createElement('dt');dt.textContent=g[0];if(g[2])dt.className=g[2];const dd=document.createElement('dd');dd.textContent=g[1];dl.append(dt,dd);});}d.querySelector('canvas').setAttribute('aria-label',t.title+'. '+t.sub);
     sl.appendChild(d);CS.push({t,d,fg:d.querySelector('.fg'),cv:d.querySelector('canvas'),lb:d.querySelector('.lb'),k:1,w:0,h:0});});
   const N=CS.length+1,DUR=[12000].concat(CS.map(()=>8000));
   for(let i=0;i<N;i++){const s=document.createElement('i');s.innerHTML='<b></b>';s.title=i?CS[i-1].t.t:'Cotação';s.addEventListener('click',()=>go(i));prog.appendChild(s);}
