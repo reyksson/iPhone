@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova de partículas</title>
+<style>
+/* Prova de fidelidade: a imagem original ao lado do mesmo ser desenhado só com partículas. Tema escuro único, por escolha. */
+:root{--bg:#010a19;--panel:rgba(10,18,36,.8);--line:#1d2a48;--fg:#e8efff;--muted:#8fa0c4;--cyan:#4fc3ff;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:14px 18px 6px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.04em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl span{color:var(--muted);font-size:13px}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 13px;cursor:pointer}
+button:hover{border-color:var(--cyan)}
+button[aria-pressed=true]{background:#123a66;border-color:var(--cyan)}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 12px 4px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;min-width:0}
+figcaption{font-size:13px;color:var(--muted);padding:6px 0;text-align:center}
+figcaption b{color:var(--fg);font-weight:600}
+.box{width:100%;max-width:min(100%,calc((100vh - 170px)*1126/1397));aspect-ratio:1126/1397;position:relative}
+.box img,.box canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.note{padding:4px 18px 16px;color:var(--muted);font-size:13px;max-width:900px;margin:0 auto;text-align:center}
+#err{color:#ffb4a8}
+@media (max-width:700px){.wrap{grid-template-columns:1fr}.box{max-width:100%}}
+</style>
+</head>
+<body>
+<header>
+<h1>Prova de partículas</h1>
+<div class="ctl" role="group" aria-label="Quantidade de partículas">
+<span>Partículas:</span>
+<button type="button" data-n="500000">500 mil</button>
+<button type="button" data-n="1000000">1 milhão</button>
+<button type="button" data-n="3000000" aria-pressed="true">3 milhões</button>
+<button type="button" id="mov" aria-pressed="true">Movimento</button>
+</div>
+</header>
+<div class="wrap">
+<figure><div class="box"><img id="src" src="img/centro.webp" alt="Imagem original do ser"></div><figcaption><b>Sua imagem</b> · original</figcaption></figure>
+<figure><div class="box"><canvas id="gl" aria-label="O mesmo ser desenhado só com partículas"></canvas></div><figcaption><b>Só partículas</b> · <span id="info">carregando</span></figcaption></figure>
+</div>
+<p class="note">À direita não há imagem: cada ponto de luz é uma partícula solta, com a cor copiada da sua imagem. <span id="err"></span></p>
+<script>
+const cv=document.getElementById('gl'),info=document.getElementById('info'),err=document.getElementById('err'),im=document.getElementById('src');
+const gl=cv.getContext('webgl',{alpha:false,antialias:false});
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const QS=new URLSearchParams(location.search),qn=(k,d)=>QS.has(k)?+QS.get(k):d;
+/* ajustes medidos comparando o resultado com a imagem original */
+const GAIN=qn('g',1.1),BLOOM=qn('bl',.8),THR=qn('thr',140),PS=qn('ps',1.5),GM=qn('gm',1.5),SAT=qn('sat',1.35);
+let N=qn('n',3000000),moving=!RM.matches,count=0,buf,lum=null,cdf=null,px=null,IW=0,IH=0,BG=[1,10,25],total=0;
+let pP,pB,pC,quad,fbA,fbB,fbC,CW=0,CH=0,BW=0,BH=0,psize=1,gain=1;
+if(!gl){err.textContent='Este navegador não liberou o WebGL, então as partículas não podem ser desenhadas aqui.';}
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
+function program(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));p.u=n=>gl.getUniformLocation(p,n);return p;}
+const QV='attribute vec2 q;varying vec2 uv;void main(){uv=q*.5+.5;gl_Position=vec4(q,0.,1.);}';
+function setup(){
+  pP=program(`attribute vec2 p;attribute vec3 c;attribute vec2 r;uniform float t,s,m;varying vec3 vc;
+   void main(){float a=r.x*6.2832+t*(.5+r.y*1.6);vec2 o=vec2(cos(a),sin(a*1.3+r.y*4.))*m*(.35+r.y);
+   gl_Position=vec4(p+o,0.,1.);gl_PointSize=s;vc=c*(1.-.22*step(.0001,m)*(.5+.5*sin(t*(1.5+r.x*3.)+r.y*40.)));}`,
+   `precision mediump float;varying vec3 vc;uniform float g;
+   void main(){vec2 d=gl_PointCoord-.5;float f=max(0.,1.-dot(d,d)*4.);gl_FragColor=vec4(vc*g*f*f,1.);}`);
+  pB=program(QV,`precision mediump float;varying vec2 uv;uniform sampler2D x;uniform vec2 d;
+   void main(){vec3 c=texture2D(x,uv).rgb*.227;c+=(texture2D(x,uv+d*1.385).rgb+texture2D(x,uv-d*1.385).rgb)*.316;c+=(texture2D(x,uv+d*3.231).rgb+texture2D(x,uv-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}`);
+  pC=program(QV,`precision mediump float;varying vec2 uv;uniform sampler2D a,b;uniform float k;uniform vec3 bg;
+   void main(){gl_FragColor=vec4(bg+texture2D(a,uv).rgb+texture2D(b,uv).rgb*k,1.);}`);
+  buf=gl.createBuffer();quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  gl.disable(gl.DEPTH_TEST);
+}
+function target(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return {f,t,w,h};}
+/* lê a imagem: só os pontos de luz nítidos viram partícula; o brilho difuso nasce depois, do próprio brilho das partículas */
+function readImage(){
+  IW=im.naturalWidth;IH=im.naturalHeight;const c=document.createElement('canvas');c.width=IW;c.height=IH;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);px=g.getImageData(0,0,IW,IH).data;
+  let r=0,gg=0,b=0,k=0;for(let y=0;y<24;y++)for(let x=0;x<24;x++){for(const [X,Y] of [[x,y],[IW-1-x,y]]){const i=(Y*IW+X)*4;r+=px[i];gg+=px[i+1];b+=px[i+2];k++;}}
+  BG=[r/k,gg/k,b/k];
+  cdf=new Float64Array(IW*IH);total=0;
+  for(let i=0,j=0;j<IW*IH;i+=4,j++){const L=px[i]+px[i+1]+px[i+2];total+=L>THR?Math.pow((L-THR)/(765-THR),GM):0;cdf[j]=total;}
+}
+function build(){
+  const d=new Float32Array(N*7),M=IW*IH;let lo=0;
+  // amostragem uniforme ao longo da imagem: evita amontoados e buracos
+  for(let q=0;q<N;q++){const u=(q+Math.random())/N*total;while(lo<M-1&&cdf[lo]<u)lo++;
+    const x=lo%IW,y=(lo/IW)|0,i=lo*4,o=q*7;
+    d[o]=((x+Math.random())/IW)*2-1;d[o+1]=1-((y+Math.random())/IH)*2;{const mx=Math.max(px[i],px[i+1],px[i+2])||1,a=Math.pow(px[i]/mx,SAT),b2=Math.pow(px[i+1]/mx,SAT),c2=Math.pow(px[i+2]/mx,SAT),k=3/(a+b2+c2);d[o+2]=a*k;d[o+3]=b2*k;d[o+4]=c2*k;}d[o+5]=Math.random();d[o+6]=Math.random();}
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);count=N;
+}
+function resize(){
+  const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);const w=Math.max(2,Math.round(r.width*dpr)),h=Math.max(2,Math.round(r.height*dpr));
+  if(w===CW&&h===CH)return;CW=w;CH=h;cv.width=CW;cv.height=CH;BW=Math.max(2,CW>>2);BH=Math.max(2,CH>>2);
+  fbA=target(CW,CH);fbB=target(BW,BH);fbC=target(BW,BH);psize=Math.max(1.2,PS*dpr*Math.min(1.6,CW/(630*dpr)+.2));calib();
+}
+/* brilho de cada partícula calculado para que a soma de todas reproduza o brilho da imagem */
+function calib(){const k2=(IW*IH)/(CW*CH);gain=GAIN*total*3/(N*k2*0.262*psize*psize)*(1/3);}
+function blur(src,dst,dx,dy){gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,dst.w,dst.h);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform2f(pB.u('d'),dx,dy);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+function useQuad(p){gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,quad);const a=gl.getAttribLocation(p,'q');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
+let t0=performance.now(),fr=0,ft=t0,fps=0;
+function frame(now){
+  if(!count||!fbA){requestAnimationFrame(frame);return;}
+  // 1) partículas
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbA.f);gl.viewport(0,0,CW,CH);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(pP);gl.bindBuffer(gl.ARRAY_BUFFER,buf);const st=28,A=n=>gl.getAttribLocation(pP,n);
+  gl.enableVertexAttribArray(A('p'));gl.vertexAttribPointer(A('p'),2,gl.FLOAT,false,st,0);gl.enableVertexAttribArray(A('c'));gl.vertexAttribPointer(A('c'),3,gl.FLOAT,false,st,8);gl.enableVertexAttribArray(A('r'));gl.vertexAttribPointer(A('r'),2,gl.FLOAT,false,st,20);
+  gl.uniform1f(pP.u('t'),(now-t0)/1000);gl.uniform1f(pP.u('s'),psize);gl.uniform1f(pP.u('g'),gain);gl.uniform1f(pP.u('m'),moving?1.3/Math.min(CW,CH):0);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,count);gl.disable(gl.BLEND);
+  // 2) brilho: borra o que as partículas desenharam
+  useQuad(pB);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(pB.u('x'),0);
+  blur(fbA,fbB,1/CW*2,0);blur(fbB,fbC,0,1/BH);blur(fbC,fbB,1/BW,0);blur(fbB,fbC,0,2.2/BH);blur(fbC,fbB,2.2/BW,0);blur(fbB,fbC,0,4/BH);blur(fbC,fbB,4/BW,0);
+  // 3) soma na tela
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,CW,CH);useQuad(pC);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fbA.t);gl.uniform1i(pC.u('a'),0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fbB.t);gl.uniform1i(pC.u('b'),1);gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1f(pC.u('k'),BLOOM);gl.uniform3f(pC.u('bg'),BG[0]/255,BG[1]/255,BG[2]/255);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  fr++;if(now-ft>1000){fps=Math.round(fr*1000/(now-ft));fr=0;ft=now;show();}
+  requestAnimationFrame(frame);
+}
+function show(){info.textContent=count.toLocaleString('pt-BR')+' partículas'+(fps?' · '+fps+' quadros por segundo':'');}
+function start(){try{setup();readImage();build();resize();show();new ResizeObserver(resize).observe(cv);requestAnimationFrame(frame);}catch(e){err.textContent='Não consegui montar as partículas: '+e.message;}}
+document.querySelectorAll('[data-n]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===N);b.addEventListener('click',()=>{N=+b.dataset.n;document.querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',x===b));build();calib();show();});});
+document.getElementById('mov').addEventListener('click',e=>{moving=!moving;e.currentTarget.setAttribute('aria-pressed',moving);});
+document.getElementById('mov').setAttribute('aria-pressed',moving);
+if(gl){if(im.complete&&im.naturalWidth)start();else im.addEventListener('load',start,{once:true});}
+</script>
+</body>
+</html>
