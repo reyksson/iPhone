@@ -47,7 +47,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
 form{display:flex;gap:8px;width:min(760px,100%)}
 input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 16px}
 .go{background:linear-gradient(90deg,#1f6fd6,#4fc3ff);border-color:transparent;color:#03101f;font-weight:600}
-.stop[hidden]{display:none}
+.stop[hidden],.mic[hidden],.voz[hidden]{display:none}
+.mic{display:inline-flex;align-items:center;gap:6px}
+.mic svg{width:16px;height:16px}
+.mic.on{border-color:#ff5a6a;color:#ffd1d6;background:rgba(255,90,106,.15)}
+.mic.on svg{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.35}}
+.dot.think{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.dot.rec{background:#ff5a6a;box-shadow:0 0 10px #ff5a6a}
+.you{position:absolute;left:50%;bottom:calc(16px + 2.9em);transform:translateX(-50%);max-width:min(760px,92%);text-align:center;background:rgba(1,10,25,.72);border-radius:999px;padding:3px 12px;font-family:var(--mono);font-size:13px;color:var(--muted);text-shadow:0 2px 10px #000;pointer-events:none;}
+.you:empty{display:none}
+.voz{font:inherit;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
 .note{font-size:12px;color:var(--muted);text-align:center;max-width:760px;margin:0}
 @media (max-width:600px){.hint{font-size:11px}.dock{padding:10px 12px 14px}}
 </style>
@@ -55,7 +65,7 @@ input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);bo
 <body>
 <header>
 <h1>Agente <span>Holograma</span></h1>
-<div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="st">Ouvindo</span></div>
+<div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="st">Pronto</span><select class="voz" id="voz" aria-label="Voz do agente" hidden><option value="airy">Voz 1</option><option value="glassy">Voz 2</option><option value="buttery">Voz 3</option><option value="rounded">Voz 4</option></select></div>
 </header>
 
 <div class="scene" id="scene" aria-label="Agente de inteligência artificial feito de partículas. Clique em qualquer ponto e ele vira a cabeça para olhar.">
@@ -73,23 +83,25 @@ input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);bo
 <canvas id="intro"></canvas>
 </div>
 <div class="hint" id="hint">Clique em qualquer lugar: ele olha para lá</div>
+<div class="you" id="you"></div>
 <div class="caption" id="cap" aria-live="polite"></div>
 </div>
 
 <div class="dock">
-<div class="chips" role="group" aria-label="Falas prontas">
-<button type="button" data-say="ola">Apresentação</button>
-<button type="button" data-say="btc">Resumo do Bitcoin</button>
-<button type="button" data-say="risco">Alerta de risco</button>
-<button type="button" data-say="plano">Plano de entrada</button>
+<div class="chips" role="group" aria-label="Perguntas sugeridas">
+<button type="button" data-ask="Quem é você e como pode me ajudar?" data-say="ola">Quem é você?</button>
+<button type="button" data-ask="Como está o Bitcoin hoje?" data-say="btc">Como está o Bitcoin?</button>
+<button type="button" data-ask="Qual é o maior risco agora?" data-say="risco">Qual o risco agora?</button>
+<button type="button" data-ask="Me dá um plano de entrada equilibrado." data-say="plano">Plano de entrada</button>
 <button type="button" id="replay">Ver o surgimento</button>
 </div>
 <form id="f">
-<input id="txt" type="text" placeholder="Escreva o que o agente deve falar" aria-label="Texto para o agente falar" maxlength="400">
-<button class="go" type="submit">Falar</button>
+<button class="mic" id="mic" type="button" hidden aria-label="Falar com o agente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Falar</span></button>
+<input id="txt" type="text" placeholder="Pergunte sobre seus investimentos" aria-label="Pergunta para o agente" maxlength="500">
+<button class="go" type="submit">Enviar</button>
 <button class="stop" id="stop" type="button" hidden>Parar</button>
 </form>
-<p class="note">A voz é a do seu navegador. As falas prontas usam o retrato do mercado de 05/12/2026 e não são recomendação de investimento.</p>
+<p class="note" id="note">Você fala ou escreve, o agente entende, pensa e responde em voz. Ele usa o retrato do mercado de 05/12/2026 e não faz recomendação de investimento.</p>
 </div>
 
 <script>
@@ -178,11 +190,13 @@ requestAnimationFrame(frame);
 
 /* ---------- Fala: voz do navegador, legenda palavra a palavra ---------- */
 let voice=null;
-function pickVoice(){const vs=speechSynthesis.getVoices();voice=vs.find(v=>/pt-BR/i.test(v.lang)&&/google|natural|neural|luciana|francisca|antonio/i.test(v.name))||vs.find(v=>/pt-BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null;}
+function pickVoice(){const vs=speechSynthesis.getVoices();voice=vs.find(v=>/pt-BR/i.test(v.lang)&&/antonio|daniel|male|masculin|natural|neural|google/i.test(v.name))||vs.find(v=>/pt-BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null;}
 const hasTTS='speechSynthesis' in window;
 if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
 let fakeTimer=null;
-function setTalking(on){speaking=on;dot.classList.toggle('talk',on);st.textContent=on?'Falando':'Ouvindo';stopBtn.hidden=!on;}
+let mode='idle';
+function setMode(m){mode=m;dot.className='dot'+(m==='talk'?' talk':m==='think'?' think':m==='rec'?' rec':'');st.textContent={idle:'Pronto',talk:'Falando',think:'Pensando',rec:'Ouvindo você'}[m];stopBtn.hidden=!(m==='talk'||m==='think');}
+function setTalking(on){speaking=on;setMode(on?'talk':(mode==='talk'?'idle':mode));}
 /* A legenda mostra só a frase que está sendo dita, com a palavra atual em destaque. */
 function renderCaption(text){cap.replaceChildren();const spans=[];let pos=0,sent=0;
   text.split(/(\s+)/).forEach(tok=>{if(/^\s+$/.test(tok)){pos+=tok.length;return;}if(!tok)return;
@@ -191,14 +205,14 @@ function renderCaption(text){cap.replaceChildren();const spans=[];let pos=0,sent
 function mark(spans,charIndex){let cur=null;for(const s of spans){if(+s.dataset.i<=charIndex)cur=s;}if(!cur)return;
   const sn=+cur.dataset.s;if(spans.shown!==sn){spans.shown=sn;cap.replaceChildren(...spans.filter(s=>+s.dataset.s===sn));}
   spans.forEach(s=>{s.classList.toggle('said',+s.dataset.i<=charIndex);s.classList.remove('now');});cur.classList.add('now');}
-function stopTalk(){if(hasTTS)speechSynthesis.cancel();clearInterval(fakeTimer);setTalking(false);}
+function stopTalk(){if(hasTTS)speechSynthesis.cancel();if(TTS)try{TTS.stop();}catch(e){}if(askCtl){askCtl.abort();askCtl=null;}clearInterval(fakeTimer);setTalking(false);if(mode==='think')setMode('idle');}
 function say(text){
   text=text.trim();if(!text)return;stopTalk();hint.style.opacity=0;setPose('centro');
   const spans=renderCaption(text);setTalking(true);
   const done=()=>{clearInterval(fakeTimer);setTalking(false);spans.forEach(s=>{s.classList.add('said');s.classList.remove('now');});setTimeout(()=>{if(!speaking)cap.replaceChildren();},2500);};
   const fake=()=>{let k=0;clearInterval(fakeTimer);setTalking(true);fakeTimer=setInterval(()=>{if(k>=spans.length){done();return;}mark(spans,+spans[k].dataset.i);pulse=0.85;k++;},330);};
   if(hasTTS&&voice!==undefined){
-    const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';if(voice)u.voice=voice;u.rate=1;u.pitch=0.85;
+    const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';if(voice)u.voice=voice;u.rate=1.1;u.pitch=0.9;
     let gotBoundary=false;
     u.onboundary=e=>{gotBoundary=true;pulse=0.85+Math.random()*0.15;mark(spans,e.charIndex);};
     const t0s=performance.now();
@@ -254,8 +268,71 @@ function introFrame(now){
 document.getElementById('replay').addEventListener('click',startIntro);
 if(imgs.centro.complete&&imgs.centro.naturalWidth)startIntro();else imgs.centro.addEventListener('load',startIntro,{once:true});
 
-document.querySelectorAll('[data-say]').forEach(b=>b.addEventListener('click',()=>say(FALAS[b.dataset.say])));
-document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();say(document.getElementById('txt').value);});
+/* ---------- Conversa: ouvir (ditado) → pensar (Claude) → falar (voz) ---------- */
+const SNAP=`Retrato do mercado em 05/12/2026: Bitcoin perto de 43.700 dólares. Primeiras vendas (resistência) em 46.900; barreira forte entre 48.000 e 50.000. Maior bolsão de compradores (suporte) entre 39.400 e 40.000. Mínima recente 41.700; se perder, a próxima liquidez fica perto de 40.000. Plano equilibrado sugerido no painel: compra em parcelas (uma agora, outra em 40.000, a última com confirmação acima de 48.000).`;
+const PERSONA=`Você é o agente de inteligência de mercado que fica na tela central de um app de investimentos. Fale como homem, em português do Brasil, com energia: vibrante, animado e confiante, frases diretas e com ritmo, como uma conversa por voz, sem exagero nem gritaria. Regras: responda em no máximo 3 frases curtas (até 60 palavras); texto puro, sem markdown, listas, emojis ou links; escreva valores como "43 mil e 700 dólares" para soar bem em voz alta; use o retrato do mercado abaixo quando falar de preços; não invente cotações de outros ativos, diga que não tem esse dado; lembre com leveza, só quando pedirem compra ou venda, que é uma análise e não uma recomendação; se a pergunta não for sobre dinheiro ou mercado, responda breve e puxe de volta para investimentos.
+
+${SNAP}`;
+const txt=document.getElementById('txt'),you=document.getElementById('you'),micBtn=document.getElementById('mic'),voz=document.getElementById('voz');
+var SAMPLE=null,TTS=null,DICT=null,askCtl=null,hist=[];
+(async()=>{
+  if(!window.claude||!claude.use)return;
+  const [a,b,c]=await Promise.all(['sample','tts','dictation'].map(n=>claude.use(n).catch(()=>null)));
+  SAMPLE=a;TTS=b;DICT=c;if(DICT)wireDict();
+  if(TTS){voz.hidden=false;TTS.onState(({state})=>{if(state==='speaking'){setTalking(true);}else if(state==='idle'&&speaking){endSpeech();}});TTS.onPosition(({ms})=>onPos(ms));}
+  if(DICT)micBtn.hidden=false;
+  if(!SAMPLE)document.getElementById('note').textContent='Para conversar com o agente, abra esta página no Claude. Aqui ele só lê as respostas prontas, com a voz do navegador.';
+})();
+/* legenda e pulsos com a voz do Claude: o tempo da fala avança a palavra destacada */
+let cur=null;
+function onPos(ms){if(!cur)return;const k=Math.min(cur.spans.length-1,Math.floor(ms/cur.per));if(k!==cur.k){cur.k=k;mark(cur.spans,+cur.spans[k].dataset.i);pulse=0.85+Math.random()*0.15;}}
+function endSpeech(){setTalking(false);if(cur){cur.spans.forEach(s=>{s.classList.add('said');s.classList.remove('now');});cur=null;}setTimeout(()=>{if(!speaking&&mode==='idle'){cap.replaceChildren();}},3000);}
+async function speak(text){
+  if(!TTS){say(text);return;}
+  hint.style.opacity=0;setPose('centro');
+  const spans=renderCaption(text);const words=spans.length;
+  cur={spans,k:-1,per:Math.max(230,Math.min(520,(text.length*62)/Math.max(1,words)))};mark(spans,0);setTalking(true);
+  try{await TTS.speak(text,{voice:voz.value,language:'pt-BR',rate:1.1});}
+  catch(e){if(e&&e.code==='not_granted'){TTS=null;voz.hidden=true;}if(e&&e.code!=='viewer_stopped'&&speaking&&!TTS){setTalking(false);say(text);return;}}
+  if(speaking)endSpeech();
+}
+async function ask(q){
+  q=(q||'').trim();if(!q)return;
+  if(!SAMPLE){const hit=[...document.querySelectorAll('[data-ask]')].find(b=>b.dataset.ask===q);say(hit?FALAS[hit.dataset.say]:'Para conversar comigo, abra esta página dentro do Claude.');return;}
+  stopTalk();txt.value='';you.textContent='Você: '+q;cap.replaceChildren();setMode('think');
+  const convo=hist.slice(-10).map(m=>(m.role==='user'?'Usuário: ':'Agente: ')+m.content).join('\n');
+  const input=`${PERSONA}\n\n${convo?'Conversa até aqui:\n'+convo+'\n\n':''}Usuário: ${q}\n\nResponda agora só com a fala do agente.`;
+  const ctl=new AbortController();askCtl=ctl;
+  try{
+    const r=await SAMPLE(input,{signal:ctl.signal,cache:false,modelTier:'quick'});
+    if(askCtl!==ctl)return;askCtl=null;
+    const ans=(r.text||'').replace(/^\s*(Agente|Resposta)\s*:\s*/i,'').replace(/[*_#`>]/g,'').trim();
+    if(!ans){setMode('idle');return;}
+    hist.push({role:'user',content:q},{role:'assistant',content:ans});
+    setMode('idle');speak(ans);
+  }catch(e){
+    if(askCtl===ctl)askCtl=null;if(ctl.signal.aborted)return;setMode('idle');
+    const msg=e&&e.code==='rate_limited'?'Recebi muitas perguntas seguidas. Me dá alguns segundos e pergunte de novo.':e&&e.code==='not_granted'?'Preciso da sua permissão para pensar com o Claude. Sem ela, só leio as respostas prontas.':'Tive um problema para pensar agora. Tente de novo em instantes.';
+    if(e&&e.code==='not_granted')SAMPLE=null;
+    speak(msg);
+  }
+}
+document.querySelectorAll('[data-ask]').forEach(b=>b.addEventListener('click',()=>ask(b.dataset.ask)));
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();ask(txt.value);});
+/* microfone: clique para falar, clique de novo (ou silêncio) para enviar */
+let said='',recOn=false;
+micBtn.addEventListener('click',()=>{
+  if(!DICT)return;
+  if(recOn){DICT.stop().catch(()=>{});return;}
+  if(TTS)try{TTS.stop();}catch(e){}
+  said='';txt.value='';
+  DICT.start().catch(e=>{recOn=false;micBtn.classList.remove('on');setMode('idle');if(e&&e.code==='not_granted')micBtn.hidden=true;});
+});
+function wireDict(){
+  DICT.onPartial(({text})=>{txt.value=(said+' '+text).trim();});
+  DICT.onFinal(({text})=>{said=(said+' '+text).trim();txt.value=said;});
+  DICT.onState(({state})=>{if(state==='listening'){recOn=true;micBtn.classList.add('on');micBtn.querySelector('span').textContent='Enviar';stopTalk();setMode('rec');}
+    else if(state==='idle'){const was=recOn;recOn=false;micBtn.classList.remove('on');micBtn.querySelector('span').textContent='Falar';if(mode==='rec')setMode('idle');if(was&&txt.value.trim())ask(txt.value);}});}
 stopBtn.addEventListener('click',stopTalk);
 addEventListener('keydown',e=>{if(e.key==='Escape')stopTalk();});
 </script>
