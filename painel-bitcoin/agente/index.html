@@ -40,6 +40,10 @@ h1 span{color:var(--cyan)}
 .clab .big{transform:translateY(-50%);font-family:var(--display);font-weight:600;font-size:clamp(22px,4vh,38px)}
 .clab .big.r{transform:translate(-100%,-50%)}
 .clab .gz{transform:translate(-50%,-50%);text-align:center;white-space:pre;font-family:var(--display);font-weight:600;font-size:clamp(9px,1.3vh,12px);letter-spacing:.06em;color:#c9d1e0}
+.clab .hl{transform:translateY(-50%);font-family:var(--display);font-weight:700;font-size:clamp(20px,3.6vh,34px);letter-spacing:-.01em;color:#f2f5fb}
+.clab .hl i{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-style:italic}
+.clab .kk{letter-spacing:.12em;color:var(--muted)}
+.clab .cap{color:#e8efff;font-family:var(--body);font-weight:600;font-size:clamp(11px,1.6vh,14px);white-space:normal;width:80%;text-align:center}
 .clab .tt{transform:translate(-50%,-50%);font-family:var(--display);font-weight:600;font-size:clamp(13px,2vh,17px);letter-spacing:.04em;color:var(--fg)}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #fx{mix-blend-mode:screen}
@@ -141,13 +145,13 @@ const ORDER=['cima-esquerda','cima','cima-direita','esquerda','centro','direita'
 const TYW=2048,TXW=512,TXH=1024;var tY=null,tX=null,tI=null,TOT=new Float32Array(9),PW=900,PH=1117,PK=[4,4,4,4],PWT=[1,0,0,0],PF=[0,0],lookV={x:0,y:0},coreOff=[0,0],mouse={x:-9,y:-9,on:0},ripple={x:.5,y:.5,t:-99};
 var N=qn('n',5000000),count=0,chunks=[],job=0,HF=null,IW=900,IH=1117,BG=[1,10,25],total=0;
 var pP,pB,pC,quad,fbA,fbB,fbC,CW=0,CH=0,BW=0,BH=0,psize=1.5,gain=1,W=0,H=0,DPR=1;
-var MODE='load',auA=0,uX=1,uE=0,uC=0,tween=null,look={x:0,y:0},lookT={x:0,y:0},lastMove=-1e9,level=0,talk=0,speaking=false,pulse=0;
+var MODE='load',uS=0,sceneT=0,auA=0,uX=1,uE=0,uC=0,tween=null,look={x:0,y:0},lookT={x:0,y:0},lastMove=-1e9,level=0,talk=0,speaking=false,pulse=0;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
 function program(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};p.u=n=>U[n]||(U[n]=gl.getUniformLocation(p,n));return p;}
 const QV='attribute vec2 q;varying vec2 uv;void main(){uv=q*.5+.5;gl_Position=vec4(q,0.,1.);}';
-const VS=`attribute vec4 a;attribute vec4 e;attribute vec4 f;
-uniform float t,s,m,uE,uC,lvl,asp,mon,rt,au;uniform vec2 lk,chest,corep,coff,ms,rp;uniform vec4 pk;uniform vec2 pf;uniform sampler2D tY,tX,tI;varying vec3 vc;
+const VS=`attribute vec4 a;attribute vec4 e;attribute vec4 f;attribute vec2 gp;attribute vec3 gc;
+uniform float t,s,m,uE,uC,lvl,asp,mon,rt,au,uS;uniform vec2 lk,chest,corep,coff,ms,rp;uniform vec4 pk;uniform vec2 pf;uniform sampler2D tY,tX,tI;varying vec3 vc;
 float u16(vec4 c){return (c.r*65280.+c.g*255.)/65535.;}
 /* onde esta partícula fica na pose k, e que cor a imagem tem ali */
 void pose(float k,vec2 uv,vec2 j,out vec2 pos,out vec3 col){
@@ -194,7 +198,8 @@ void main(){
   vec2 rd=(P-rp)*vec2(1.,asp);float rl=length(rd);float rw=exp(-pow((rl-rt*.55)*14.,2.))*max(0.,1.-rt*.8);
   P+=normalize(rd+.0001)*rw*.016/vec2(1.,asp);bright*=1.+rw*1.4;
   vec2 T=P;float k;
-  if(uC>0.){T=a.zw;col=f.rgb*3.;k=clamp(uC*1.75-(r1*.3+(T.x)*.4),0.,1.);bright=1.;}
+  // gráficos: cena 1 (gp) e cena 2 (a.zw); entre elas cada partícula voa em arco no seu tempo e troca de cor
+  if(uC>0.){float ks=smoothstep(r1*.45,.55+r1*.45,uS);T=mix(gp,a.zw,ks);T.y-=sin(ks*3.1416)*(.03+.08*r2);col=mix(gc,f.rgb,ks)*3.;k=clamp(uC*1.75-(r1*.3+(T.x)*.4),0.,1.);bright=1.;}
   // surgimento: cada partícula deixa o orbe na sua vez, as mais próximas do peito primeiro, e voa até o seu lugar
   else k=clamp((uE*1.4-(r1*.45+distance(P0*vec2(1.,asp),chest*vec2(1.,asp))*.55))/.32,0.,1.);
   float ke=ez(k);
@@ -264,13 +269,13 @@ const G1={x:.5,y:.405,R:.28},G2={x:.5,y:.675,R:.2},PLO=39000,PHI=50000;
 const g2a=p=>Math.PI*(1-(p-PLO)/(PHI-PLO));           // preço -> ângulo no velocímetro 2
 const LIQ=[{n:'Barreira de vendas · 48 a 50 mil',v:.92,c:RD},{n:'Primeiras vendas · 46,9 mil',v:.48,c:RD},{n:'Mínima recente · 41,7 mil',v:.34,c:BL},{n:'Bolsão de compradores · 39,4 a 40 mil',v:.8,c:BL}];
 const LY=k=>.785+k*.05,LX0=.06,LX1=.72;
-const CITEMS=[];
+let CITEMS=[];const SCN=[[],[]];
 const ITEM=(b,c,area,f)=>CITEMS.push({b,c,area,f});
 const arcP=(g,r0,r1,a0,a1)=>()=>{const a=a0+Math.random()*(a1-a0),r=Math.sqrt(r0*r0+Math.random()*(r1*r1-r0*r0));return [g.x+Math.cos(a)*r,g.y-Math.sin(a)*r/ASP];};
 const arcA=(r0,r1,a0,a1)=>.5*(a1-a0)*(r1*r1-r0*r0)/ASP;
 const segP=(x0,y0,x1,y1,th)=>()=>{const k=Math.random();return [x0+(x1-x0)*k+(Math.random()-.5)*th,y0+(y1-y0)*k+(Math.random()-.5)*th/ASP];};
 const segA=(x0,y0,x1,y1,th)=>Math.hypot(x1-x0,(y1-y0))*th;
-(function(){const T=.0035;
+(function(){const T=.0035;CITEMS=SCN[1];
   // placar: barra dividida
   ITEM(1.1,BL,(BUY*.88)*.007,()=>[.06+Math.random()*BUY*.88,.128+(Math.random()-.5)*.007]);
   ITEM(1.1,RD,(SELL*.88)*.007,()=>[.06+BUY*.88+Math.random()*SELL*.88,.128+(Math.random()-.5)*.007]);
@@ -300,23 +305,50 @@ const segA=(x0,y0,x1,y1,th)=>Math.hypot(x1-x0,(y1-y0))*th;
     const x1=LX0+(LX1-LX0)*it.v;ITEM(1.1,it.c,(x1-LX0)*.008,()=>[LX0+Math.random()*(x1-LX0),y+(Math.random()-.5)*.008]);});
   // poeira de fundo, bem fraca
   ITEM(.02,[60,90,150],.9*.9,()=>[.05+Math.random()*.9,.05+Math.random()*.9]);
-  // cada item recebe partículas na proporção do seu brilho total; linhas ganham um mínimo para ficarem contínuas
-  let tw=0;for(const it of CITEMS){it.w=it.b*it.area+.0009;tw+=it.w;}let acc=0,mx=0;
-  for(const it of CITEMS){it.s=it.b*it.area/(it.w/tw);mx=Math.max(mx,it.s);}
-  for(const it of CITEMS){it.s/=mx;acc+=it.w/tw;it.cum=acc;}})();
-function chartPoint(o){const u=Math.random();let it=CITEMS[CITEMS.length-1];for(const c of CITEMS){if(u<=c.cum){it=c;break;}}
+})();
+/* cena 1, no padrão "capital × interior": linha do preço como o empate, bolhas dos grandes bolsões à esquerda,
+   nuvem de ordens à direita (azul abaixo do preço = compradores, vermelho acima = vendedores) */
+const SP0=38000,SP1=51000,NOW=43700,py=p=>.86-(p-SP0)/(SP1-SP0)*.62;
+const BUB=[[39700,.27,.05,BL],[41700,.36,.026,BL],[40600,.2,.014,BL],[42700,.31,.011,BL],[39100,.39,.009,BL],
+  [49000,.25,.055,RD],[46900,.37,.032,RD],[48200,.41,.015,RD],[45300,.2,.012,RD],[50400,.33,.01,RD],[44400,.29,.008,RD]];
+const DOTS=(function(){let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647,gs=()=>{let a=0;for(let i=0;i<4;i++)a+=r();return (a-2)*1.2;};
+  const mix=[[39700,350,.3],[41700,250,.12],[null,[40300,43600],.18],[49000,600,.27],[46900,260,.12],[null,[44000,48000],.16]];const D=[];
+  for(let i=0;i<2600;i++){let u=r(),m=mix[mix.length-1];for(const c of mix){if(u<c[2]){m=c;break;}u-=c[2];}
+    const p=m[0]===null?m[1][0]+r()*(m[1][1]-m[1][0]):m[0]+gs()*m[1];if(p<SP0||p>SP1)continue;D.push([.55+r()*.38,py(p),p<NOW?BL:RD]);}return D;})();
+(function(){const T=.0028;CITEMS=SCN[0];
+  for(const p of [40000,42000,44000,46000,48000,50000])ITEM(.25,GR,segA(.1,0,.95,0,.002),segP(.1,py(p),.95,py(p),.002));
+  ITEM(.9,GR,segA(.1,0,.1,.62,T),segP(.1,py(SP1),.1,py(SP0),T));
+  ITEM(1.1,WH,(.85*.5)*.003,()=>{let x;do{x=.1+Math.random()*.85;}while(((x-.1)*90|0)%2);return [x,py(NOW)+(Math.random()-.5)*.003];});
+  for(const [p,x,r,c] of BUB)ITEM(.75,c,Math.PI*r*r/ASP,()=>{const a=Math.random()*6.2832,q=Math.sqrt(Math.random())*r;return [x+Math.cos(a)*q,py(p)+Math.sin(a)*q/ASP];});
+  for(const c of [BL,RD]){const L=DOTS.filter(d=>d[2]===c),rr=.0026;ITEM(1.1,c,L.length*Math.PI*rr*rr/ASP,()=>{const d=L[(Math.random()*L.length)|0],a=Math.random()*6.2832,q=Math.sqrt(Math.random())*rr;return [d[0]+Math.cos(a)*q,d[1]+Math.sin(a)*q/ASP];});}
+  ITEM(.02,[60,90,150],.9*.9,()=>[.05+Math.random()*.9,.05+Math.random()*.9]);})();
+/* cada item recebe partículas na proporção do seu brilho total; linhas ganham um mínimo para ficarem contínuas */
+for(const L of SCN){let tw=0;for(const it of L){it.w=it.b*it.area+.0009;tw+=it.w;}let acc=0,mx=0;
+  for(const it of L){it.s=it.b*it.area/(it.w/tw);mx=Math.max(mx,it.s);}
+  for(const it of L){it.s/=mx;acc+=it.w/tw;it.cum=acc;}}
+function chartPoint(o,sc){const L=SCN[sc===undefined?1:sc],u=Math.random();let it=L[L.length-1];for(const c of L){if(u<=c.cum){it=c;break;}}
   const [x,y]=it.f();o.x=Math.max(0,Math.min(1,x));o.y=Math.max(0,Math.min(1,y));const mx=Math.max(...it.c),k=CHART_G*it.s/mx;o.r=Math.min(255,it.c[0]*k);o.g=Math.min(255,it.c[1]*k);o.b=Math.min(255,it.c[2]*k);}
 var CHART_G=85;
-function buildLabels(){const L=[],add=(x,y,txt,cls,col)=>{const d=document.createElement('div');d.textContent=txt;d.className=cls||'';d.style.left=(x*100)+'%';d.style.top=(y*100)+'%';if(col)d.style.color=col;L.push(d);};
-  const B='#6fb0ff',Rr='#ff6b6b',pc=v=>(v*100).toFixed(1).replace('.',',')+'%',pol=(g,a,r)=>[g.x+Math.cos(a)*r,g.y-Math.sin(a)*r/ASP];
+var SCENE=0;
+function buildLabels(sc){if(sc===undefined)sc=SCENE;const L=[],add=(x,y,txt,cls,col)=>{const d=document.createElement('div');d.textContent=txt;d.className=cls||'';d.style.left=(x*100)+'%';d.style.top=(y*100)+'%';if(col)d.style.color=col;L.push(d);};
+  const B='#6fb0ff',Rr='#ff6b6b';
+  if(sc===0){add(.06,.05,'BITCOIN · LIQUIDEZ POR PREÇO','nm sm kk');add(.06,.092,'','hl');L[L.length-1].innerHTML='Compradores × <i>vendedores</i>';
+    add(.06,.135,'Ordens abertas por faixa de preço, em mil dólares','nm sm');
+    for(const p of [40000,42000,46000,48000,50000])add(.085,py(p),(p/1000)+'','nm sm r');
+    add(.085,py(NOW),'Agora','nm sm r','#e8efff');add(.95,py(NOW)-.018,'43,7 mil','nm sm r','#e8efff');
+    add(.115,py(50700),'Vendedores','nm',Rr);add(.115,py(38500),'Compradores','nm',B);
+    add(.3,.895,'Grandes bolsões','c sm');add(.74,.895,'Todas as ordens','c sm');
+    add(.5,.955,'Os vendedores estão mais perto do preço que os compradores.','c cap');
+    clab.replaceChildren(...L);return;}
+  const pc=v=>(v*100).toFixed(1).replace('.',',')+'%',pol=(g,a,r)=>[g.x+Math.cos(a)*r,g.y-Math.sin(a)*r/ASP];
   add(.5,.035,'Bitcoin · força do mercado · 05/12/2026','tt');
   add(.06,.068,'Compradores','nm',B);add(.94,.068,'Vendedores','nm r',Rr);
   add(.06,.098,pc(BUY),'big',B);add(.94,.098,pc(SELL),'big r',Rr);
   let q=pol(G1,Math.PI*.83,G1.R*.6);add(q[0],q[1],'VANTAGEM\nCOMPRADORES','gz');
   q=pol(G1,Math.PI*.5,G1.R*.68);add(q[0]-.05,q[1],'EM\nABERTO','gz');
   q=pol(G1,Math.PI*.17,G1.R*.6);add(q[0],q[1],'VANTAGEM\nVENDEDORES','gz');
-  add(G1.x-G1.R-.02,G1.y+.03,'Compradores','nm',B);add(G1.x+G1.R+.02,G1.y+.03,'Vendedores','nm r',Rr);
-  add(.5,G1.y+.058,'50% para cada lado no centro','c');
+  add(G1.x-G1.R-.02,G1.y+.055,'Compradores','nm',B);add(G1.x+G1.R+.02,G1.y+.055,'Vendedores','nm r',Rr);
+  add(.5,G1.y+.028,'50% para cada lado no centro','c');
   for(const p of [40000,42000,44000,46000,48000,50000]){const a=g2a(p),qq=pol(G2,a,G2.R+.045);add(qq[0],qq[1],(p/1000)+'','c sm');}
   add(.5,G2.y+.028,'Agora 43,7 mil · suporte 39,4–40 mil · barreira 48–50 mil','c');
   add(.06,LY(0)-.03,'Onde está a liquidez','nm hd');
@@ -326,18 +358,18 @@ function buildLabels(){const L=[],add=(x,y,txt,cls,col)=>{const d=document.creat
 var AUB_K=.8;const CH_N=1000000,AUR_N=160000,INTRO_N=200000,BIG=2.4;
 /* cada partícula guarda só a sua fatia da luz (2 números), o lugar no gráfico e sorteios: 16 bytes */
 function build(done){
-  const my=++job,o={};for(const c of chunks){gl.deleteBuffer(c.bp);gl.deleteBuffer(c.be);}chunks=[];count=0;let q=0;
+  const my=++job,o={},o2={};for(const c of chunks){gl.deleteBuffer(c.bp);gl.deleteBuffer(c.be);gl.deleteBuffer(c.bg);}chunks=[];count=0;let q=0;
   (function step(){
     if(my!==job)return;const n=Math.min(CH_N,N-q);if(n<=0){showInfo();done&&done();return;}
-    const P=new Uint16Array(n*4),E=new Uint8Array(n*8);
-    for(let j=0;j<n;j++,q++){chartPoint(o);
+    const P=new Uint16Array(n*4),E=new Uint8Array(n*8),GB=new ArrayBuffer(n*8),G16=new Uint16Array(GB),G8=new Uint8Array(GB);
+    for(let j=0;j<n;j++,q++){chartPoint(o,1);chartPoint(o2,0);G16[j*4]=o2.x*65535;G16[j*4+1]=o2.y*65535;G8[j*8+4]=o2.r;G8[j*8+5]=o2.g;G8[j*8+6]=o2.b;
       // sequência de baixa discrepância: cobre a figura por igual, sem amontoados nem buracos
       P[j*4]=((q*0.7548776662466927)%1)*65535;P[j*4+1]=((q*0.5698402909980532)%1)*65535;P[j*4+2]=o.x*65535;P[j*4+3]=o.y*65535;
       E[j*8]=Math.random()*255;E[j*8+1]=Math.random()*255;E[j*8+2]=Math.random()*255;E[j*8+3]=Math.random()*255;E[j*8+4]=o.r;E[j*8+5]=o.g;E[j*8+6]=o.b;E[j*8+7]=0;}
     const bp=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp);gl.bufferData(gl.ARRAY_BUFFER,P,gl.STATIC_DRAW);
     const be=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,be);gl.bufferData(gl.ARRAY_BUFFER,E,gl.STATIC_DRAW);
     if(gl.getError()===gl.OUT_OF_MEMORY){N=count;calib();showInfo();done&&done();return;}
-    chunks.push({bp,be,n});count=q;calib();showInfo();setTimeout(step,0);
+    const bg=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bg);gl.bufferData(gl.ARRAY_BUFFER,GB,gl.STATIC_DRAW);chunks.push({bp,be,bg,n});count=q;calib();showInfo();setTimeout(step,0);
   })();
 }
 function showInfo(){pinfo.textContent=count<N?'Montando '+count.toLocaleString('pt-BR')+' de '+N.toLocaleString('pt-BR')+' partículas.':'Corpo feito de '+count.toLocaleString('pt-BR')+' partículas.';}
@@ -352,7 +384,7 @@ function useQuad(p){gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,quad);const a
 function drawGL(t,motion){
   if(!count||!fbA)return;
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbA.f);gl.viewport(0,0,CW,CH);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.useProgram(pP);const aA=gl.getAttribLocation(pP,'a'),aE=gl.getAttribLocation(pP,'e'),aF=gl.getAttribLocation(pP,'f');gl.enableVertexAttribArray(aA);gl.enableVertexAttribArray(aE);gl.enableVertexAttribArray(aF);
+  gl.useProgram(pP);const aA=gl.getAttribLocation(pP,'a'),aE=gl.getAttribLocation(pP,'e'),aF=gl.getAttribLocation(pP,'f'),aG=gl.getAttribLocation(pP,'gp'),aH=gl.getAttribLocation(pP,'gc');gl.enableVertexAttribArray(aA);gl.enableVertexAttribArray(aE);gl.enableVertexAttribArray(aF);if(aG>=0)gl.enableVertexAttribArray(aG);if(aH>=0)gl.enableVertexAttribArray(aH);gl.uniform1f(pP.u('uS'),uS);
   gl.uniform1f(pP.u('t'),t);gl.uniform1f(pP.u('s'),psize);gl.uniform1f(pP.u('g'),gain);gl.uniform1f(pP.u('m'),motion?1.3/Math.min(CW,CH):0);
   gl.uniform1f(pP.u('uE'),uE);gl.uniform1f(pP.u('uC'),uC);gl.uniform1f(pP.u('lvl'),level*talk);gl.uniform1f(pP.u('asp'),IH/IW);
   gl.uniform2f(pP.u('lk'),look.x,look.y);gl.uniform2f(pP.u('chest'),CHEST[0],CHEST[1]);gl.uniform2f(pP.u('corep'),COREP[0],COREP[1]);gl.uniform2f(pP.u('coff'),coreOff[0],coreOff[1]);
@@ -361,7 +393,7 @@ function drawGL(t,motion){
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tY);gl.uniform1i(pP.u('tY'),2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tX);gl.uniform1i(pP.u('tX'),3);
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tI);gl.uniform1i(pP.u('tI'),4);gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
-  const pass=(lim)=>{let left=lim;for(const c of chunks){if(left<=0)break;const n=Math.min(c.n,left);left-=n;gl.bindBuffer(gl.ARRAY_BUFFER,c.bp);gl.vertexAttribPointer(aA,4,gl.UNSIGNED_SHORT,true,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,c.be);gl.vertexAttribPointer(aE,4,gl.UNSIGNED_BYTE,true,8,0);gl.vertexAttribPointer(aF,4,gl.UNSIGNED_BYTE,true,8,4);gl.drawArrays(gl.POINTS,0,n);}};
+  const pass=(lim)=>{let left=lim;for(const c of chunks){if(left<=0)break;const n=Math.min(c.n,left);left-=n;gl.bindBuffer(gl.ARRAY_BUFFER,c.bp);gl.vertexAttribPointer(aA,4,gl.UNSIGNED_SHORT,true,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,c.be);gl.vertexAttribPointer(aE,4,gl.UNSIGNED_BYTE,true,8,0);gl.vertexAttribPointer(aF,4,gl.UNSIGNED_BYTE,true,8,4);gl.bindBuffer(gl.ARRAY_BUFFER,c.bg);if(aG>=0)gl.vertexAttribPointer(aG,2,gl.UNSIGNED_SHORT,true,8,0);if(aH>=0)gl.vertexAttribPointer(aH,3,gl.UNSIGNED_BYTE,true,8,4);gl.drawArrays(gl.POINTS,0,n);}};
   // surgimento com 200 mil partículas maiores (mesmo brilho total); depois o corpo completo assume aos poucos
   const IN=Math.min(INTRO_N,count);
   if(uX>0){gl.uniform1f(pP.u('uE'),uX<1?1:uE);gl.uniform1f(pP.u('g'),gain*uX);pass(count);}
@@ -370,7 +402,7 @@ function drawGL(t,motion){
   if(auA>.01&&uC<=0){const M=Math.min(AUR_N,count);gl.uniform1f(pP.u('s'),psize);
     gl.uniform1f(pP.u('au'),auA);gl.uniform1f(pP.u('g'),gain*count/M*AUB_K);pass(M);
     gl.uniform1f(pP.u('au'),0);}
-  gl.disable(gl.BLEND);gl.disableVertexAttribArray(aE);gl.disableVertexAttribArray(aF);
+  gl.disable(gl.BLEND);gl.disableVertexAttribArray(aE);gl.disableVertexAttribArray(aF);if(aG>=0)gl.disableVertexAttribArray(aG);if(aH>=0)gl.disableVertexAttribArray(aH);
   useQuad(pB);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(pB.u('x'),0);
   blur(fbA,fbB,2/CW,0);blur(fbB,fbC,0,1/BH);blur(fbC,fbB,1/BW,0);blur(fbB,fbC,0,2.2/BH);blur(fbC,fbB,2.2/BW,0);blur(fbB,fbC,0,4/BH);blur(fbC,fbB,4/BW,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,CW,CH);useQuad(pC);
@@ -380,16 +412,22 @@ function drawGL(t,motion){
 
 /* ---------- Estados: surgir do peito, viver, recolher para o peito e virar gráfico ---------- */
 function run(steps){const my=tween={};(function next(i){if(i>=steps.length||tween!==my)return;const s=steps[i];if(typeof s==='function'){s();next(i+1);return;}
-  const t0=performance.now(),a=s.v==='E'?uE:s.v==='X'?uX:uC;(function f(now){if(tween!==my)return;const k=Math.min(1,(now-t0)/s.ms),v=a+(s.to-a)*k;if(s.v==='E')uE=v;else if(s.v==='X')uX=v;else uC=v;if(k<1)requestAnimationFrame(f);else next(i+1);})(t0);})(0);}
+  const t0=performance.now(),a=s.v==='E'?uE:s.v==='X'?uX:s.v==='S'?uS:uC;(function f(now){if(tween!==my)return;const k=Math.min(1,(now-t0)/s.ms),v=a+(s.to-a)*k;if(s.v==='E')uE=v;else if(s.v==='X')uX=v;else if(s.v==='S')uS=v;else uC=v;if(k<1)requestAnimationFrame(f);else next(i+1);})(t0);})(0);}
 function startIntro(){if(MODE==='load')return;stopTalk();clab.classList.remove('on');chartBtn.textContent='Ver gráficos';lookT.x=lookT.y=0;
   if(RM.matches){tween=null;uC=0;uE=1;uX=1;MODE='agent';return;}MODE='intro';uC=0;uE=0;uX=0;run([{v:'E',to:1,ms:7500},{v:'X',to:1,ms:1600},()=>{MODE='agent';}]);}
 function showChart(){if(MODE!=='agent')return;stopTalk();hint.style.opacity=0;chartBtn.textContent='Voltar ao agente';lookT.x=lookT.y=0;
+  uS=0;SCENE=0;buildLabels(0);clearTimeout(sceneT);
   if(RM.matches){uE=0;uC=1;MODE='chart';clab.classList.add('on');return;}uX=1;MODE='move';
-  hint.style.opacity=0;run([{v:'E',to:0,ms:1900},()=>{uC=.0002;},{v:'C',to:1,ms:2600},()=>{MODE='chart';clab.classList.add('on');}]);}
-function showAgent(){if(MODE!=='chart')return;chartBtn.textContent='Ver gráficos';clab.classList.remove('on');
+  hint.style.opacity=0;run([{v:'E',to:0,ms:1900},()=>{uC=.0002;},{v:'C',to:1,ms:2600},()=>{MODE='chart';clab.classList.add('on');sceneT=setTimeout(()=>goScene(1),8000);}]);}
+/* troca de cena: as partículas migram de um gráfico para o outro; clicar no gráfico também troca */
+function goScene(n){if(MODE!=='chart'||SCENE===n)return;clearTimeout(sceneT);SCENE=n;clab.classList.remove('on');
+  if(RM.matches){uS=n;buildLabels(n);clab.classList.add('on');return;}
+  MODE='move';run([{v:'S',to:n,ms:2600},()=>{MODE='chart';buildLabels(n);clab.classList.add('on');}]);}
+function showAgent(){if(MODE!=='chart')return;clearTimeout(sceneT);chartBtn.textContent='Ver gráficos';clab.classList.remove('on');
   if(RM.matches){uC=0;uE=1;MODE='agent';return;}uX=1;MODE='move';
   run([{v:'C',to:.0002,ms:1900},()=>{uC=0;uE=0;},{v:'E',to:1,ms:3400},()=>{MODE='agent';}]);}
 chartBtn.addEventListener('click',()=>{if(MODE==='chart')showAgent();else showChart();});
+scene.addEventListener('click',()=>{if(MODE==='chart')goScene(SCENE?0:1);});
 document.getElementById('replay').addEventListener('click',()=>{if(MODE==='chart'){showAgent();}else if(MODE==='agent')startIntro();});
 
 /* ---------- Olhar: a cabeça acompanha o cursor e o toque ---------- */
