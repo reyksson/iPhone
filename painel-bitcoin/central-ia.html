@@ -113,7 +113,28 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 /* modo anti-pânico */
 .ag-pan{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:12.5px;color:#ffe2b3;background:rgba(255,181,71,.1);border:1px solid rgba(255,181,71,.55);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
 .ag-pan:hover{background:rgba(255,181,71,.18)}.ag-pan b{color:var(--amber)}
-.ag-pan[hidden]{display:none}
+.ag-pan[hidden],.ag-fomo[hidden]{display:none}
+.ag-rad{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:12.5px;color:#cfe9ff;background:rgba(79,195,255,.08);border:1px solid rgba(79,195,255,.45);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
+.ag-rad:hover{background:rgba(79,195,255,.14)}.ag-rad:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.rd{position:relative;width:30px;height:30px;flex:none;border-radius:50%;border:1px solid rgba(79,195,255,.6);background:radial-gradient(circle,rgba(79,195,255,.25) 0 2px,transparent 3px),repeating-radial-gradient(circle,transparent 0 6px,rgba(79,195,255,.25) 6px 7px);overflow:hidden}
+.rd::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(79,195,255,.55),transparent 25%)}
+@media (prefers-reduced-motion:no-preference){.rd::after{animation:rdsw 2.6s linear infinite}@keyframes rdsw{to{transform:rotate(1turn)}}}
+.ag-rad b{color:var(--fg)}.ag-rad small{display:block;color:var(--muted);font-size:11.5px}
+#radar{max-width:min(760px,94vw);max-height:88vh;width:100%;padding:0;border:1px solid rgba(79,195,255,.5);border-radius:14px;background:#0a1222;color:var(--fg);box-shadow:0 0 60px rgba(79,195,255,.15)}
+#radar::backdrop{background:rgba(2,5,12,.8)}
+.rz{padding:18px 20px 20px}.rz .k{margin:0;font-family:var(--mono);font-size:11px;color:var(--accent)}
+.rz h2{margin:6px 0 4px;font-family:var(--display);font-size:clamp(20px,3.2vw,26px);line-height:1.2}.rz .lead{margin:0;color:#c9d4ec;font-size:14px}
+.rz .gg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.rz .g{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0f1830}.rz .g b{font-family:var(--display);font-size:30px;line-height:1}.rz .g span{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
+.rz .dots{display:flex;gap:5px;margin-top:8px}.rz .dots i{width:22px;height:6px;border-radius:3px;background:#26324f}.rz .dots i.on{background:var(--ok)}.rz .g.t .dots i.on{background:var(--bad)}
+.rz h3{margin:18px 0 4px;font-family:var(--display);font-size:16px}.rz h3+p{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.rz ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rz li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0f1830}
+.rz li .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.rz li b{font-size:15px}
+.rz li p{margin:6px 0 0;font-size:13.5px;color:#d5def2;line-height:1.5}
+.st{font-size:12px;border:1px dashed var(--muted);border-radius:999px;padding:2px 10px;color:#c9d4ec;white-space:nowrap}.st.y{border-style:solid;border-color:var(--ok);color:var(--ok)}
+.rz .act{display:flex;justify-content:flex-end;margin-top:14px}.rz .act button{font:inherit;font-size:13px;color:#03101f;background:var(--accent);border:0;border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:600}
+@media (max-width:520px){.rz .g b{font-size:24px}}
 #panico{max-width:min(720px,94vw);max-height:88vh;width:100%;padding:0;border:1px solid rgba(255,181,71,.5);border-radius:14px;background:#0a1222;color:var(--fg);box-shadow:0 0 60px rgba(255,181,71,.15)}
 #panico::backdrop{background:rgba(2,5,12,.8)}
 .pz{padding:18px 20px 20px;outline:none}
@@ -261,12 +282,24 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <div class="ag-sc"><span>0 · Aguarde</span><span>Neutro</span><span>Compre · 100</span></div>
 <canvas class="ag-h" id="ag-h" role="img" aria-label="Nota do termômetro nos últimos 3 minutos"></canvas>
 <div class="ag-ft"><span id="ag-c"></span><button type="button" id="ag-open">Ver os 100 indicadores</button></div>
+<button type="button" class="ag-rad" id="rad-open"><span class="rd" aria-hidden="true"></span><span><b>Radar de fundo e topo</b><small id="rad-sum"></small></span></button>
 <button type="button" class="ag-fomo" id="fomo-open" hidden>🧯 <span><b>Euforia no mercado.</b> Antes de comprar, abra o anti-FOMO</span></button>
 <button type="button" class="ag-pan" id="pan-open" hidden>🛟 <span><b>Medo extremo.</b> Antes de vender, abra o modo anti-pânico</span></button>
 </section>
 </div>
 </div>
 </section>
+<dialog id="radar" aria-labelledby="rz-t">
+<div class="rz" tabindex="-1" autofocus>
+<p class="k">Radar de fundo e topo · leitura de 05/12/2026</p>
+<h2 id="rz-t">A queda está acabando? A alta está acabando?</h2>
+<p class="lead">Ninguém acerta o dia exato do fundo ou do topo. Mas alguns sinais costumam aparecer juntos perto dessas viradas. Quanto mais deles acesos ao mesmo tempo, mais confiável a virada.</p>
+<div class="gg"><div class="g"><b id="rz-f"></b><span>sinais de fundo acesos</span><div class="dots" id="rz-fd"></div></div><div class="g t"><b id="rz-t2"></b><span>sinais de topo acesos</span><div class="dots" id="rz-td"></div></div></div>
+<h3>Como saber que o fundo chegou?</h3><p>Sinais que costumam aparecer quando uma queda termina.</p><ul id="rz-fl"></ul>
+<h3>Como saber que o topo chegou?</h3><p>Sinais que costumam aparecer quando uma alta está perto do fim. Servem para não comprar na euforia.</p><ul id="rz-tl"></ul>
+<div class="act"><button type="button" id="rz-close">Fechar</button></div>
+</div>
+</dialog>
 <dialog id="sig" aria-labelledby="sg-t">
 <div class="sg"><p class="k" id="sg-k"></p><div class="row"><h2 id="sg-t"></h2><span class="mt" id="sg-m" aria-hidden="true"></span><span class="rt" id="sg-r"></span></div>
 <p id="sg-p"></p>
@@ -617,6 +650,25 @@ function charts(id,B){
   }
   return {S,L,HS};
 }
+
+/* ---------- Radar de fundo e topo: os 4 sinais de fundo do Painel de Decisão e 4 sinais de topo, com o estado de 05/12/2026 ---------- */
+(function(){const FUNDO=[['ETFs voltam a receber dinheiro','Vários dias seguidos de entradas nos fundos de Bitcoin mostram que os grandes investidores voltaram a comprar.',0,'Ainda não'],
+  ['A queda perde força','O preço faz uma nova mínima, mas a força da queda (o indicador RSI) não acompanha. Os analistas chamam isso de divergência de alta.',0,'Ainda não'],
+  ['Excesso de apostas na queda','Quando quase todos apostam na queda (short) por vários dias, sobra pouca gente para vender.',0,'Ainda não'],
+  ['Preço acima da média do mercado','Voltar acima de US$ 52.500, o preço médio que todos pagaram, significa que o investidor médio saiu do prejuízo.',0,'Ainda não']];
+  const TOPO=[['Euforia no humor do mercado','O índice de medo e ganância passa de 75 e fica lá por vários dias. Hoje está em 9.',0,'Não'],
+  ['Preço muito acima do custo médio','Quando o preço chega a 2 ou 3 vezes o preço médio que todos pagaram (US$ 52.500), o investidor médio está com muito lucro e tende a vender. Hoje está abaixo.',0,'Não'],
+  ['Excesso de apostas na alta','Quando quase todos apostam na alta (long) com dinheiro emprestado, uma queda pequena força vendas em cascata. Essas apostas foram limpas em 4/12.',0,'Não'],
+  ['Fundos comprando sem parar','Semanas seguidas de entradas recordes nos fundos de Bitcoin, com o assunto em todo lugar. Em novembro houve saída recorde.',0,'Não']];
+  const dl=document.getElementById('radar'),on=a=>a.filter(x=>x[2]).length,F=on(FUNDO),T=on(TOPO);
+  const fill=(id,L)=>{const ul=document.getElementById(id);L.forEach(x=>{const li=document.createElement('li');li.innerHTML='<div class="row"><b></b><span class="st"></span></div><p></p>';li.querySelector('b').textContent=x[0];const st=li.querySelector('.st');st.textContent=x[3];if(x[2])st.classList.add('y');li.querySelector('p').textContent=x[1];ul.appendChild(li);});};
+  const dots=(id,n,t)=>{const d=document.getElementById(id);for(let i=0;i<t;i++){const e=document.createElement('i');if(i<n)e.className='on';d.appendChild(e);}};
+  fill('rz-fl',FUNDO);fill('rz-tl',TOPO);dots('rz-fd',F,4);dots('rz-td',T,4);
+  document.getElementById('rz-f').textContent=F+' de 4';document.getElementById('rz-t2').textContent=T+' de 4';
+  document.getElementById('rad-sum').textContent='Fundo: '+F+' de 4 sinais · Topo: '+T+' de 4. Toque para ver';
+  document.getElementById('rad-open').addEventListener('click',()=>{if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
+  document.getElementById('rz-close').addEventListener('click',()=>dl.close());dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
+})();
 
 /* ---------- Card de cada um dos 7 sinais, aberto com um toque ---------- */
 let sigI=0;
