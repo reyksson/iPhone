@@ -94,7 +94,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .big{font-family:var(--mono);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--fg)}
 .chg{font-family:var(--mono);font-size:13px}
 .sim{font-size:11px;color:var(--amber);border:1px solid rgba(255,181,71,.5);border-radius:999px;padding:0 8px;align-self:flex-start}
-#spark{width:100%;height:96px;display:block}
+#spark{width:100%;height:140px;display:block}
 .main{display:grid;grid-template-columns:250px 1fr 250px;gap:12px;align-items:stretch}
 .side{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
 .topic{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:9px 12px;background:rgba(12,20,38,.8);transition:background .2s,box-shadow .2s,border-color .2s}
@@ -277,21 +277,82 @@ let hist=[],price=P0;
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 function step(){price+=price*gauss()*0.0016+(P0-price)*0.03;price=Math.max(41700,Math.min(46500,price));hist.push(price);if(hist.length>120)hist.shift();}
 for(let i=0;i<120;i++)step();
-function drawSpark(){
-  const dpr=Math.min(2,devicePixelRatio||1),w=sp.clientWidth,h=sp.clientHeight;sp.width=w*dpr;sp.height=h*dpr;sx.setTransform(dpr,0,0,dpr,0,0);sx.clearRect(0,0,w,h);
+/* Estudos de análise técnica que aparecem, ficam alguns segundos e dão lugar ao próximo. Cada um é calculado sobre a linha simulada acima. */
+const UP='#3ddc97',DN='#ff5d6c',NE='#f2c14e',STUDY_MS=5200;
+const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((s,v)=>s+v,0)/n);
+const sd=a=>{const m=a.reduce((s,v)=>s+v,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length);};
+function pivots(a,k){const H=[],L=[];for(let i=k;i<a.length-k;i++){const win=a.slice(i-k,i+k+1);if(a[i]===Math.max(...win))H.push(i);if(a[i]===Math.min(...win))L.push(i);}return {H,L};}
+function rsi(a,n){const out=[];let g=0,l=0;for(let i=1;i<a.length;i++){const d=a[i]-a[i-1];if(i<=n){g+=Math.max(d,0);l+=Math.max(-d,0);if(i===n){g/=n;l/=n;out[i]=100-100/(1+g/(l||1e-9));}continue;}
+  g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;out[i]=100-100/(1+g/(l||1e-9));}return out;}
+// cada estudo devolve {s:'alta'|'queda'|'neutro', t:texto curto, d:(ctx, reveal 0–1)=>desenho}
+const STUDIES=[
+ function tendencia(a,P){const n=a.length,xm=(n-1)/2,ym=a.reduce((s,v)=>s+v,0)/n;let num=0,den=0;a.forEach((v,i)=>{num+=(i-xm)*(v-ym);den+=(i-xm)*(i-xm);});
+  const b=num/den,c=ym-b*xm,r=sd(a.map((v,i)=>v-(c+b*i)))*2,s=b>0.6?'alta':b<-0.6?'queda':'neutro',col=s==='alta'?UP:s==='queda'?DN:NE;
+  return {n:'Canal de regressão',s,t:(b>0?'+':'−')+nf(Math.abs(b*60),0)+' US$ por minuto',d:(k)=>{const e=Math.max(1,Math.round((n-1)*k));
+   [[0,2,[]],[r,1,[5,4]],[-r,1,[5,4]]].forEach(([o,lw,ds])=>{sx.setLineDash(ds);sx.lineWidth=lw;sx.strokeStyle=col;sx.beginPath();sx.moveTo(P.X(0),P.Y(c+o));sx.lineTo(P.X(e),P.Y(c+b*e+o));sx.stroke();});sx.setLineDash([]);
+   sx.globalAlpha*=.08;sx.fillStyle=col;sx.beginPath();sx.moveTo(P.X(0),P.Y(c+r));sx.lineTo(P.X(e),P.Y(c+b*e+r));sx.lineTo(P.X(e),P.Y(c+b*e-r));sx.lineTo(P.X(0),P.Y(c-r));sx.fill();}};},
+ function suporte(a,P){const w=a.slice(-80),S=Math.min(...w),R=Math.max(...w),p=a[a.length-1],q=(p-S)/((R-S)||1);
+  const s=q<.33?'alta':q>.67?'queda':'neutro';
+  return {n:'Suporte e resistência',s,t:q<.33?'testando o suporte':q>.67?'encostando na resistência':'no meio da faixa',d:(k)=>{const x0=P.X(a.length-80),x1=x0+(P.X(a.length-1)-x0)*k;
+   [[R,DN,'resistência '+nf(R)],[S,UP,'suporte '+nf(S)]].forEach(([v,cl,lb])=>{sx.strokeStyle=cl;sx.lineWidth=1.5;sx.beginPath();sx.moveTo(x0,P.Y(v));sx.lineTo(x1,P.Y(v));sx.stroke();
+    sx.globalAlpha*=.12;sx.fillStyle=cl;sx.fillRect(x0,P.Y(v)-4,x1-x0,8);sx.globalAlpha/=.12;sx.fillStyle=cl;sx.font='10px IBM Plex Mono, monospace';if(k>.9)sx.fillText(lb,x0+4,P.Y(v)+(cl===DN?-6:13));});}};},
+ function medias(a,P){const f=sma(a,9),l=sma(a,21),n=a.length,s=f[n-1]>l[n-1]?'alta':'queda';let cx=-1;for(let i=n-1;i>21;i--){if((f[i]-l[i])*(f[i-1]-l[i-1])<0){cx=i;break;}}
+  return {n:'Médias móveis 9 × 21',s,t:s==='alta'?'curta acima da longa':'curta abaixo da longa',d:(k)=>{const e=Math.round((n-1)*k);
+   [[f,'#ffb547'],[l,'#c38bff']].forEach(([m,cl])=>{sx.strokeStyle=cl;sx.lineWidth=1.6;sx.beginPath();let st=false;for(let i=0;i<=e;i++){if(m[i]==null)continue;st?sx.lineTo(P.X(i),P.Y(m[i])):sx.moveTo(P.X(i),P.Y(m[i]));st=true;}sx.stroke();});
+   if(cx>0&&e>=cx){sx.strokeStyle='#fff';sx.lineWidth=1.5;sx.beginPath();sx.arc(P.X(cx),P.Y(f[cx]),6,0,7);sx.stroke();}
+   sx.font='10px IBM Plex Mono, monospace';sx.fillStyle='#ffb547';if(k>.9){sx.fillText('MM9',P.X(n-1)-28,P.Y(f[n-1])-6);sx.fillStyle='#c38bff';sx.fillText('MM21',P.X(n-1)-32,P.Y(l[n-1])+13);}}};},
+ function bollinger(a,P){const n=a.length,m=sma(a,20),B=a.map((_,i)=>i<19?null:2*sd(a.slice(i-19,i+1))),p=a[n-1];
+  const s=p>m[n-1]+B[n-1]?'queda':p<m[n-1]-B[n-1]?'alta':p>m[n-1]?'alta':'queda';
+  return {n:'Bandas de Bollinger',s,t:p>m[n-1]+B[n-1]?'fora da banda de cima: esticado':p<m[n-1]-B[n-1]?'fora da banda de baixo: esticado':p>m[n-1]?'acima da média central':'abaixo da média central',d:(k)=>{const e=Math.round((n-1)*k);
+   sx.globalAlpha*=.1;sx.fillStyle='#4fc3ff';sx.beginPath();for(let i=19;i<=e;i++)sx.lineTo(P.X(i),P.Y(m[i]+B[i]));for(let i=e;i>=19;i--)sx.lineTo(P.X(i),P.Y(m[i]-B[i]));sx.fill();sx.globalAlpha/=.1;
+   [[1,[]],[0,[3,3]],[-1,[]]].forEach(([o,ds])=>{sx.setLineDash(ds);sx.strokeStyle=o?'#7fd3ff':'#e6eeff';sx.lineWidth=1.2;sx.beginPath();for(let i=19;i<=e;i++)sx.lineTo(P.X(i),P.Y(m[i]+o*B[i]));sx.stroke();});sx.setLineDash([]);}};},
+ function fibonacci(a,P){let hi=0,lo=0;a.forEach((v,i)=>{if(v>a[hi])hi=i;if(v<a[lo])lo=i;});const H=a[hi],L=a[lo],down=hi<lo,p=a[a.length-1],R=[0,.236,.382,.5,.618,1];
+  const ret=down?(p-L)/((H-L)||1):(H-p)/((H-L)||1),s=down?(ret>.618?'alta':'queda'):(ret>.618?'queda':'alta');
+  return {n:'Retração de Fibonacci',s,t:(down?'perna de baixa, ':'perna de alta, ')+'repique de '+nf(ret*100,0)+'%',d:(k)=>{const x0=P.X(Math.min(hi,lo)),x1=P.X(a.length-1);
+   sx.font='9.5px IBM Plex Mono, monospace';R.forEach((r,j)=>{if(j/(R.length-1)>k+.01)return;const v=down?L+(H-L)*r:H-(H-L)*r;sx.strokeStyle=r===.618?NE:'rgba(242,193,78,.55)';sx.lineWidth=r===.618||r===0||r===1?1.4:1;sx.setLineDash(r===0||r===1?[]:[4,3]);
+    sx.beginPath();sx.moveTo(x0,P.Y(v));sx.lineTo(x1,P.Y(v));sx.stroke();sx.fillStyle='rgba(242,193,78,.9)';sx.fillText(nf(r*100,1)+'%',x0+3,P.Y(v)-3);});sx.setLineDash([]);
+   sx.strokeStyle='rgba(255,255,255,.5)';sx.beginPath();sx.moveTo(P.X(hi),P.Y(H));sx.lineTo(P.X(lo),P.Y(L));sx.stroke();}};},
+ function topos(a,P){const {H,L}=pivots(a,6),h2=H.slice(-2),l2=L.slice(-2);let s='neutro',t='sem padrão claro';
+  if(h2.length===2&&l2.length===2){const hh=a[h2[1]]>a[h2[0]],hl=a[l2[1]]>a[l2[0]];if(hh&&hl){s='alta';t='topos e fundos subindo';}else if(!hh&&!hl){s='queda';t='topos e fundos descendo';}else t=hh?'topo mais alto, fundo mais baixo':'topo mais baixo, fundo mais alto';}
+  return {n:'Topos e fundos',s,t,d:(k)=>{[[H,DN],[L,UP]].forEach(([I,cl])=>{const m=Math.max(1,Math.ceil(I.length*k));sx.strokeStyle=cl;sx.lineWidth=1.4;sx.beginPath();I.slice(0,m).forEach((i,j)=>j?sx.lineTo(P.X(i),P.Y(a[i])):sx.moveTo(P.X(i),P.Y(a[i])));sx.stroke();
+   sx.fillStyle=cl;I.slice(0,m).forEach(i=>{sx.beginPath();sx.arc(P.X(i),P.Y(a[i]),3.2,0,7);sx.fill();});});}};},
+ function ifr(a,P){const r=rsi(a,14),n=a.length,v=r[n-1],s=v>70?'queda':v<30?'alta':v>50?'alta':'queda';
+  return {n:'IFR de 14 períodos',s,t:'IFR em '+nf(v,0)+(v>70?': sobrecomprado':v<30?': sobrevendido':v>50?': força compradora':': força vendedora'),d:(k)=>{const top=P.h*.62,bh=P.h*.32,Yr=x=>top+(100-x)/100*bh,e=Math.round((n-1)*k);
+   sx.globalAlpha*=.85;sx.fillStyle='rgba(5,9,19,.75)';sx.fillRect(0,top-3,P.X(n-1)+4,bh+6);sx.globalAlpha/=.85;
+   [[70,DN],[30,UP]].forEach(([x,cl])=>{sx.setLineDash([3,3]);sx.strokeStyle=cl;sx.lineWidth=1;sx.beginPath();sx.moveTo(0,Yr(x));sx.lineTo(P.X(n-1),Yr(x));sx.stroke();});sx.setLineDash([]);
+   sx.strokeStyle='#c38bff';sx.lineWidth=1.5;sx.beginPath();let st=false;for(let i=0;i<=e;i++){if(r[i]==null)continue;st?sx.lineTo(P.X(i),Yr(r[i])):sx.moveTo(P.X(i),Yr(r[i]));st=true;}sx.stroke();
+   sx.font='9.5px IBM Plex Mono, monospace';sx.fillStyle='#8c9bbd';sx.fillText('70',2,Yr(70)-2);sx.fillText('30',2,Yr(30)+10);}};}];
+let studyI=0,studyT0=performance.now(),spW=0,spH=0,lastStudy='';
+const easeO=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3);
+
+function drawSpark(now){now=now||performance.now();
+  const dpr=Math.min(2,devicePixelRatio||1),w=sp.clientWidth,h=sp.clientHeight;if(w!==spW||h!==spH){spW=w;spH=h;sp.width=w*dpr;sp.height=h*dpr;}sx.setTransform(dpr,0,0,dpr,0,0);sx.clearRect(0,0,w,h);
   const lo=Math.min(...hist)-150,hi=Math.max(...hist)+150,X=i=>i/(hist.length-1)*(w-60),Y=v=>6+(hi-v)/(hi-lo)*(h-12);
   sx.strokeStyle='rgba(29,42,72,.9)';sx.lineWidth=1;sx.font='10px IBM Plex Mono, monospace';sx.fillStyle='#8c9bbd';
   [lo+150,(lo+hi)/2,hi-150].forEach(v=>{sx.beginPath();sx.moveTo(0,Y(v));sx.lineTo(w-60,Y(v));sx.stroke();sx.fillText(nf(v),w-54,Y(v)+3);});
   const yb=Y(P0);sx.setLineDash([4,4]);sx.strokeStyle='rgba(140,155,189,.6)';sx.beginPath();sx.moveTo(0,yb);sx.lineTo(w-60,yb);sx.stroke();sx.setLineDash([]);
   const g=sx.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(79,195,255,.35)');g.addColorStop(1,'rgba(79,195,255,0)');
   sx.beginPath();hist.forEach((v,i)=>i?sx.lineTo(X(i),Y(v)):sx.moveTo(X(i),Y(v)));sx.lineTo(X(hist.length-1),h);sx.lineTo(0,h);sx.closePath();sx.fillStyle=g;sx.fill();
+  // estudo da vez: entra desenhando, fica, e some
+  const el=now-studyT0;if(el>STUDY_MS){studyI=(studyI+1)%STUDIES.length;studyT0=now;}
+  const tt=(now-studyT0)/STUDY_MS,st=STUDIES[studyI](hist,{X,Y,w,h}),al=RM.matches?1:Math.min(1,tt/.12,(1-tt)/.14),rv=RM.matches?1:easeO(tt/.3);
+  sx.save();sx.globalAlpha=Math.max(0,al);st.d(rv);sx.restore();
   sx.beginPath();hist.forEach((v,i)=>i?sx.lineTo(X(i),Y(v)):sx.moveTo(X(i),Y(v)));sx.strokeStyle='#4fc3ff';sx.lineWidth=2;sx.shadowColor='#4fc3ff';sx.shadowBlur=10;sx.stroke();sx.shadowBlur=0;
   const lx=X(hist.length-1),ly=Y(price);sx.fillStyle='#fff';sx.shadowColor='#4fc3ff';sx.shadowBlur=16;sx.beginPath();sx.arc(lx,ly,3.5,0,7);sx.fill();sx.shadowBlur=0;
+  // selo do estudo
+  const col=st.s==='alta'?UP:st.s==='queda'?DN:NE,tag=st.s==='alta'?'▲ ALTA':st.s==='queda'?'▼ QUEDA':'● NEUTRO';
+  sx.save();sx.globalAlpha=Math.max(0,al);sx.font='600 11px IBM Plex Mono, monospace';const t1=st.n.toUpperCase(),w1=sx.measureText(t1).width,w2=sx.measureText(tag).width;
+  sx.font='10.5px IBM Plex Sans, sans-serif';const w3=sx.measureText(st.t).width,bw=Math.max(w1+w2+16,w3)+18;
+  sx.fillStyle='rgba(5,9,19,.86)';sx.strokeStyle=col;sx.lineWidth=1;sx.beginPath();sx.roundRect?sx.roundRect(6,6,bw,36,6):sx.rect(6,6,bw,36);sx.fill();sx.stroke();
+  sx.font='600 11px IBM Plex Mono, monospace';sx.fillStyle='#e6eeff';sx.fillText(t1,15,20);sx.fillStyle=col;sx.fillText(tag,15+w1+12,20);
+  sx.font='10.5px IBM Plex Sans, sans-serif';sx.fillStyle='#8c9bbd';sx.fillText(st.t,15,35);sx.restore();
+  const lbl=st.n+': '+(st.s==='neutro'?'neutro':st.s)+', '+st.t;if(lbl!==lastStudy){lastStudy=lbl;sp.setAttribute('aria-label','Gráfico simulado do preço do Bitcoin. Estudo em destaque: '+lbl+'.');}
   document.getElementById('lp').textContent='US$ '+nf(price);
   const c=(price/P0-1)*100,lc=document.getElementById('lc');lc.textContent=(c>=0?'▲ +':'▼ −')+nf(Math.abs(c),2)+'% desde o retrato';lc.style.color=c>=0?'var(--ok)':'var(--bad)';
 }
 drawSpark();
-setInterval(()=>{if(!RM.matches){step();drawSpark();}},1000);
+setInterval(()=>{if(!RM.matches)step();},1000);
+(function sparkLoop(now){drawSpark(now);requestAnimationFrame(sparkLoop);})(performance.now());
 
 /* ---------- Temas e gráficos ---------- */
 const T=[
