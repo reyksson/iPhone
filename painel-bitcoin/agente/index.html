@@ -3,119 +3,184 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agente Holograma</title>
+<title>Central Bitcoin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Agente de IA em partículas: olha para onde se clica e o núcleo laranja pulsa como uma rede de luz quando ele fala. Tema escuro único, por escolha. */
+/* Central Bitcoin: terminal escuro de painéis. O agente de partículas fica no núcleo neural; as perguntas entram por fios de luz e ele desenha a resposta. Tema escuro único, por escolha. */
 :root{
-  --bg:#010a19; --panel:rgba(10,18,36,.78); --line:#1d2a48; --fg:#e8efff; --muted:#8fa0c4;
-  --cyan:#4fc3ff; --amber:#ffa23a;
-  --display:'Chakra Petch',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --bg:#03060c; --panel:#070c16; --panel2:#0a1120; --line:#18233a; --line2:#22314f; --fg:#e6ecf7; --muted:#7d8aa6; --dim:#4b5873;
+  --yel:#f2c94c; --grn:#3ddc84; --red:#ef4e5b; --blu:#5b8def; --cyan:#5b8def; --amber:#ff9f2e; --org:#ff9f2e;
+  --display:'JetBrains Mono',ui-monospace,Menlo,monospace; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace; --body:'IBM Plex Sans',system-ui,sans-serif; --pix:'Pixelify Sans','JetBrains Mono',monospace;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
-body{display:flex;flex-direction:column;min-height:100vh;background:var(--bg)}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px}
-h1{margin:0;font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
-h1 span{color:var(--cyan)}
-.status{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
-.dot{width:8px;height:8px;border-radius:50%;background:#3ddc97;box-shadow:0 0 8px #3ddc97}
+body{display:flex;flex-direction:column;min-height:100vh;gap:6px;padding:6px}
+/* barra de cima */
+.top{display:flex;align-items:center;gap:18px;padding:6px 10px;border:1px solid var(--line);background:var(--panel);font-family:var(--mono)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:6px;background:linear-gradient(160deg,#ffd75e,#d9a521);color:#1a1200;font:700 13px var(--mono);box-shadow:0 0 12px rgba(242,201,76,.35)}
+h1{margin:0;font:600 15px var(--mono);letter-spacing:.04em;color:var(--fg);white-space:nowrap}
+h1 span{color:var(--blu)}
+.bs{font-size:10px;letter-spacing:.12em;color:var(--muted);white-space:nowrap}
+.kpis{display:flex;gap:22px;margin-left:auto}
+.kpis div{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.kpis small,.clock small{font-size:9.5px;letter-spacing:.14em;color:var(--muted);white-space:nowrap}
+.kpis b{font:500 17px var(--pix);color:var(--yel);white-space:nowrap}
+.g{color:var(--grn)!important}.rd{color:var(--red)!important}.y{color:var(--yel)!important}.b{color:var(--blu)!important}
+.clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;padding-left:18px;border-left:1px solid var(--line)}
+.clock b{font:500 19px var(--pix);color:var(--yel);letter-spacing:.04em}
+.tag{display:inline-block;border:1px solid var(--red);color:var(--red);padding:0 4px;margin-right:4px;font-size:9px;letter-spacing:.1em}
+.status{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:7px;text-transform:uppercase;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 8px var(--grn)}
 .dot.talk{background:var(--amber);box-shadow:0 0 10px var(--amber)}
-.scene{position:relative;flex:1;min-height:420px;cursor:crosshair;overflow:hidden;touch-action:manipulation}
+.dot.think{background:var(--blu);box-shadow:0 0 10px var(--blu)}
+.dot.rec{background:var(--red);box-shadow:0 0 10px var(--red)}
+/* letreiros */
+.feed{display:flex;align-items:stretch;border:1px solid var(--line);background:var(--panel);font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;overflow:hidden;white-space:nowrap}
+.lv{flex:none;background:var(--red);color:#fff;font-weight:700;padding:5px 14px;letter-spacing:.12em}
+.mq{flex:1;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.mqi{display:inline-block;padding:5px 0;animation:mq 70s linear infinite;color:var(--fg)}
+.mqi i{font-style:normal;color:var(--dim);padding:0 14px}
+.mqi b{font-weight:600}
+.feed.bot{font-size:11px;color:var(--muted)}.feed.bot .mqi{animation-duration:90s}
+@keyframes mq{to{transform:translateX(-50%)}}
+/* painéis */
+.pn{border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
+.ph{display:flex;align-items:baseline;gap:12px;padding:7px 12px;border-bottom:1px solid var(--line);font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--yel);white-space:nowrap;overflow:hidden}
+.ph em{font-style:normal;font-weight:400;font-size:10px;letter-spacing:.12em;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.ph .r{margin-left:auto;font-weight:500;font-size:10.5px;color:var(--red)}
+.ph .r.b{color:var(--blu)}
+.app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:6px}
+.sb{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:228px 128px minmax(0,1fr)}
+#net{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+/* entradas: as perguntas */
+.menu{display:flex;flex-direction:column;gap:6px;padding:10px 0 10px 10px;overflow:auto;z-index:3}
+.mh{margin:0 0 2px;font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.cd{--c:var(--blu);position:relative;display:grid;grid-template-columns:1fr auto;gap:1px 8px;text-align:left;font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line2);border-radius:3px;padding:7px 9px 5px;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s}
+.cd:hover{border-color:var(--c)}
+.cd .cl{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd .cv{font:500 15px var(--pix);color:var(--c);text-align:right;line-height:1}
+.cd .cq{grid-column:1/-1;font:400 11.5px var(--mono);color:#c3cde2;line-height:1.3}
+.cd svg{grid-column:1/-1;width:100%;height:20px;margin-top:3px;overflow:visible}
+.cd svg path{fill:none;stroke:var(--c);stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.cd svg .a{fill:var(--c);fill-opacity:.12;stroke:none}
+.cd[aria-current="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 13%,var(--panel2));box-shadow:0 0 0 1px var(--c),0 0 18px color-mix(in srgb,var(--c) 35%,transparent)}
+.feat{position:relative}
+/* o ser */
+.scene{grid-column:3;position:relative;min-height:0;height:100%;cursor:crosshair;overflow:hidden;touch-action:manipulation}
 .fig{position:absolute;left:50%;top:0;height:100%;aspect-ratio:1126/1397;transform:translateX(-50%);max-width:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 6%);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 6%);-webkit-mask-composite:source-in;mask-composite:intersect}
 .fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;user-select:none}
 .fig.nogl #src{opacity:1}
 .fig.nogl #gl{display:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#fx{mix-blend-mode:screen}
 .clab{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .7s ease}
 .clab.on{opacity:1}
-.clab div{position:absolute;font-family:var(--mono);font-size:clamp(10px,1.5vh,13px);white-space:nowrap;text-shadow:0 1px 6px #000,0 0 2px #000}
+.clab div{position:absolute;font-family:var(--mono);font-size:clamp(10px,1.45vh,12.5px);white-space:nowrap;text-shadow:0 1px 6px #000,0 0 2px #000}
 .clab .tk{transform:translate(-100%,-50%);color:var(--muted)}
 .clab .nm{transform:translateY(-50%)}
 .clab .r{transform:translate(-100%,-50%)}
 .clab .c{transform:translate(-50%,-50%);color:var(--muted)}
-.clab .sm{font-size:clamp(9px,1.25vh,11px)}
-.clab .hd{color:var(--fg);font-family:var(--display);font-weight:600;letter-spacing:.03em}
-.clab .big{transform:translateY(-50%);font-family:var(--display);font-weight:600;font-size:clamp(22px,4vh,38px)}
+.clab .sm{font-size:clamp(9px,1.2vh,10.5px)}
+.clab .hd{color:var(--fg);font-weight:600;letter-spacing:.03em}
+.clab .big{transform:translateY(-50%);font-family:var(--pix);font-weight:500;font-size:clamp(22px,4vh,36px)}
 .clab .big.r{transform:translate(-100%,-50%)}
-.clab .gz{transform:translate(-50%,-50%);text-align:center;white-space:pre;font-family:var(--display);font-weight:600;font-size:clamp(9px,1.3vh,12px);letter-spacing:.06em;color:#c9d1e0}
-.clab .hl{transform:translateY(-50%);font-family:var(--display);font-weight:700;font-size:clamp(20px,3.6vh,34px);letter-spacing:-.01em;color:#f2f5fb}
-.clab .hl i{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-style:italic}
-.clab .kk{letter-spacing:.12em;color:var(--muted)}
-.clab .cap{color:#e8efff;font-family:var(--body);font-weight:600;font-size:clamp(11px,1.6vh,14px);white-space:normal;width:80%;text-align:center}
-.clab .tt{transform:translate(-50%,-50%);font-family:var(--display);font-weight:600;font-size:clamp(13px,2vh,17px);letter-spacing:.04em;color:var(--fg)}
-.fig canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#fx{mix-blend-mode:screen}
-.ping{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid var(--cyan);border-radius:50%;pointer-events:none;animation:ping .7s ease-out forwards}
+.clab .gz{transform:translate(-50%,-50%);text-align:center;white-space:pre;font-weight:600;font-size:clamp(9px,1.25vh,11px);letter-spacing:.08em;color:#c9d1e0;text-transform:uppercase}
+.clab .hl{transform:translateY(-50%);font-weight:700;font-size:clamp(17px,3vh,28px);letter-spacing:-.01em;color:#f2f5fb}
+.clab .hl i{font-style:normal;color:var(--yel)}
+.clab .kk{letter-spacing:.14em;color:var(--yel);text-transform:uppercase}
+.clab .cap{color:#e6ecf7;font-family:var(--body);font-weight:600;font-size:clamp(11px,1.6vh,14px);white-space:normal;width:80%;text-align:center}
+.clab .tt{transform:translate(-50%,-50%);font-weight:600;font-size:clamp(12px,1.9vh,16px);letter-spacing:.06em;color:var(--fg);text-transform:uppercase}
+.ping{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid var(--blu);border-radius:50%;pointer-events:none;animation:ping .7s ease-out forwards}
 @keyframes ping{from{transform:scale(.3);opacity:1}to{transform:scale(2.2);opacity:0}}
-.caption{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(760px,92%);text-align:center;font-family:var(--display);font-weight:600;font-size:clamp(18px,2.6vw,26px);line-height:1.25;text-shadow:0 2px 12px rgba(0,0,0,.9);pointer-events:none;min-height:1.3em}
+.caption{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(680px,94%);text-align:center;font-family:var(--body);font-weight:600;font-size:clamp(17px,2.2vw,23px);line-height:1.25;text-shadow:0 2px 12px rgba(0,0,0,.95);pointer-events:none;min-height:1.3em;z-index:4}
 .caption .w{opacity:.45;transition:opacity .15s}
 .caption .w.said{opacity:1}
 .caption .w.now{opacity:1;color:var(--amber)}
-.hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
-.dock{padding:12px 18px 18px;display:flex;flex-direction:column;gap:10px;align-items:center}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;transition:border-color .2s,background .2s}
-button:hover{border-color:var(--cyan)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-form{display:flex;gap:8px;width:min(760px,100%)}
-input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 16px}
-.go{background:linear-gradient(90deg,#1f6fd6,#4fc3ff);border-color:transparent;color:#03101f;font-weight:600}
+.hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--panel2);border:1px solid var(--line2);padding:4px 10px;pointer-events:none;transition:opacity .6s;white-space:nowrap;z-index:4}
+.you{position:absolute;left:50%;bottom:calc(14px + 2.9em);transform:translateX(-50%);max-width:min(680px,94%);text-align:center;background:rgba(3,6,12,.8);padding:3px 12px;font-family:var(--mono);font-size:12px;color:var(--muted);pointer-events:none;z-index:4}
+.you:empty{display:none}
+.scene.chart{cursor:default}.scene.chart .caption,.scene.chart .you{display:none}
+/* resposta */
+.ab{flex:1;overflow:auto;padding:12px 16px 14px}
+.ab .big{font:500 clamp(34px,4.2vw,50px)/1 var(--pix);color:var(--grn);letter-spacing:.01em;margin:2px 0 4px}
+.ab .bl{margin:0 0 14px;font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ab .kick{margin:0 0 6px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--yel)}
+.ab .kick.t{color:var(--muted);border:1px solid var(--line2);display:inline-block;padding:2px 6px}
+.ab .kick.t.ok{color:var(--grn);border-color:color-mix(in srgb,var(--grn) 50%,transparent)}
+.ab h2{margin:8px 0 10px;font:600 17px/1.3 var(--mono);color:var(--fg)}
+.ab p{margin:0 0 12px}.ab .lead{font-size:15.5px;color:#f2f5fb}
+.ab ul{margin:0 0 14px;padding:0;list-style:none;color:#c3cde2;font-size:14px}
+.ab li{position:relative;padding-left:16px;margin-bottom:7px}
+.ab li::before{content:'▸';position:absolute;left:0;color:var(--blu)}
+.ab .sm{font:400 11px var(--mono);color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+/* conversa */
+.dock.pn{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 10px}
+.dock .ph{padding:0;border:0;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line2);border-radius:3px;padding:6px 11px;cursor:pointer;transition:border-color .2s,background .2s}
+.chips button,form button{font:500 11.5px var(--mono);letter-spacing:.05em;text-transform:uppercase}
+button:hover{border-color:var(--blu)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+form{display:flex;gap:6px;flex:1;min-width:300px}
+input{flex:1;min-width:0;font:400 13px var(--mono);color:var(--fg);background:#04080f;border:1px solid var(--line2);border-radius:3px;padding:8px 12px}
+input::placeholder{color:var(--dim)}
+.go{background:var(--yel);border-color:var(--yel);color:#1a1200;font-weight:700}
+.go:hover{border-color:#fff}
 .stop[hidden],.mic[hidden],.voz[hidden]{display:none}
 .mic{display:inline-flex;align-items:center;gap:6px}
-.mic svg{width:16px;height:16px}
-.mic.on{border-color:#ff5a6a;color:#ffd1d6;background:rgba(255,90,106,.15)}
+.mic svg{width:15px;height:15px}
+.mic.on{border-color:var(--red);color:#ffd1d6;background:rgba(239,78,91,.15)}
 .mic.on svg{animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.35}}
-.dot.think{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
-.dot.rec{background:#ff5a6a;box-shadow:0 0 10px #ff5a6a}
-.you{position:absolute;left:50%;bottom:calc(16px + 2.9em);transform:translateX(-50%);max-width:min(760px,92%);text-align:center;background:rgba(1,10,25,.72);border-radius:999px;padding:3px 12px;font-family:var(--mono);font-size:13px;color:var(--muted);text-shadow:0 2px 10px #000;pointer-events:none;}
-.you:empty{display:none}
-.voz{font:inherit;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
-.note{font-size:12px;color:var(--muted);text-align:center;max-width:760px;margin:0}
-/* o app: menu de perguntas | o ser no centro | a resposta */
-.app{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 330px;gap:0}
-.app .scene{min-height:0;height:100%}
-.menu{display:flex;flex-direction:column;gap:6px;padding:8px 10px 8px 18px;overflow:auto}
-.mh,.ans .kick{margin:0 0 4px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.menu button{display:flex;gap:10px;align-items:baseline;text-align:left;border-radius:10px;padding:10px 12px;line-height:1.3}
-.menu button b{font-family:var(--mono);font-weight:500;font-size:11px;color:var(--cyan);min-width:18px}
-.menu button[aria-current="true"]{border-color:var(--cyan);background:rgba(79,195,255,.12)}
-.ans{padding:8px 18px 8px 10px;overflow:auto}
-.ans h2{margin:0 0 10px;font-family:var(--display);font-weight:600;font-size:21px;line-height:1.2}
-.ans p{margin:0 0 12px}.ans .lead{font-size:16px;color:#f2f5fb}
-.ans ul{margin:0 0 14px;padding-left:18px;color:#c9d4ec}.ans li{margin-bottom:6px}
-.ans .sm{font-size:12px;color:var(--muted)}.ans .ok{color:#3ddc97}
-.scene.chart{cursor:default}.scene.chart .caption,.scene.chart .you{display:none}
+.voz{font:500 11px var(--mono);color:var(--muted);background:var(--panel2);border:1px solid var(--line2);border-radius:3px;padding:3px 6px}
+.note{flex-basis:100%;font:400 10.5px var(--mono);letter-spacing:.03em;color:var(--muted);margin:0}
+@media (prefers-reduced-motion:reduce){.mqi{animation:none}}
+@media (max-width:1180px){.kpis div:nth-child(n+3){display:none}.app{grid-template-columns:minmax(0,1fr) 300px}.sb{grid-template-columns:210px 96px minmax(0,1fr)}}
 @media (max-width:1000px){
   html,body{height:auto}body{min-height:100vh}
+  .kpis{display:none}.clock{margin-left:auto}
   .app{display:flex;flex-direction:column;flex:none}
-  .menu{flex-direction:row;overflow-x:auto;padding:4px 12px 8px;flex:none}
-  .menu .mh{display:none}.menu button{flex:none;max-width:240px}
-  .app .scene{flex:none;height:min(78vh,720px)}
-  .ans{padding:12px 16px}}
-@media (max-width:600px){.hint{font-size:11px}.dock{padding:10px 12px 14px}}
+  .sb{display:flex;flex-direction:column;flex:none}
+  #net,.feat{display:none}
+  .menu{flex-direction:row;overflow-x:auto;padding:8px 10px;flex:none}
+  .menu .mh{display:none}.cd{flex:none;width:200px}
+  .scene{flex:none;height:min(78vh,720px)}}
+@media (max-width:600px){.bs,.status,.clock small{display:none}h1{font-size:12px}.hint{font-size:10px}.top{gap:10px}.ph em{display:none}form{min-width:0;flex-basis:100%}}
 </style>
 </head>
 <body>
-<header>
-<h1>Central <span>Bitcoin</span></h1>
+<header class="top">
+<div class="brand"><span class="logo" aria-hidden="true">CB</span><div><h1>agente // <span>CENTRAL BITCOIN</span></h1><div class="bs">BTC / NEAR / 40 MOEDAS · PESQUISA VALIDADA · PARA INICIANTES</div></div></div>
+<div class="kpis" aria-label="Destaques da pesquisa">
+<div><small>BTC · FAIXA 80%</small><b class="b">±4,2%</b></div>
+<div><small>ACERTO DA FAIXA</small><b class="g">81,4%</b></div>
+<div><small>NEAR · NOTA</small><b>23/40</b></div>
+<div><small>QUEDA C/ TENDÊNCIA</small><b class="rd">−23%</b></div>
+</div>
 <div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="st">Pronto</span><select class="voz" id="voz" aria-label="Voz do agente" hidden><option value="airy">Voz 1</option><option value="glassy">Voz 2</option><option value="buttery">Voz 3</option><option value="rounded">Voz 4</option></select></div>
+<div class="clock"><b id="clk">--:--:--</b><small><span class="tag">RETRATO 05/12</span>UTC</small></div>
 </header>
+<div class="feed" aria-label="Destaques"><span class="lv">● AO VIVO</span><div class="mq"><div class="mqi">BTC 1 DIA · METADE DOS DIAS <b class="b">±2,1%</b> · 95% DOS DIAS <b class="b">±7,3%</b><i>▪</i>FAIXA TESTADA EM <b class="y">695 DIAS</b> NUNCA VISTOS · PROMETEU 50/80/95 · ENTREGOU <b class="g">49,9 / 81,4 / 96,3%</b><i>▪</i>SEGURAR TUDO <b class="rd">−53%</b> · SEGUIR TENDÊNCIA <b class="g">−23%</b> DE QUEDA MÁXIMA<i>▪</i>711 MOEDAS · <b class="g">33 DE 39</b> TESTES CONFIRMAM O QUE EVITAR<i>▪</i>NEAR <b class="y">23º DE 40</b> · <b class="rd">84%</b> ABAIXO DO TOPO · OSCILA <b class="y">1,3×</b> O BTC<i>▪</i>14.367 ESTUDOS → <b class="y">1.170</b> TESTAM SE DÁ DINHEIRO<i>▪</i>DIREÇÃO DO PREÇO: <b class="rd">NÃO PREVISÍVEL</b> · TAMANHO DO MOVIMENTO: <b class="g">PREVISÍVEL</b><i>▪</i>BTC 1 DIA · METADE DOS DIAS <b class="b">±2,1%</b> · 95% DOS DIAS <b class="b">±7,3%</b><i>▪</i>FAIXA TESTADA EM <b class="y">695 DIAS</b> NUNCA VISTOS · PROMETEU 50/80/95 · ENTREGOU <b class="g">49,9 / 81,4 / 96,3%</b><i>▪</i>SEGURAR TUDO <b class="rd">−53%</b> · SEGUIR TENDÊNCIA <b class="g">−23%</b> DE QUEDA MÁXIMA<i>▪</i>711 MOEDAS · <b class="g">33 DE 39</b> TESTES CONFIRMAM O QUE EVITAR<i>▪</i>NEAR <b class="y">23º DE 40</b> · <b class="rd">84%</b> ABAIXO DO TOPO · OSCILA <b class="y">1,3×</b> O BTC<i>▪</i>14.367 ESTUDOS → <b class="y">1.170</b> TESTAM SE DÁ DINHEIRO<i>▪</i>DIREÇÃO DO PREÇO: <b class="rd">NÃO PREVISÍVEL</b> · TAMANHO DO MOVIMENTO: <b class="g">PREVISÍVEL</b><i>▪</i></div></div></div>
 
 <main class="app">
+<section class="pn shell" aria-label="Núcleo neural">
+<div class="ph">◆ Núcleo neural<em>pergunta → características → o ser → gráfico</em><span class="r b" id="units">7 entradas · 9 unidades · 1 ser</span></div>
+<div class="sb" id="sb">
 <nav class="menu" id="menu" aria-label="Perguntas">
-<p class="mh">Pergunte ao agente</p>
-<button type="button" data-s="-1" aria-current="true"><b>◉</b>O agente</button>
-<button type="button" data-s="0"><b>01</b>Até onde o preço pode ir amanhã?</button>
-<button type="button" data-s="1"><b>02</b>Onde estão compradores e vendedores?</button>
-<button type="button" data-s="2"><b>03</b>Quem está mais forte agora?</button>
-<button type="button" data-s="3"><b>04</b>Quanto posso perder?</button>
-<button type="button" data-s="4"><b>05</b>Quais moedas evitar?</button>
-<button type="button" data-s="5"><b>06</b>Como está a NEAR?</button>
-<button type="button" data-s="6"><b>07</b>O que é comprovado?</button>
+<p class="mh">Entradas · perguntas</p>
+<button type="button" class="cd" data-s="-1" style="--c:#f2c94c" aria-current="true"><span class="cl">◉ O AGENTE</span><span class="cv">ON</span><span class="cq">Conversar e ver o ser surgir</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 C20 12 25 3 50 3 S80 12 100 12 M0 12 C20 12 25 21 50 21 S80 12 100 12"/></svg></button>
+<button type="button" class="cd" data-s="0" style="--c:#5b8def"><span class="cl">01 · FAIXA DE PREÇO</span><span class="cv">81%</span><span class="cq">Até onde o preço pode ir amanhã?</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 L100 2 M0 12 L100 6 M0 12 L100 12 M0 12 L100 18 M0 12 L100 22"/></svg></button>
+<button type="button" class="cd" data-s="1" style="--c:#ff9f2e"><span class="cl">02 · ORDENS</span><span class="cv">46,9k</span><span class="cq">Onde estão compradores e vendedores?</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C14 22 16 8 28 8 S42 22 52 22 S70 3 82 3 S94 22 100 22"/></svg></button>
+<button type="button" class="cd" data-s="2" style="--c:#5b8def"><span class="cl">03 · FORÇAS</span><span class="cv">46%</span><span class="cq">Quem está mais forte agora?</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12 H46 M54 12 H98 M46 6 V18 M54 6 V18"/></svg></button>
+<button type="button" class="cd" data-s="3" style="--c:#ef4e5b"><span class="cl">04 · QUEDA MÁXIMA</span><span class="cv">−23%</span><span class="cq">Quanto posso perder?</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3 L18 4 L30 19 L44 14 L58 22 L74 10 L100 6"/></svg></button>
+<button type="button" class="cd" data-s="4" style="--c:#3ddc84"><span class="cl">05 · MOEDAS A EVITAR</span><span class="cv">33/39</span><span class="cq">Quais moedas evitar?</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M5 22V4 M19 22V7 M33 22V10 M47 22V13 M61 22V15 M75 22V18 M89 22V20"/></svg></button>
+<button type="button" class="cd" data-s="5" style="--c:#c9d1e0"><span class="cl">06 · NEAR</span><span class="cv">#23</span><span class="cq">Como está a NEAR?</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 19 L12 12 L22 2 L34 13 L50 17 L66 15 L82 19 L100 18"/></svg></button>
+<button type="button" class="cd" data-s="6" style="--c:#5b8def"><span class="cl">07 · O QUE FUNCIONA</span><span class="cv">1.170</span><span class="cq">O que é comprovado?</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3 H24 V9 H50 V15 H76 V21 H100"/></svg></button>
 </nav>
+<div class="feat" aria-hidden="true"></div>
 <div class="scene" id="scene" aria-label="Agente de inteligência artificial feito de partículas. Ele vira a cabeça para acompanhar o cursor.">
 <div class="fig" id="fig">
 <img id="src" class="pose" alt="" data-k="centro" src="img/centro.webp">
@@ -135,10 +200,17 @@ input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);bo
 <div class="you" id="you"></div>
 <div class="caption" id="cap" aria-live="polite"></div>
 </div>
-<aside class="ans" id="ans" aria-live="polite"></aside>
+<canvas id="net" aria-hidden="true"></canvas>
+</div>
+</section>
+<aside class="pn ans" aria-label="Resposta">
+<div class="ph">◆ Resposta<em>o que fazer</em><span class="r" id="ansst">● pronto</span></div>
+<div class="ab" id="ans" aria-live="polite"></div>
+</aside>
 </main>
 
-<div class="dock">
+<div class="dock pn">
+<div class="ph">◆ Conversa</div>
 <div class="chips" role="group" aria-label="Perguntas sugeridas">
 <button type="button" data-ask="Quem é você e como pode me ajudar?" data-say="ola">Quem é você?</button>
 <button type="button" data-ask="Como está o Bitcoin hoje?" data-say="btc">Como está o Bitcoin?</button>
@@ -154,6 +226,7 @@ input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);bo
 </form>
 <p class="note" id="note">Você fala ou escreve, o agente entende, pensa e responde em voz. Ele usa o retrato do mercado de 05/12/2026 e não faz recomendação de investimento. <span id="pinfo"></span></p>
 </div>
+<div class="feed bot" aria-hidden="true"><div class="mq"><div class="mqi">agente // CENTRAL BITCOIN<i>▪</i>PERGUNTA → CARACTERÍSTICAS → O SER → GRÁFICO<i>▪</i>RETRATO DE MERCADO 05/12/2026<i>▪</i>EDUCATIVO · NÃO É RECOMENDAÇÃO DE INVESTIMENTO<i>▪</i>57 TEORIAS · 256 TESTES · 1 CONFIRMADA<i>▪</i>5 MINUTOS: DIREÇÃO PREVISÍVEL, GANHO MENOR QUE O CUSTO<i>▪</i>agente // CENTRAL BITCOIN<i>▪</i>PERGUNTA → CARACTERÍSTICAS → O SER → GRÁFICO<i>▪</i>RETRATO DE MERCADO 05/12/2026<i>▪</i>EDUCATIVO · NÃO É RECOMENDAÇÃO DE INVESTIMENTO<i>▪</i>57 TEORIAS · 256 TESTES · 1 CONFIRMADA<i>▪</i>5 MINUTOS: DIREÇÃO PREVISÍVEL, GANHO MENOR QUE O CUSTO<i>▪</i></div></div></div>
 
 <script>
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
@@ -559,11 +632,13 @@ const ANS=[
   a:'De 14.367 estudos, cerca de 1.170 testam se dá dinheiro. Nos nossos testes, prever o tamanho do movimento funciona. Prever a direção, não.',
   w:['Quanto mais rigoroso o estudo, menos resultado positivo: 64% favoráveis na amostra e 1 de 8 entre os mais rigorosos.','Bitcoin: 57 teorias e 256 testes, com 1 confirmada (o tamanho do movimento).','Em 5 minutos a direção é previsível, mas o ganho é menor que o custo de operar.','Entre moedas, dá para saber quais evitar.'],
   u:'Desconfie de quem promete acertar a direção. O que se sustenta é disciplina: tamanho de posição, prazo e uma lista do que evitar.'}];
-const menu=document.getElementById('menu'),ansEl=document.getElementById('ans');
+const menu=document.getElementById('menu'),ansEl=document.getElementById('ans'),ansst=document.getElementById('ansst');
+const ABIG=[['81,4%','acerto da faixa de 80% · 695 dias','g'],['46,9 mil','primeiras vendas acima do preço','rd'],['46%','força compradora · ilustrativo','y'],['−23%','pior queda seguindo a tendência','g'],['33/39','testes confirmam o que evitar','g'],['−84%','NEAR abaixo do topo','rd'],['1.170','estudos testam se dá dinheiro','y']];
+function bigH(b){return '<div class="big '+b[2]+'">'+b[0]+'</div><p class="bl">'+b[1]+'</p>';}
 function renderAns(i){const t=[];
-  if(i<0){ansEl.innerHTML='<p class="kick">Como usar</p><h2>Pergunte, e o agente desenha a resposta</h2><p>Toque numa pergunta. As partículas do agente voltam para a luz do peito e saem formando o gráfico da resposta, e ele explica em voz.</p><p class="sm">Fale ou escreva embaixo para conversar. Tudo aqui é educativo, não é recomendação de investimento.</p>';return;}
-  const s=ANS[i];ansEl.innerHTML='<p class="kick">'+(s.ok?'<span class="ok">✓</span> ':'')+s.tag+'</p><h2>'+s.q+'</h2><p class="lead">'+s.a+'</p><p class="kick">Por quê</p><ul>'+s.w.map(x=>'<li>'+x+'</li>').join('')+'</ul><p class="kick">O que fazer com isso</p><p>'+s.u+'</p><p class="sm">Educativo, não é recomendação de investimento.</p>';}
-function markMenu(i){menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',+b.dataset.s===i?'true':'false'));}
+  if(i<0){ansEl.innerHTML=bigH(['7','perguntas · 1 agente · 0 promessas','y'])+'<p class="kick">Como usar</p><h2>Pergunte, e o agente desenha a resposta</h2><p>Toque numa pergunta. As partículas do agente voltam para a luz do peito e saem formando o gráfico da resposta, e ele explica em voz.</p><p class="sm">Fale ou escreva embaixo para conversar. Tudo aqui é educativo, não é recomendação de investimento.</p>';return;}
+  const s=ANS[i];ansEl.innerHTML=bigH(ABIG[i])+'<p class="kick t'+(s.ok?' ok':'')+'">'+(s.ok?'✓ ':'')+s.tag+'</p><h2>'+s.q+'</h2><p class="lead">'+s.a+'</p><p class="kick">Por quê</p><ul>'+s.w.map(x=>'<li>'+x+'</li>').join('')+'</ul><p class="kick">O que fazer com isso</p><p>'+s.u+'</p><p class="sm">Educativo, não é recomendação de investimento.</p>';}
+function markMenu(i){netAct=i;netT=performance.now();menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',+b.dataset.s===i?'true':'false'));}
 let pend=null,busy=false;
 function openScene(i){if(i<0){showAgent();return;}
   if(busy||MODE==='move'||MODE==='intro'||MODE==='load'||MODE==='ready'){pend=i;return;}
@@ -581,6 +656,59 @@ function showAgent(){pend=null;markMenu(-1);renderAns(-1);if(MODE!=='chart')retu
 menu.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)openScene(+b.dataset.s);});
 document.getElementById('replay').addEventListener('click',()=>{if(MODE==='chart'){showAgent();}else if(MODE==='agent')startIntro();});
 renderAns(-1);
+
+/* ---------- Núcleo neural: fios de luz levam cada pergunta, por características, até o orbe do ser ---------- */
+const net=document.getElementById('net'),nx=net.getContext('2d'),sb=document.getElementById('sb');
+const FEAT=['Faixa','Tendência','Volatilidade','Fluxo de ordens','Queda máxima','Liquidez','Idade da moeda','Correlação','Custo'];
+const LINKS={'-1':[0,1,2,3,4,5,6,7,8],0:[0,2],1:[3,5],2:[3,1],3:[4,1],4:[2,6,7],5:[0,2,4],6:[8,1,0]};
+let netAct=-1,netT=-9,netDPR=1,pk=[],lastSpawn=0;
+function netSize(){const r=sb.getBoundingClientRect();netDPR=Math.min(2,devicePixelRatio||1);net.width=Math.round(r.width*netDPR);net.height=Math.round(r.height*netDPR);}
+new ResizeObserver(netSize).observe(sb);
+function bz(a,b,t){const dx=(b[0]-a[0])*.55,u=1-t;const p1=[a[0]+dx,a[1]],p2=[b[0]-dx,b[1]];
+  return [u*u*u*a[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*b[0],u*u*u*a[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*b[1]];}
+function curve(a,b){const dx=(b[0]-a[0])*.55;nx.moveTo(a[0],a[1]);nx.bezierCurveTo(a[0]+dx,a[1],b[0]-dx,b[1],b[0],b[1]);}
+function netGeo(){const R=sb.getBoundingClientRect();if(!R.width||getComputedStyle(net).display==='none')return null;
+  const cards=[...menu.querySelectorAll('.cd')].map(b=>{const r=b.getBoundingClientRect();return {s:+b.dataset.s,c:b.style.getPropertyValue('--c'),p:[r.right-R.left,r.top-R.top+r.height/2],vis:r.bottom>R.top+20&&r.top<R.bottom-20};});
+  const mr=menu.getBoundingClientRect(),fx=mr.right-R.left+(R.width>1180?30:22),top=R.height*.1,bot=R.height*.9;
+  const feats=FEAT.map((n,k)=>[fx,top+(bot-top)*k/(FEAT.length-1)]);
+  const f=fig.getBoundingClientRect(),cht=[f.left-R.left+f.width*CHEST[0],f.top-R.top+f.height*CHEST[1]];
+  const k=MODE==='chart'||MODE==='move'?Math.min(1,uC*1.2):0;
+  const tg=feats.map((p,j)=>{const e=[f.left-R.left+f.width*.07,f.top-R.top+f.height*(.2+.6*j/(FEAT.length-1))];return [cht[0]+(e[0]-cht[0])*k,cht[1]+(e[1]-cht[1])*k];});
+  return {R,cards,feats,tg,fl:f.left-R.left,fw:f.width};}
+function netDraw(now){
+  const g=netGeo();nx.setTransform(netDPR,0,0,netDPR,0,0);nx.clearRect(0,0,net.width,net.height);if(!g)return;
+  const pulse=Math.max(0,1-(now-netT)/2600),motion=!RM.matches;
+  // fios: pergunta -> característica
+  g.cards.forEach(cd=>{if(!cd.vis)return;const on=cd.s===netAct;const L=LINKS[cd.s];
+    nx.strokeStyle=cd.c;nx.lineWidth=on?1.4:.8;nx.globalAlpha=on?.55+.35*pulse:(netAct===-1?.16:.09);
+    nx.beginPath();L.forEach(j=>curve(cd.p,g.feats[j]));nx.stroke();});
+  // característica -> ser (some ao entrar no corpo)
+  g.feats.forEach((p,j)=>{const t=g.tg[j];const hot=(LINKS[netAct]||[]).includes(j);
+    const gr=nx.createLinearGradient(p[0],0,t[0],0);const c=hot?'255,159,46':'91,141,239';const a=hot?.5+.4*pulse:.16;
+    gr.addColorStop(0,'rgba('+c+','+a+')');gr.addColorStop(.7,'rgba('+c+','+a*.8+')');gr.addColorStop(1,'rgba('+c+',0)');
+    nx.globalAlpha=1;nx.strokeStyle=gr;nx.lineWidth=hot?1.3:.8;nx.beginPath();curve(p,t);nx.stroke();});
+  // coluna de características
+  nx.globalAlpha=1;const fx=g.feats[0][0];nx.fillStyle='rgba(91,141,239,.55)';
+  for(let y=g.feats[0][1];y<=g.feats[g.feats.length-1][1];y+=7){nx.beginPath();nx.arc(fx,y,1.3,0,6.283);nx.fill();}
+  nx.font='500 9.5px "JetBrains Mono",monospace';nx.textAlign='left';nx.textBaseline='middle';
+  g.feats.forEach((p,j)=>{const hot=(LINKS[netAct]||[]).includes(j)&&netAct>=0;
+    nx.fillStyle=hot?'#ff9f2e':'#5b8def';nx.shadowColor=nx.fillStyle;nx.shadowBlur=hot?12:6;nx.beginPath();nx.arc(p[0],p[1],hot?4.5:3,0,6.283);nx.fill();nx.shadowBlur=0;
+    nx.fillStyle=hot?'#ffcf8a':'#7d8aa6';nx.fillText(FEAT[j].toUpperCase(),p[0]+8,p[1]-10);});
+  nx.fillStyle='#7d8aa6';nx.fillText('CARACTERÍSTICAS · '+FEAT.length,fx-4,g.feats[0][1]-30);
+  if(!motion)return;
+  // pacotes de luz correndo pelos fios
+  const rate=netAct>=0?(6+40*pulse):5,dt=Math.min(.1,(now-lastSpawn)/1000);lastSpawn=now;
+  for(let n=Math.random()<rate*dt%1?1:0,m=Math.floor(rate*dt)+n;m>0;m--){
+    const pool=g.cards.filter(c=>c.vis&&(netAct<0||c.s===netAct||Math.random()<.25));if(!pool.length)break;
+    const cd=pool[Math.random()*pool.length|0],L=LINKS[cd.s],j=L[Math.random()*L.length|0];
+    pk.push({s:cd.s,j,t:0,v:.35+Math.random()*.35,c:cd.s===netAct?'#ffb35a':cd.c,r:cd.s===netAct?2.6:1.8});}
+  if(pk.length>260)pk.splice(0,pk.length-260);
+  pk=pk.filter(q=>(q.t+=q.v*dt)<2);
+  pk.forEach(q=>{const cd=g.cards.find(c=>c.s===q.s);if(!cd)return;const p=q.t<1?bz(cd.p,g.feats[q.j],q.t):bz(g.feats[q.j],g.tg[q.j],q.t-1);
+    const fade=q.t>1.6?(2-q.t)/.4:1;nx.globalAlpha=Math.max(0,fade);nx.fillStyle=q.c;nx.shadowColor=q.c;nx.shadowBlur=10;nx.beginPath();nx.arc(p[0],p[1],q.r,0,6.283);nx.fill();});
+  nx.shadowBlur=0;nx.globalAlpha=1;}
+(function netLoop(now){netDraw(now);requestAnimationFrame(netLoop);})(performance.now());
+const clk=document.getElementById('clk');setInterval(()=>{clk.textContent=new Date().toISOString().slice(11,19);},1000);clk.textContent=new Date().toISOString().slice(11,19);
 
 /* ---------- Olhar: a cabeça acompanha o cursor e o toque ---------- */
 function setPose(){lookT.x=0;lookT.y=0;lastMove=-1e9;}
@@ -654,7 +782,7 @@ const hasTTS='speechSynthesis' in window;
 if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
 let fakeTimer=null;
 let mode='idle';
-function setMode(m){mode=m;dot.className='dot'+(m==='talk'?' talk':m==='think'?' think':m==='rec'?' rec':'');st.textContent={idle:'Pronto',talk:'Falando',think:'Pensando',rec:'Ouvindo você'}[m];stopBtn.hidden=!(m==='talk'||m==='think');}
+function setMode(m){mode=m;dot.className='dot'+(m==='talk'?' talk':m==='think'?' think':m==='rec'?' rec':'');st.textContent={idle:'Pronto',talk:'Falando',think:'Pensando',rec:'Ouvindo você'}[m];ansst.textContent='● '+st.textContent.toLowerCase();ansst.className='r'+(m==='idle'?' b':'');stopBtn.hidden=!(m==='talk'||m==='think');}
 function setTalking(on){speaking=on;setMode(on?'talk':(mode==='talk'?'idle':mode));}
 /* A legenda mostra só a frase que está sendo dita, com a palavra atual em destaque. */
 function renderCaption(text){cap.replaceChildren();const spans=[];let pos=0,sent=0;
