@@ -134,7 +134,7 @@ const ORDER=['cima-esquerda','cima','cima-direita','esquerda','centro','direita'
 const TYW=2048,TXW=512,TXH=1024;var tY=null,tX=null,tI=null,TOT=new Float32Array(9),PW=900,PH=1117,PK=[4,4,4,4],PWT=[1,0,0,0],PF=[0,0],lookV={x:0,y:0},coreOff=[0,0],mouse={x:-9,y:-9,on:0},ripple={x:.5,y:.5,t:-99};
 var N=qn('n',5000000),count=0,chunks=[],job=0,HF=null,IW=900,IH=1117,BG=[1,10,25],total=0;
 var pP,pB,pC,quad,fbA,fbB,fbC,CW=0,CH=0,BW=0,BH=0,psize=1.5,gain=1,W=0,H=0,DPR=1;
-var MODE='load',uE=0,uC=0,tween=null,look={x:0,y:0},lookT={x:0,y:0},lastMove=-1e9,level=0,talk=0,speaking=false,pulse=0;
+var MODE='load',uX=1,uE=0,uC=0,tween=null,look={x:0,y:0},lookT={x:0,y:0},lastMove=-1e9,level=0,talk=0,speaking=false,pulse=0;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
 function program(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};p.u=n=>U[n]||(U[n]=gl.getUniformLocation(p,n));return p;}
@@ -174,7 +174,8 @@ void main(){
   P+=normalize(rd+.0001)*rw*.016/vec2(1.,asp);bright*=1.+rw*1.4;
   vec2 T=P;float k;
   if(uC>0.){T=a.zw;col=f.rgb*3.;k=clamp(uC*1.75-(r1*.3+(T.x)*.4),0.,1.);bright=1.;}
-  else k=clamp(uE*1.85-(r1*.32+distance(P0,chest)*.5),0.,1.);
+  // surgimento: cada partícula deixa o orbe na sua vez, as mais próximas do peito primeiro, e voa até o seu lugar
+  else k=clamp((uE*1.4-(r1*.45+distance(P0*vec2(1.,asp),chest*vec2(1.,asp))*.55))/.32,0.,1.);
   float ke=ez(k);
   // sai do peito (ou volta para ele) em espiral
   vec2 v=(T-chest)*vec2(1.,asp);float ang=(1.-ke)*(1.3+1.7*r2);float ca=cos(ang),sa=sin(ang);
@@ -187,7 +188,9 @@ void main(){
   float fade=1.-edge*step(.72,r2)*sp*step(.0001,m)*(1.-step(.0001,uC));
   float tw=1.-.22*step(.0001,m)*(.5+.5*sin(t*(1.5+r1*3.)+r2*40.));
   vec3 fly=vec3(.22,.42,.7);
-  vc=mix(fly,col*bright,smoothstep(.75,1.,k))*tw*fade*step(.0001,k);
+  vc=mix(fly*2.6,col*bright,smoothstep(.75,1.,k))*tw*fade*step(.0001,k);
+  // as que ainda esperam formam o orbe azul aceso no peito
+  if(k<.0001&&uC<=0.&&r2>.94){float ra=sqrt(r1)*.022;float aa=r2*400.+t*(1.+r1);pos=chest+vec2(cos(aa),sin(aa))*ra/vec2(1.,asp);vc=vec3(.12,.4,1.)*.3;}
   gl_Position=vec4(pos.x*2.-1.,1.-pos.y*2.,0.,1.);gl_PointSize=s*(k<1.?1.25:1.);
 }`;
 function setupGL(){
@@ -210,10 +213,10 @@ function readPoses(){
   const imgs={};document.querySelectorAll('img.pose').forEach(i=>{if(i.naturalWidth)imgs[i.dataset.k]=i;});const base=imgs.centro;PW=base.naturalWidth;PH=base.naturalHeight;IW=PW;IH=PH;
   const atlas=document.createElement('canvas');atlas.width=PW*3;atlas.height=PH*3;const ag=atlas.getContext('2d',{willReadFrequently:true});
   const dY=new Uint8Array(TYW*9*4),dX=new Uint8Array(TXW*3*TXH*3*4),put=(d,o,v)=>{const q=Math.max(0,Math.min(65535,Math.round(v*65535)));d[o]=q>>8;d[o+1]=q&255;d[o+3]=255;};
-  // Um corpo só: as imagens já vêm alinhadas ao corpo de frente e com a cabeça no mesmo tamanho; abaixo do pescoço vale sempre a imagem de frente.
-  const NECK=.685,rc=Math.round(NECK*TXH);let UH=.5;
+  // Um corpo só: as imagens já vêm alinhadas ao corpo de frente; abaixo dos ombros todas passam suavemente para a imagem de frente.
+  const NECK=.85,rc=Math.round(NECK*TXH);let UH=.5;
   [4,0,1,2,3,5,6,7,8].forEach(k=>{const name=ORDER[k],img=imgs[name]||base,ox=(k%3)*PW,oy=((k/3)|0)*PH;ag.drawImage(base,ox,oy,PW,PH);
-    if(img!==base){const hh=Math.round(NECK*PH),sh=Math.round(NECK*img.naturalHeight);ag.drawImage(img,0,0,img.naturalWidth,sh,ox,oy,PW,hh);}
+    if(img!==base)ag.drawImage(img,ox,oy,PW,PH);
     const px=ag.getImageData(ox,oy,PW,PH).data;
     if(name==='centro'){let r=0,g=0,b=0,n=0;for(let y=0;y<24;y++)for(let x=0;x<24;x++)for(const X of [x,PW-1-x]){const i=(y*PW+X)*4;r+=px[i];g+=px[i+1];b+=px[i+2];n++;}BG=[r/n,g/n,b/n];}
     // peso de cada pixel: só os pontos de luz nítidos
@@ -265,7 +268,7 @@ function buildLabels(){const L=[],add=(x,y,txt,cls,col)=>{const d=document.creat
   add(X0,yP(41700)-.018,'Mínima recente · 41,7 mil','nm','#b8c4ea');
   add(X0,yP(39400)+.022,'Bolsão de compradores · 39,4 a 40 mil','nm','#7ff0b4');
   clab.replaceChildren(...L);}
-const CH_N=1000000;
+const CH_N=1000000,INTRO_N=200000,BIG=2.4;
 /* cada partícula guarda só a sua fatia da luz (2 números), o lugar no gráfico e sorteios: 16 bytes */
 function build(done){
   const my=++job,o={};for(const c of chunks){gl.deleteBuffer(c.bp);gl.deleteBuffer(c.be);}chunks=[];count=0;let q=0;
@@ -303,7 +306,11 @@ function drawGL(t,motion){
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tY);gl.uniform1i(pP.u('tY'),2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tX);gl.uniform1i(pP.u('tX'),3);
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tI);gl.uniform1i(pP.u('tI'),4);gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
-  for(const c of chunks){gl.bindBuffer(gl.ARRAY_BUFFER,c.bp);gl.vertexAttribPointer(aA,4,gl.UNSIGNED_SHORT,true,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,c.be);gl.vertexAttribPointer(aE,4,gl.UNSIGNED_BYTE,true,8,0);gl.vertexAttribPointer(aF,4,gl.UNSIGNED_BYTE,true,8,4);gl.drawArrays(gl.POINTS,0,c.n);}
+  const pass=(lim)=>{let left=lim;for(const c of chunks){if(left<=0)break;const n=Math.min(c.n,left);left-=n;gl.bindBuffer(gl.ARRAY_BUFFER,c.bp);gl.vertexAttribPointer(aA,4,gl.UNSIGNED_SHORT,true,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,c.be);gl.vertexAttribPointer(aE,4,gl.UNSIGNED_BYTE,true,8,0);gl.vertexAttribPointer(aF,4,gl.UNSIGNED_BYTE,true,8,4);gl.drawArrays(gl.POINTS,0,n);}};
+  // surgimento com 200 mil partículas maiores (mesmo brilho total); depois o corpo completo assume aos poucos
+  const IN=Math.min(INTRO_N,count);
+  if(uX>0){gl.uniform1f(pP.u('uE'),uX<1?1:uE);gl.uniform1f(pP.u('g'),gain*uX);pass(count);}
+  if(uX<1&&IN){gl.uniform1f(pP.u('uE'),uE);gl.uniform1f(pP.u('s'),psize*BIG);gl.uniform1f(pP.u('g'),gain*(count/IN)/(BIG*BIG)*(1-uX));pass(IN);}
   gl.disable(gl.BLEND);gl.disableVertexAttribArray(aE);gl.disableVertexAttribArray(aF);
   useQuad(pB);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(pB.u('x'),0);
   blur(fbA,fbB,2/CW,0);blur(fbB,fbC,0,1/BH);blur(fbC,fbB,1/BW,0);blur(fbB,fbC,0,2.2/BH);blur(fbC,fbB,2.2/BW,0);blur(fbB,fbC,0,4/BH);blur(fbC,fbB,4/BW,0);
@@ -314,14 +321,14 @@ function drawGL(t,motion){
 
 /* ---------- Estados: surgir do peito, viver, recolher para o peito e virar gráfico ---------- */
 function run(steps){const my=tween={};(function next(i){if(i>=steps.length||tween!==my)return;const s=steps[i];if(typeof s==='function'){s();next(i+1);return;}
-  const t0=performance.now(),a=s.v==='E'?uE:uC;(function f(now){if(tween!==my)return;const k=Math.min(1,(now-t0)/s.ms),v=a+(s.to-a)*k;if(s.v==='E')uE=v;else uC=v;if(k<1)requestAnimationFrame(f);else next(i+1);})(t0);})(0);}
+  const t0=performance.now(),a=s.v==='E'?uE:s.v==='X'?uX:uC;(function f(now){if(tween!==my)return;const k=Math.min(1,(now-t0)/s.ms),v=a+(s.to-a)*k;if(s.v==='E')uE=v;else if(s.v==='X')uX=v;else uC=v;if(k<1)requestAnimationFrame(f);else next(i+1);})(t0);})(0);}
 function startIntro(){if(MODE==='load')return;stopTalk();clab.classList.remove('on');chartBtn.textContent='Ver gráficos';lookT.x=lookT.y=0;
-  if(RM.matches){tween=null;uC=0;uE=1;MODE='agent';return;}MODE='intro';uC=0;uE=0;run([{v:'E',to:1,ms:4200},()=>{MODE='agent';}]);}
+  if(RM.matches){tween=null;uC=0;uE=1;uX=1;MODE='agent';return;}MODE='intro';uC=0;uE=0;uX=0;run([{v:'E',to:1,ms:7500},{v:'X',to:1,ms:1600},()=>{MODE='agent';}]);}
 function showChart(){if(MODE!=='agent')return;stopTalk();hint.style.opacity=0;chartBtn.textContent='Voltar ao agente';lookT.x=lookT.y=0;
-  if(RM.matches){uE=0;uC=1;MODE='chart';clab.classList.add('on');return;}MODE='move';
+  if(RM.matches){uE=0;uC=1;MODE='chart';clab.classList.add('on');return;}uX=1;MODE='move';
   run([{v:'E',to:0,ms:1900},()=>{uC=.0002;},{v:'C',to:1,ms:2600},()=>{MODE='chart';clab.classList.add('on');}]);}
 function showAgent(){if(MODE!=='chart')return;chartBtn.textContent='Ver gráficos';clab.classList.remove('on');
-  if(RM.matches){uC=0;uE=1;MODE='agent';return;}MODE='move';
+  if(RM.matches){uC=0;uE=1;MODE='agent';return;}uX=1;MODE='move';
   run([{v:'C',to:.0002,ms:1900},()=>{uC=0;uE=0;},{v:'E',to:1,ms:3400},()=>{MODE='agent';}]);}
 chartBtn.addEventListener('click',()=>{if(MODE==='chart')showAgent();else showChart();});
 document.getElementById('replay').addEventListener('click',()=>{if(MODE==='chart'){showAgent();}else if(MODE==='agent')startIntro();});
