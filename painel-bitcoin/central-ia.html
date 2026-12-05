@@ -33,6 +33,10 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 #cart::backdrop{background:rgba(2,5,12,.8)}
 .ct{padding:18px 20px 20px}.ct .k{margin:0;font-family:var(--mono);font-size:11px;color:var(--ok)}
 .ct h2{margin:6px 0 4px;font-family:var(--display);font-size:clamp(20px,3vw,26px);line-height:1.2}.ct .lead{margin:0;font-size:13.5px;color:#c9d4ec}
+.ct .vi{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#0f1830}
+.ct .vi label{display:block;font-size:13px;color:#c9d4ec}.ct .vi output{display:block;font-family:var(--mono);font-size:clamp(26px,6vw,34px);color:var(--accent);text-shadow:0 0 16px rgba(79,195,255,.4);margin:2px 0 6px}
+.ct .vi input{width:100%;accent-color:var(--accent);height:28px;cursor:pointer}.ct .vi .vs{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.ct .hero2{margin:10px 0 0;font-size:15px;line-height:1.5;color:#dfe7f8}.ct .hero2 b{font-family:var(--mono);font-size:17px}.ct .hero2 b.g{color:var(--ok)}.ct .hero2 b.r{color:var(--bad)}
 .ct .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 12px}
 .ct .kp div,.ct .kp .kb{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#0f1830}
 .ct .kp .kb{font:inherit;color:inherit;text-align:left;cursor:pointer;border-color:rgba(61,220,151,.6);box-shadow:0 0 14px rgba(61,220,151,.15)}
@@ -332,11 +336,14 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <p class="k">Carteira de resultados · simulação</p>
 <h2 id="ct-t">Se você seguisse cada sinal do app, como estaria?</h2>
 <p class="lead">Cada vez que uma vela fecha, o app lê o gráfico de cada ativo e tempo gráfico. Quando diz <b>bom momento para compra</b>, a carteira compra; quando diz <b>momento ruim para compra</b>, ela vende. Aqui fica o histórico: quando foi, a que preço, quanto tempo durou e o resultado.</p>
+<div class="vi"><label for="ct-v">Quanto você investiria em cada operação?</label><output id="ct-vo" for="ct-v"></output>
+<input type="range" id="ct-v" min="0" max="100000" step="500"><div class="vs" aria-hidden="true"><span>R$ 0</span><span>R$ 50 mil</span><span>R$ 100 mil</span></div></div>
+<p class="hero2" id="ct-hero" aria-live="polite"></p>
 <div class="kp"><div><b id="ct-n">—</b><span>operações encerradas</span></div><div><b id="ct-w">—</b><span>com lucro</span></div><button type="button" class="kb" id="ct-mb" aria-expanded="false" aria-controls="ct-tw"><b id="ct-m">—</b><span>resultado médio por operação</span><em id="ct-mh">Ver histórico ▾</em></button><div><b id="ct-d">—</b><span>tempo típico na posição</span></div></div>
 <div class="fl"><span class="fh" id="ct-ah">Ativo</span><div class="chips" id="ct-ca" role="group" aria-labelledby="ct-ah"></div></div>
 <div class="fl"><span class="fh" id="ct-th">Tempo gráfico</span><div class="chips" id="ct-ct" role="group" aria-labelledby="ct-th"></div></div>
-<div class="tw" id="ct-tw" hidden><table class="stack"><thead><tr><th>Compra (bom momento)</th><th>Ativo</th><th class="n">Preço de compra</th><th>Venda (momento ruim)</th><th class="n">Preço de venda</th><th class="n">Tempo na posição</th><th class="n">Resultado</th></tr></thead><tbody id="ct-b"></tbody></table></div>
-<p class="warn">Os preços são simulados e o histórico recomeça a cada visita: a carteira só vira um registro real quando a cotação ao vivo for ligada. A simulação puxa o preço de volta para o valor de referência, o que favorece esta regra de comprar barato e vender caro; no mercado real o resultado seria diferente. Não inclui taxas. Não é recomendação de investimento.</p>
+<div class="tw" id="ct-tw" hidden><table class="stack"><thead><tr><th>Compra (bom momento)</th><th>Ativo</th><th class="n">Preço de compra</th><th>Venda (momento ruim)</th><th class="n">Preço de venda</th><th class="n">Tempo na posição</th><th class="n">Resultado</th><th class="n">Em reais</th></tr></thead><tbody id="ct-b"></tbody></table></div>
+<p class="warn">Os preços são simulados e o histórico recomeça a cada visita: a carteira só vira um registro real quando a cotação ao vivo for ligada. A simulação puxa o preço de volta para o valor de referência, o que favorece esta regra de comprar barato e vender caro; no mercado real o resultado seria diferente. Os valores em reais aplicam o % de cada operação ao valor escolhido, sem contar a variação do dólar. Não inclui taxas. Não é recomendação de investimento.</p>
 <div class="act"><button type="button" id="ct-close">Fechar</button></div>
 </div>
 </dialog>
@@ -496,6 +503,9 @@ function series(as,tf){const key=as+'|'+tf;if(!SERIES[key]){const S={as,tf,c:[],
    Nota ≥ +0,6 → "bom momento para compra": abre uma compra no fechamento da vela.
    Nota ≤ −0,6 → "momento ruim para compra": encerra a compra aberta no fechamento da vela. ---------- */
 const CART=[],CTH=.6;
+/* valor que a pessoa escolhe investir em cada operação (R$); fica guardado só neste navegador */
+let VALOR=10000;try{const v=+localStorage.getItem('valor-inv');if(v>=0&&v<=100000&&localStorage.getItem('valor-inv')!==null)VALOR=v;}catch(e){}
+const brl=v=>'R$ '+nf(Math.round(v)),brs=v=>(v>=0?'+':'−')+'R$ '+nf(Math.abs(Math.round(v)));
 function cartScore(a){if(a.length<30)return 0;const r=rsi(a,14)[a.length-1],w=a.slice(-20),mu=w.reduce((s,v)=>s+v,0)/20,d=Math.sqrt(w.reduce((s,v)=>s+(v-mu)**2,0)/20)||1,b=(a[a.length-1]-mu)/(2*d),k=(v)=>Math.max(-1,Math.min(1,v));return (k((50-r)/20)+k(-b))/2;}
 function cartClose(S,close){S.N++;S.cl.push(close);if(S.cl.length>40)S.cl.shift();const sc=cartScore(S.cl);
   if(!S.pos&&sc>=CTH){S.pos={S,as:S.as,tf:S.tf,ne:S.N,pe:close,se:sc};CART.push(S.pos);}
@@ -600,7 +610,7 @@ const T=[
  {id:'etf',side:'r',t:'Fundos de Bitcoin',s:'Grandes investidores tirando dinheiro',title:'Dinheiro entrando e saindo dos fundos de Bitcoin (US$ bilhões)',sub:'São fundos da bolsa americana (ETFs) por onde grandes investidores compram Bitcoin. Vermelho = dinheiro saindo. Novembro teve a maior saída da história desses fundos; em 2/12 entrou um pouco.'},
  {id:'geo',side:'r',t:'Notícias do mundo',s:'Guerra, petróleo e alerta de segurança',title:'O que mexeu nos preços nesta semana (%)',sub:'Ataques a navios no Oriente Médio encareceram o petróleo, o que pressiona a inflação. E o governo dos EUA alertou que futuros computadores quânticos podem quebrar a segurança das criptomoedas, o que assustou quem tem cripto.'},
  {id:'sinais',side:'r',t:'Os 7 sinais',s:'Nota de −2 a +2 por pilar',title:'Leitura dos 7 sinais (avaliação do Claude)',sub:'5 de 7 sinais negativos. Leitura do momento: esperar confirmação antes de comprar tudo de uma vez. Toque num sinal para ver o porquê.'},
- {id:'planos',side:'r',t:'Jeitos de entrar',s:'Se eu investir US$ 1.000…',title:'Se eu investir US$ 1.000, quanto posso ganhar ou perder?',sub:'Verde: o que você ganha se chegar ao alvo e vender. Vermelho: o que perde se bater no ponto de saída e vender ali. Ninguém sabe qual acontece primeiro. O parcelado só vale se o preço cair até as 3 faixas.',
+ {id:'planos',side:'r',t:'Jeitos de entrar',s:'Se eu investir…',title:'Se eu investir R$ 10.000, quanto posso ganhar ou perder?',sub:'Verde: o que você ganha se chegar ao alvo e vender. Vermelho: o que perde se bater no ponto de saída e vender ali. Ninguém sabe qual acontece primeiro. O parcelado só vale se o preço cair até as 3 faixas.',
   gl:[['Alvo','o preço em que você vende para embolsar o lucro.','lo'],['Ponto de saída','o preço em que você vende para não perder mais (também chamado de stop). Sem ele, a perda pode ser maior.','sh'],['Short','apostar na queda: ganha se o preço cair. Não é para iniciantes.']]},
  {id:'prazos',side:'r',t:'Cenários 1, 3 e 5 anos',s:'Pessimista, base e otimista',title:'Caminhos até 2031 e quantas vezes cada um aconteceu (US$ mil)',sub:'Em 1 ano, o preço terminou abaixo do de hoje em 34% das vezes. Cenários montados pelo Claude a partir dos ciclos passados e de projeções de analistas. Não são previsões.',gl:[['O que é o %','quantas vezes, desde 2017, o preço terminou mais perto daquele cenário depois de 1, 3 ou 5 anos (preço da Bitstamp).'],['Cuidado','não é a chance real. O Bitcoin tem só uns 2 ciclos de história, e as janelas de 5 anos começam entre 2017 e 2021.','sh']]}
 ];
@@ -695,9 +705,9 @@ function charts(id,B){
   }
   if(id==='planos'){
     /* exemplo de US$ 1.000 em cada plano: ganho se chegar ao alvo, perda se bater no ponto de saída (mesmos preços do Painel de Decisão) */
-    const V=1000,Pl=[['Comprar agora','compra a '+nf(P0/1000,1)+' mil',P0,52500,39400,1],['Parcelado','3 compras, média 39,9 mil',(42350+39700+37750)/3,52500,37000,1],
+    const V=VALOR,Pl=[['Comprar agora','compra a '+nf(P0/1000,1)+' mil',P0,52500,39400,1],['Parcelado','3 compras, média 39,9 mil',(42350+39700+37750)/3,52500,37000,1],
       ['Esperar virar','compra a 49 mil, se confirmar',49000,53800,45900,1],['Vender na subida (short)','aposta na queda a 51,5 mil',51500,44000,54000,-1]];
-    const nar=bw<420,tw=nar?bw*1.2:bw,ax=bx+tw*0.3,u=(tw*0.7-66)/315,rh=bh/Pl.length,us=v=>'US$ '+nf(Math.round(v));
+    const nar=bw<420,tw=nar?bw*1.2:bw,ax=bx+tw*0.3,u=(tw*0.7-80)/(Math.max(V,1)*0.315),rh=bh/Pl.length,us=v=>'R$ '+nf(Math.round(v));
     Pl.forEach((q,i)=>{const y=by+i*rh,g=q[5]*(q[3]/q[2]-1)*V,l=q[5]*(q[4]/q[2]-1)*V,yb=y+rh*0.42,th=Math.min(16,rh*0.18);
       lab(bx,y+rh*0.14,q[0]+' · '+q[1],'','left');
       rect(ax,yb,g*u,th,OK);rect(ax+l*u,yb,-l*u,th,BAD);
@@ -736,15 +746,20 @@ function charts(id,B){
   function render(){chips();const L=CART.filter(t=>(!selA||t.as===selA)&&(!selT.size||selT.has(t.tf))),st=stats(L);
     document.getElementById('ct-n').textContent=st.done.length;document.getElementById('ct-w').textContent=st.done.length?st.w+' de '+st.done.length:'—';
     const m=document.getElementById('ct-m');m.textContent=st.done.length?pf(st.m):'—';m.style.color=st.m>=0?'var(--ok)':'var(--bad)';document.getElementById('ct-d').textContent=st.done.length?dur(st.dm):'—';
-    tb.textContent='';if(!L.length){tb.innerHTML='<tr><td colspan="7" class="empty">Nenhum sinal ainda neste filtro.</td></tr>';return;}
+    const tot=st.done.reduce((s,t)=>s+VALOR*ret(t),0),op=L.filter(t=>!t.px),ot=op.reduce((s,t)=>s+VALOR*ret(t),0),h=document.getElementById('ct-hero');h.textContent='';
+    if(st.done.length){h.append('Com '+brl(VALOR)+' em cada operação, seguindo o app você teria ');const b=document.createElement('b');b.className=tot>=0?'g':'r';b.textContent=(tot>=0?'ganho ':'perdido ')+'R$ '+nf(Math.abs(Math.round(tot)));h.append(b,' nas '+st.done.length+' operações encerradas'+(op.length?', e estaria com '+brs(ot)+' nas '+op.length+' em aberto.':'.'));}
+    else h.textContent='Ainda não há operações encerradas neste filtro.';
+    tb.textContent='';if(!L.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhum sinal ainda neste filtro.</td></tr>';return;}
     L.slice().sort((a,b)=>(a.S.N-a.ne)*a.tf-(b.S.N-b.ne)*b.tf).forEach(t=>{const tr=document.createElement('tr'),r=ret(t),A=ASSETS[t.as],cells=[
       ['Compra (bom momento)',when(t,t.ne)],['Ativo',t.as+' · '+TFN[t.tf]],['Preço de compra',nf(t.pe,A.d),'n'],['Venda (momento ruim)',t.px?when(t,t.nx):''],
-      ['Preço de venda',t.px?nf(t.px,A.d):'agora '+nf(t.S.c[t.S.c.length-1].c,A.d),'n'],['Tempo na posição',dur(((t.px?t.nx:t.S.N)-t.ne)*t.tf),'n'],['Resultado',pf(r),'n '+(r>=0?'g':'r')]];
+      ['Preço de venda',t.px?nf(t.px,A.d):'agora '+nf(t.S.c[t.S.c.length-1].c,A.d),'n'],['Tempo na posição',dur(((t.px?t.nx:t.S.N)-t.ne)*t.tf),'n'],['Resultado',pf(r),'n '+(r>=0?'g':'r')],['Em reais',brs(VALOR*r),'n '+(r>=0?'g':'r')]];
       cells.forEach(c=>{const td=document.createElement('td');td.dataset.l=c[0];if(c[2])td.className=c[2];if(c[0]==='Venda (momento ruim)'&&!t.px){const s=document.createElement('span');s.className='op';s.textContent='em aberto';td.appendChild(s);}else td.textContent=c[1];tr.appendChild(td);});tb.appendChild(tr);});}
   function head(){const st=stats(CART);sum.innerHTML='';const a=document.createElement('span');a.className=st.m>=0?'g':'r';a.textContent=pf(st.m);
-    sum.append(st.done.length+' feitas · ',a);sum.title=st.done.length+' operações encerradas, resultado médio '+pf(st.m)+', '+CART.filter(t=>!t.px).length+' em aberto';}
+    a.textContent=brs(st.done.reduce((s,t)=>s+VALOR*ret(t),0));sum.append(st.done.length+' feitas · ',a);sum.title=st.done.length+' operações encerradas, resultado médio '+pf(st.m)+', '+CART.filter(t=>!t.px).length+' em aberto';}
   head();setInterval(()=>{head();if(dl.open)render();},2000);
-    const mb=document.getElementById('ct-mb'),tw=document.getElementById('ct-tw'),mh=document.getElementById('ct-mh');
+    const vi=document.getElementById('ct-v'),vo=document.getElementById('ct-vo');vi.value=VALOR;vo.textContent=brl(VALOR);
+  vi.addEventListener('input',()=>{VALOR=+vi.value;vo.textContent=brl(VALOR);try{localStorage.setItem('valor-inv',VALOR);}catch(e){}render();head();deck.redraw('planos');});
+  const mb=document.getElementById('ct-mb'),tw=document.getElementById('ct-tw'),mh=document.getElementById('ct-mh');
   const showH=o=>{tw.hidden=!o;mb.setAttribute('aria-expanded',o);mh.textContent=o?'Esconder histórico ▴':'Ver histórico ▾';if(o)tw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'nearest'});};
   mb.addEventListener('click',()=>showH(tw.hidden));
   document.getElementById('cart-open').addEventListener('click',()=>{selA=CART.some(t=>t.px&&t.as===AS)?AS:'';selT.clear();showH(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
@@ -817,7 +832,8 @@ const deck=(function(){const sl=document.getElementById('slides'),prog=document.
     if(!frozen&&!hold&&!document.hidden&&!document.querySelector('dialog[open]')){el+=dt;if(el>=DUR[idx])go(idx+1);else segs[idx].firstChild.style.width=(el/DUR[idx]*100)+'%';}
     requestAnimationFrame(loop);})(last);
   paint();CS.forEach(draw);
-  return {show:id=>go(1+T.findIndex(x=>x.id===id))};})();
+  return {show:id=>go(1+T.findIndex(x=>x.id===id)),redraw:id=>{const c=CS.find(c=>c.t.id===id);if(!c)return;c.lw=0;draw(c);if(id==='planos')c.d.querySelector('h3').textContent='Se eu investir '+brl(VALOR)+', quanto posso ganhar ou perder?';}};})();
+deck.redraw('planos');
 
 /* ---------- Cabeça de IA feita de números ---------- */
 const cv=document.getElementById('head'),cx=cv.getContext('2d'),stage=document.getElementById('stage');
