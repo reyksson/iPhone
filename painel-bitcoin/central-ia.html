@@ -53,7 +53,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .stage::before,.stage::after{content:'';position:absolute;width:18px;height:18px;border:2px solid var(--accent);pointer-events:none;z-index:3}
 .stage::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:12px}
 .stage::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:12px}
-#head{position:absolute;inset:0;width:100%;height:100%;display:block}
+#head,#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl[hidden],#head[hidden]{display:none}
 .overlay{position:absolute;inset:0;pointer-events:none;z-index:2}
 .ctitle{position:absolute;left:0;right:0;top:12px;text-align:center;font-family:var(--display);font-weight:600;font-size:18px;color:var(--fg);text-shadow:0 0 12px rgba(79,195,255,.6);padding:0 12px;opacity:0;transition:opacity .4s}
 .csub{position:absolute;left:16px;right:16px;bottom:52px;text-align:center;font-size:13.5px;color:var(--muted);opacity:0;transition:opacity .4s;max-width:62ch;margin:0 auto}
@@ -115,6 +116,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <ul class="side l" id="side-l" aria-label="Temas de mercado"></ul>
 <div class="stage" id="stage">
 <canvas id="head" aria-label="Cabeça de inteligência artificial formada por números. Ela olha na direção do cursor e se transforma no gráfico do tema escolhido."></canvas>
+<canvas id="gl" hidden aria-hidden="true"></canvas>
 <div class="overlay" id="overlay">
 <div class="ctitle" id="ctitle"></div>
 <div class="clabels" id="clabels"></div>
@@ -130,6 +132,13 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <p class="foot">Retrato de 05/12/2026 montado a partir de notícias e agregadores. As faixas de cotações e manchetes não mudam sozinhas, e o gráfico do topo é uma simulação: esta página não tem acesso a cotações ao vivo. Não é recomendação de investimento.</p>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const nf=(v,d=0)=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -312,8 +321,8 @@ const pts=[],SYN=[],ORB=[];
   for(let n=0;n<420;n++){const a=bi[(Math.random()*bi.length)|0];let best=-1,bd=1;for(let k=0;k<30;k++){const b=bi[(Math.random()*bi.length)|0];if(b===a)continue;const d=Math.hypot(pts[a].x-pts[b].x,pts[a].y-pts[b].y,pts[a].z-pts[b].z);if(d<bd&&d>0.03){bd=d;best=b;}}if(best>=0&&bd<0.14)SYN.push([a,best,Math.random()*6.28]);}
   for(let i=0;i<700;i++){const u=Math.random()*2-1,th=Math.random()*Math.PI*2;ORB.push({u,th,r:1.18+Math.random()*0.22,sp:(0.05+Math.random()*0.12)*(Math.random()<.5?-1:1),ph:Math.random()*6.28});}
 })();
-let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(2,devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);if(cur)layoutChart(cur);}
+let W=0,H=0,DPR=1,G=null;
+function resize(){if(G){W=stage.clientWidth;H=stage.clientHeight;if(cur)layoutChart(cur);return;}DPR=Math.min(2,devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);if(cur)layoutChart(cur);}
 let yaw=0,pitch=0,tyaw=0,tpitch=0,lastMove=0;
 function lookAt(clientX,clientY){const b=stage.getBoundingClientRect();const hx=b.left+W/2,hy=b.top+H*0.46;tyaw=Math.max(-1,Math.min(1,(clientX-hx)/(Math.max(W,400)*0.6)))*0.8;tpitch=Math.max(-1,Math.min(1,-(clientY-hy)/(Math.max(H,400)*0.6)))*0.55;lastMove=performance.now();}
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse')lookAt(e.clientX,e.clientY);});
@@ -324,6 +333,7 @@ let cur=null,morph=0,mdir=0;
 const clabels=document.getElementById('clabels'),overlay=document.getElementById('overlay');
 function chartBox(){const narrow=W<520;return {x:W*(narrow?0.08:0.12),y:H*0.17,w:W*(narrow?0.84:0.74),h:H*0.58};}
 function layoutChart(id){
+  if(G){G.layout(id);return;}
   const B=chartBox(),{S,L}=charts(id,B);
   let area=0,len=0;S.forEach(s=>{if(s.k==='r')area+=Math.abs(s.w*s.h);else for(let i=1;i<s.pts.length;i++)len+=Math.hypot(s.pts[i][0]-s.pts[i-1][0],s.pts[i][1]-s.pts[i-1][1]);});
   const N=pts.length*0.88;let gap=Math.sqrt(Math.max(1,area)/Math.max(1,N-len/4));gap=Math.max(4.5,Math.min(11,gap));
@@ -417,7 +427,188 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 new ResizeObserver(()=>{resize();drawSpark();}).observe(document.body);
-resize();requestAnimationFrame(frame);
+/* ---------- Figura 3D: busto em linhas de contorno, núcleo laranja e montanhas de luz ---------- */
+function init3DFigure(){
+  if(!window.THREE)return null;
+  const glc=document.getElementById('gl');
+  let ren;try{ren=new THREE.WebGLRenderer({canvas:glc,antialias:false,alpha:false,powerPreference:'high-performance'});}catch(e){return null;}
+  if(!ren.getContext())return null;
+  const motionOn=()=>!RM.matches;
+  ren.setClearColor(0x04102a,1);
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(40,1,0.1,60);cam.position.set(0,0.42,5.3);cam.lookAt(0,0.32,0);
+
+  /* ruído para as montanhas */
+  const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);};
+  const vnoise=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+    const a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;};
+  const ridged=(x,y)=>{let s=0,amp=0.55,f=1,w=1;for(let o=0;o<5;o++){let n=1-Math.abs(vnoise(x*f,y*f)*2-1);n*=n;s+=n*amp*w;w=Math.min(1,n*1.6);f*=2.05;amp*=0.5;}return s;};
+
+  /* ---- figura ---- */
+  const F={home:[],col:[],misc:[],gly:[]};
+  const add=(x,y,z,c,kind,bright)=>{F.home.push(x,y,z);F.col.push(c[0],c[1],c[2]);F.misc.push(Math.random(),kind,bright,1);F.gly.push((Math.random()*16)|0);};
+  const CY=[0.22,0.7,1.0],RIM=[0.6,0.92,1.0],GOLD=[1.0,0.7,0.25],HALO=[0.35,0.72,1.0];
+  const HC=1.04,HH=0.72;
+  const headR=y=>{const t=(y-HC)/HH;if(Math.abs(t)>=1)return [0,0];const b=Math.sqrt(1-t*t);const jaw=t<-0.1?1-0.36*Math.pow((-t-0.1)/0.9,1.2):1;const crown=t>0.5?1-0.06*(t-0.5):1;return [0.5*b*jaw*crown,0.56*b*(t<-0.3?0.9:1)];};
+  const faceZ=(x,y)=>0.09*Math.exp(-x*x/0.005-Math.pow(y-0.9,2)/0.008)+0.04*Math.exp(-Math.pow(y-1.12,2)/0.003)*Math.exp(-Math.pow(Math.abs(x)-0.17,2)/0.025)+0.04*Math.exp(-x*x/0.012-Math.pow(y-0.6,2)/0.005)-0.03*Math.exp(-Math.pow(y-1.0,2)/0.004)*Math.exp(-Math.pow(Math.abs(x)-0.17,2)/0.006);
+  // cabeça: fatias horizontais com relevo do rosto (as linhas ondulam na frente)
+  for(let i=0;i<54;i++){const y=0.33+i/53*1.42;const [rx,rz]=headR(y);if(rx<0.02)continue;const n=Math.round(Math.PI*2*Math.max(rx,rz)*230);
+    for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=rx*Math.sin(a);let z=rz*Math.cos(a),yy=y;if(z>0){const f=faceZ(x,y);z+=f;yy+=f*0.35+0.008*Math.sin(x*26+i)*Math.max(0,z/rz);}add(x,yy,z,CY,0,0.85);}}
+  // contorno do tronco: pescoço que abre em trapézio até os ombros
+  const NX=0.2,NY=0.12,SX=1.3;
+  const top=x=>{const ax=Math.abs(x);if(ax<=NX)return NY+0.3;const s=Math.min(1,(ax-NX)/(SX-NX));let y=NY-0.62*Math.pow(s,0.62);if(ax>SX-0.18){const u=(ax-(SX-0.18))/0.18;y-=0.18*(1-Math.sqrt(Math.max(0,1-u*u)));}return y;};
+  // pescoço
+  for(let i=0;i<16;i++){const y=NY-0.04+i/15*0.34;const rx=NX+0.07*Math.max(0,(NY+0.06-y)/0.12)**2,rz=0.18;const n=Math.round(Math.PI*2*rx*300);
+    for(let k=0;k<n;k++){const a=k/n*Math.PI*2;add(rx*Math.sin(a),y,rz*Math.cos(a)-0.02,CY,1,0.75);}}
+  // linhas que acompanham os ombros
+  for(let k=1;k<15;k++){const off=k*0.045;const n=1400;for(let j=0;j<=n;j++){const x=-SX+j/n*2*SX;if(Math.abs(x)<NX+0.05+off*0.4)continue;const y=top(x)-off;if(y<-1.6)continue;add(x*(1-off*0.12),y,0.12*(1-Math.abs(x)/SX),CY,2,0.6);}}
+  // arcos concêntricos no peito
+  for(let k=0;k<24;k++){const r=0.12+k*0.045;const n=Math.round(r*1000);
+    for(let j=0;j<=n;j++){const t=-Math.PI/2+j/n*Math.PI;const x=r*1.25*Math.sin(t),y=-1.55+r*1.05*Math.cos(t);if(Math.abs(x)>SX-0.04||y>top(x)-0.04||y<-1.6)continue;add(x,y,0.22*Math.cos(t)*Math.max(0,1-r/1.4),CY,2,0.65);}}
+  // contorno brilhante
+  for(let j=0;j<1500;j++){const y=0.33+j/1499*1.42;const [rx]=headR(y);add(rx,y,0,RIM,3,1.25);add(-rx,y,0,RIM,3,1.25);}
+  for(let j=0;j<220;j++){const y=NY+j/219*0.28;add(NX,y,0,RIM,3,1.1);add(-NX,y,0,RIM,3,1.1);}
+  for(let j=0;j<1800;j++){const x=NX+j/1799*(SX-NX);add(x,top(x),0.04,RIM,3,1.25);add(-x,top(x),0.04,RIM,3,1.25);}
+  for(let j=0;j<300;j++){const y=top(SX)-j/299*(top(SX)+1.6);add(SX,y,0,RIM,3,0.9);add(-SX,y,0,RIM,3,0.9);}
+  // veias douradas do pescoço até o peito
+  const vein=(x,y,dx,depth,len)=>{let px=x,py=y;for(let s=0;s<len&&py>-1.2;s++){const lim=py>NY?NX-0.06:0.13+(NY-py)*0.12;const nx=Math.max(-lim,Math.min(lim,px+dx*0.004+(Math.random()-0.5)*0.01)),ny=py-0.008;
+      for(let q=0;q<4;q++)add(px+(nx-px)*q/4,py+(ny-py)*q/4,0.2,GOLD,4,1.2);px=nx;py=ny;dx=dx*0.92+(Math.random()-0.5)*0.5;
+      if(depth<1&&py<0.1&&Math.random()<0.02)vein(px,py,(Math.random()<.5?-1:1)*1.2,depth+1,25+Math.random()*35);}};
+  [-0.07,0,0.07].forEach(x=>vein(x,0.36,0,0,150));
+  // aura de partículas (mais densa no alto da cabeça)
+  for(let i=0;i<9000;i++){const u=Math.random()*2-1,th=Math.random()*Math.PI*2;if(u<-0.4&&Math.random()<0.8)continue;const y=HC+u*HH;const [rx,rz]=headR(Math.min(HC+HH-0.01,Math.max(0.34,y)));
+    const out=1.04+Math.pow(Math.random(),2.2)*(u>0.4?0.5:0.25);const lift=u>0.55?Math.pow(Math.random(),2)*0.22:0;
+    add(Math.sin(th)*Math.max(rx,0.12)*out,y+lift,Math.cos(th)*Math.max(rz,0.12)*out,HALO,5,0.95);}
+  // centelhas no rosto
+  for(let i=0;i<1200;i++){const a=Math.random()*Math.PI*2,r=Math.pow(Math.random(),0.7)*0.32;add(Math.cos(a)*r*0.9,0.9+Math.sin(a)*r,0.5-r*0.5+Math.random()*0.04,[1,0.6,0.2],6,0.6);}
+  const N=F.home.length/3;
+  const fg=new THREE.BufferGeometry();
+  fg.setAttribute('position',new THREE.Float32BufferAttribute(F.home,3));
+  fg.setAttribute('aColor',new THREE.Float32BufferAttribute(F.col,3));
+  fg.setAttribute('aMisc',new THREE.Float32BufferAttribute(F.misc,4));
+  fg.setAttribute('aGlyph',new THREE.Float32BufferAttribute(F.gly,1));
+  const chartPos=new Float32Array(N*3),chartCol=new Float32Array(N*3);
+  fg.setAttribute('aChart',new THREE.BufferAttribute(chartPos,3));fg.setAttribute('aChartColor',new THREE.BufferAttribute(chartCol,3));
+  fg.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,0,0),20);
+  // atlas de números para os gráficos
+  const ac=document.createElement('canvas');ac.width=ac.height=256;const ax=ac.getContext('2d');ax.fillStyle='#fff';ax.font='600 44px IBM Plex Mono, monospace';ax.textAlign='center';ax.textBaseline='middle';
+  '0123456789₿Σλπ∆√'.split('').forEach((g,i)=>ax.fillText(g,(i%4)*64+32,Math.floor(i/4)*64+34));
+  const atlas=new THREE.CanvasTexture(ac);atlas.flipY=false;
+  const U={uTime:{value:0},uIntro:{value:0},uMorph:{value:0},uYaw:{value:0},uPitch:{value:0},uPx:{value:1},uSize:{value:2.2},uMotion:{value:1},uGlyphPx:{value:10},uAtlas:{value:atlas}};
+  const fmat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`
+attribute vec3 aColor;attribute vec4 aMisc;attribute float aGlyph;attribute vec3 aChart;attribute vec3 aChartColor;
+uniform float uTime,uIntro,uMorph,uYaw,uPitch,uPx,uSize,uMotion,uGlyphPx;
+varying vec3 vColor;varying float vAlpha,vM,vGlyph;
+void main(){
+  float seed=aMisc.x,kind=aMisc.y;vec3 h=position;vec3 p=h;
+  if(kind<2.5)p.y+=sin(p.x*9.0+uTime*1.3+p.y*4.0)*0.006*uMotion;
+  if(kind>4.5&&kind<5.5)p+=vec3(sin(uTime*0.7+seed*40.0),sin(uTime*0.5+seed*17.0)*0.8+0.3,cos(uTime*0.6+seed*29.0))*0.035*uMotion;
+  if(kind>5.5){float a=uTime*0.8+seed*30.0;p+=vec3(cos(a),sin(a),0.0)*0.02*uMotion;}
+  float w=smoothstep(0.22,0.6,h.y);vec3 q=p-vec3(0.0,0.35,0.0);
+  float cy=cos(uYaw*w),sy=sin(uYaw*w);q=vec3(q.x*cy+q.z*sy,q.y,-q.x*sy+q.z*cy);
+  float cp=cos(uPitch*w),sp=sin(uPitch*w);q=vec3(q.x,q.y*cp+q.z*sp,-q.y*sp+q.z*cp);p=q+vec3(0.0,0.35,0.0);
+  float d=fract(seed*7.13)*0.55;float pi=clamp((uIntro-d)/0.75,0.0,1.0);pi=1.0-pow(1.0-pi,3.0);
+  float ang=seed*25.0+uTime*1.6+fract(seed*9.1)*3.0;float r=0.1+pow(fract(seed*3.7),0.6)*1.25;
+  vec3 sw=vec3(cos(ang)*r-0.4+fract(seed*5.3)*0.8,-1.0+fract(seed*5.3)*2.4,sin(ang)*r*0.5);
+  p=mix(sw,p,pi);
+  float md=fract(seed*11.7)*0.35;float m=clamp((uMorph-md),0.0,1.0);m=m*m*(3.0-2.0*m);
+  p=mix(p,aChart,m);
+  vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;
+  gl_PointSize=mix(uSize*aMisc.z*(5.0/-mv.z),uGlyphPx,m)*uPx;
+  vec3 col=aColor;
+  if(kind<0.5||kind>5.5){float od=length((h.xy-vec2(0.0,0.88))*vec2(1.15,1.0));float o=smoothstep(0.5,0.08,od)*step(0.0,h.z);col=mix(col,vec3(1.0,0.45,0.08)*1.9,o);}
+  float back=(kind<2.5&&h.z<0.0)?0.4:1.0;
+  float sh=1.0+0.35*sin(h.x*12.0-uTime*2.4+h.y*7.0)*uMotion;
+  vColor=mix(col*sh,aChartColor,m);
+  vAlpha=mix(aMisc.z*0.42*back*mix(0.5,1.0,pi),aMisc.w,m);
+  vM=m;vGlyph=aGlyph;
+}`,
+    fragmentShader:`
+uniform sampler2D uAtlas;varying vec3 vColor;varying float vAlpha,vM,vGlyph;
+void main(){vec2 c=gl_PointCoord-0.5;float d=length(c);float dt=smoothstep(0.5,0.0,d);dt*=dt;
+  vec2 uv=(vec2(mod(vGlyph,4.0),floor(vGlyph/4.0))+gl_PointCoord)/4.0;float g=texture2D(uAtlas,uv).a;
+  float a=mix(dt,g,smoothstep(0.55,0.85,vM));if(a<0.01)discard;gl_FragColor=vec4(vColor,a*vAlpha);}`});
+  const figure=new THREE.Points(fg,fmat);figure.frustumCulled=false;scene.add(figure);
+
+  /* ---- montanhas de partículas ---- */
+  const M={p:[],c:[],b:[]};
+  const ridge1=(x,z)=>1-Math.abs(vnoise(x,z)*2-1);
+  for(let tries=0;M.b.length<200000&&tries<900000;tries++){const x=Math.random()*12-6,z=-0.9-Math.pow(Math.random(),1.1)*6.5;const ax2=Math.abs(x);
+    const base=0.25+2.1*Math.min(1,Math.max(0,(ax2-0.75)/2.2))**1.3*(0.7+0.3*Math.min(1,(-z)/3));
+    const nx=x*0.55+11,nz=z*0.55+3;const r=ridged(nx,nz);const c1=ridge1(nx,nz);
+    if(Math.random()>0.3+0.7*Math.pow(c1,4))continue;
+    const y=-1.65+r*base;const crest=Math.pow(c1,6);
+    {const sc=5.3/(5.3-z),xs=x*sc,ys=0.42+(y-0.42)*sc;if(Math.abs(xs)<SX+0.02&&ys<top(xs)+0.03)continue;if(ys>0.3&&ys<HC+HH&&Math.abs(xs)<headR(ys)[0]+0.06)continue;}
+    const goldVein=c1>0.955&&r>0.45&&Math.random()<0.8;
+    const br=0.32+crest*1.0+Math.min(0.4,r*0.3);M.p.push(x,y,z);
+    if(goldVein)M.c.push(1.0,0.68,0.25);else M.c.push(0.15+0.5*crest,0.45+0.45*crest,1.0);M.b.push(goldVein?1.25:br,Math.random());}
+  const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.Float32BufferAttribute(M.p,3));mg.setAttribute('aColor',new THREE.Float32BufferAttribute(M.c,3));mg.setAttribute('aB',new THREE.Float32BufferAttribute(M.b,2));
+  const MU2={uTime:U.uTime,uFade:{value:0},uDim:{value:1},uPx:U.uPx,uMotion:U.uMotion};
+  const mmat=new THREE.ShaderMaterial({uniforms:MU2,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`attribute vec3 aColor;attribute vec2 aB;uniform float uTime,uFade,uDim,uPx,uMotion;varying vec3 vC;varying float vA;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=(1.6+aB.x*1.6)*(5.0/-mv.z)*uPx;
+float tw=0.7+0.3*sin(uTime*(1.0+aB.y*2.0)+aB.y*60.0)*uMotion;vC=aColor;vA=min(1.0,aB.x)*0.7*tw*uFade*uDim;}`,
+    fragmentShader:`varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-0.5);float a=smoothstep(0.5,0.0,d);if(a<0.02)discard;gl_FragColor=vec4(vC,a*a*vA);}`});
+  const mountains=new THREE.Points(mg,mmat);mountains.frustumCulled=false;scene.add(mountains);
+
+  /* ---- brilho do núcleo ---- */
+  const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d');const gr=gx.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,190,110,0.9)');gr.addColorStop(0.25,'rgba(255,130,50,0.45)');gr.addColorStop(0.6,'rgba(255,90,20,0.12)');gr.addColorStop(1,'rgba(255,80,20,0)');gx.fillStyle=gr;gx.fillRect(0,0,128,128);
+  const core=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));scene.add(core);
+
+  /* ---- brilho (bloom) ---- */
+  let composer=null,bloom=null;
+  if(THREE.EffectComposer&&THREE.UnrealBloomPass&&THREE.RenderPass){
+    composer=new THREE.EffectComposer(ren);composer.addPass(new THREE.RenderPass(scene,cam));
+    bloom=new THREE.UnrealBloomPass(new THREE.Vector2(512,512),0.9,0.5,0.18);composer.addPass(bloom);}
+
+  /* ---- gráficos: pontos da tela viram posições no plano 3D ---- */
+  const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-0.55),ray=new THREE.Raycaster(),v2=new THREE.Vector2(),hit=new THREE.Vector3();
+  const toWorld=(px,py)=>{v2.set(px/W*2-1,-(py/H*2-1));ray.setFromCamera(v2,cam);ray.ray.intersectPlane(plane,hit);return hit;};
+  const hex=h=>{const c=new THREE.Color(h);return [c.r,c.g,c.b];};
+  function layout(id){
+    const B=chartBox(),{S,L}=charts(id,B);
+    let area=0;S.forEach(s=>{if(s.k==='r')area+=Math.abs(s.w*s.h);});
+    const gap=Math.max(6,Math.min(11,Math.sqrt(Math.max(1,area)/3200)));
+    const tg=[];
+    S.forEach(s=>{if(s.k==='r'){const x0=Math.min(s.x,s.x+s.w),y0=Math.min(s.y,s.y+s.h),w=Math.abs(s.w),h=Math.abs(s.h);const nx=Math.max(1,Math.round(w/gap)),ny=Math.max(1,Math.round(h/gap));for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)tg.push([x0+(i+.5)*w/nx,y0+(j+.5)*h/ny,s.c]);}
+      else{for(let i=1;i<s.pts.length;i++){const a=s.pts[i-1],b=s.pts[i];const d=Math.hypot(b[0]-a[0],b[1]-a[1]);const n=Math.max(1,Math.round(d/(gap*0.6)));for(let k=0;k<n;k++)tg.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,s.c]);}}});
+    const misc=fg.getAttribute('aMisc');const order=new Uint32Array(N);for(let i=0;i<N;i++)order[i]=i;for(let i=N-1;i>0;i--){const j=(Math.random()*(i+1))|0;const t2=order[i];order[i]=order[j];order[j]=t2;}
+    const cache={};
+    for(let k=0;k<N;k++){const pi=order[k];let x,y,c,a;
+      if(k<tg.length){x=tg[k][0];y=tg[k][1];c=cache[tg[k][2]]||(cache[tg[k][2]]=hex(tg[k][2]));a=1;}
+      else{x=B.x+Math.random()*B.w;y=B.y+Math.random()*B.h;c=[0.3,0.4,0.6];a=0.012;}
+      const w=toWorld(x,y);chartPos[pi*3]=w.x;chartPos[pi*3+1]=w.y;chartPos[pi*3+2]=w.z;chartCol[pi*3]=c[0];chartCol[pi*3+1]=c[1];chartCol[pi*3+2]=c[2];misc.array[pi*4+3]=a;}
+    fg.getAttribute('aChart').needsUpdate=true;fg.getAttribute('aChartColor').needsUpdate=true;misc.needsUpdate=true;
+    U.uGlyphPx.value=gap*1.2;
+    clabels.replaceChildren();L.forEach(l=>{const d=document.createElement('div');d.className='cl '+l.cls+' '+l.al;d.textContent=l.t;d.style.left=l.x+'px';d.style.top=l.y+'px';if(l.al==='mid')d.style.transform='translate(-50%,-50%)';clabels.appendChild(d);});
+  }
+  function size(){const w=stage.clientWidth,h=stage.clientHeight;W=w;H=h;const dpr=Math.min(2,devicePixelRatio||1);ren.setPixelRatio(dpr);ren.setSize(w,h,false);U.uPx.value=dpr;
+    cam.aspect=w/h;const need=2.5/cam.aspect;cam.fov=Math.max(40,Math.min(70,2*Math.atan(Math.max(3.9/2,need)/5.3)*180/Math.PI));cam.updateProjectionMatrix();
+    if(composer){composer.setPixelRatio(dpr);composer.setSize(w,h);}}
+  const t0g=performance.now();let prevg=t0g;
+  function tick(now){
+    const dt=Math.min(.05,(now-prevg)/1000);prevg=now;const t=(now-t0g)/1000,motion=motionOn();
+    U.uMotion.value=motion?1:0;U.uTime.value=motion?t:0;
+    U.uIntro.value=motion?Math.min(1.4,t/2.6):1.4;MU2.uFade.value=motion?Math.max(0,Math.min(1,(t-1.6)/1.4)):1;
+    if(motion&&now-lastMove>3500){tyaw=Math.sin(t*0.35)*0.3;tpitch=Math.sin(t*0.23)*0.1;}
+    const k=motion?Math.min(1,dt*4):1;yaw+=(tyaw-yaw)*k;pitch+=(tpitch-pitch)*k;U.uYaw.value=yaw;U.uPitch.value=pitch;
+    if(mdir){morph+=mdir*dt*1.05;if(morph>=1.4){morph=1.4;mdir=0;overlay.classList.add('on');}if(morph<=0){morph=0;mdir=0;cur=null;}}
+    U.uMorph.value=morph;MU2.uDim.value=1-0.6*Math.min(1,morph);
+    const q=new THREE.Vector3(0,0.88-0.35,0.45);q.applyAxisAngle(new THREE.Vector3(1,0,0),-pitch);q.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);core.position.set(q.x,q.y+0.35,q.z);
+    const beat=motion?0.5+0.5*Math.sin(t*2.1):0.6;const intro=Math.min(1,U.uIntro.value);const cs=(0.75+0.12*beat)*intro;core.scale.set(cs,cs*1.1,1);core.material.opacity=(0.35+0.2*beat)*(1-Math.min(1,morph))*intro;
+    if(bloom)bloom.strength=0.85+0.15*beat*(1-Math.min(1,morph));
+    if(composer)composer.render();else ren.render(scene,cam);
+    requestAnimationFrame(tick);
+  }
+  new ResizeObserver(()=>{size();if(cur)layout(cur);}).observe(stage);
+  size();requestAnimationFrame(tick);
+  glc.hidden=false;document.getElementById('head').hidden=true;
+  return {layout};
+}
+try{G=init3DFigure();}catch(e){console.warn(e);G=null;document.getElementById('gl').hidden=true;document.getElementById('head').hidden=false;}
+resize();if(!G)requestAnimationFrame(frame);
 </script>
 </body>
 </html>
