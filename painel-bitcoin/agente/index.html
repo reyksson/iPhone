@@ -33,6 +33,13 @@ h1 span{color:var(--cyan)}
 .clab div{position:absolute;font-family:var(--mono);font-size:clamp(10px,1.5vh,13px);white-space:nowrap;text-shadow:0 1px 6px #000,0 0 2px #000}
 .clab .tk{transform:translate(-100%,-50%);color:var(--muted)}
 .clab .nm{transform:translateY(-50%)}
+.clab .r{transform:translate(-100%,-50%)}
+.clab .c{transform:translate(-50%,-50%);color:var(--muted)}
+.clab .sm{font-size:clamp(9px,1.25vh,11px)}
+.clab .hd{color:var(--fg);font-family:var(--display);font-weight:600;letter-spacing:.03em}
+.clab .big{transform:translateY(-50%);font-family:var(--display);font-weight:600;font-size:clamp(22px,4vh,38px)}
+.clab .big.r{transform:translate(-100%,-50%)}
+.clab .gz{transform:translate(-50%,-50%);text-align:center;white-space:pre;font-family:var(--display);font-weight:600;font-size:clamp(9px,1.3vh,12px);letter-spacing:.06em;color:#c9d1e0}
 .clab .tt{transform:translate(-50%,-50%);font-family:var(--display);font-weight:600;font-size:clamp(13px,2vh,17px);letter-spacing:.04em;color:var(--fg)}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #fx{mix-blend-mode:screen}
@@ -249,38 +256,72 @@ function updatePose(){const mag=v=>{const a=Math.max(0,Math.min(1,v));return a*a
   const gx=Math.max(0,Math.min(2,look.x+1)),gy=Math.max(0,Math.min(2,look.y+1)),i0=Math.min(1,gx|0),j0=Math.min(1,gy|0),fx=mag(gx-i0),fy=mag(gy-j0);PF=[gx-i0,gy-j0];
   PK=[j0*3+i0,j0*3+i0+1,(j0+1)*3+i0,(j0+1)*3+i0+1];PWT=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];
   coreOff=[0,0];for(let i=0;i<4;i++){const c=CORE[ORDER[PK[i]]];coreOff[0]+=(c[0]-COREP[0])*PWT[i];coreOff[1]+=(c[1]-COREP[1])*PWT[i];}}
-/* gráfico: mapa de liquidez do Bitcoin (retrato de 05/12/2026) desenhado pelas mesmas partículas */
-const PMIN=38000,PMAX=51000,X0=.24,X1=.85,AX=.2,yP=p=>.86-(p-PMIN)/(PMAX-PMIN)*.72;
-const CITEMS=[
-  {t:'band',p0:48000,p1:50000,w:.2,c:[255,95,70],b:.5},
-  {t:'line',p:46900,w:.07,c:[255,170,60],b:1},
-  {t:'line',p:43700,w:.09,c:[120,215,255],b:1.3},
-  {t:'dot',p:43700,w:.04,c:[200,240,255],b:1.4},
-  {t:'dash',p:41700,w:.05,c:[150,165,225],b:.9},
-  {t:'band',p0:39400,p1:40000,w:.14,c:[60,225,140],b:.7},
-  {t:'axis',w:.05,c:[100,140,215],b:.9},
-  {t:'grid',w:.1,c:[70,105,180],b:.55},
-  {t:'dust',w:.26,c:[60,120,220],b:.05}];
-(function(){const tw=CITEMS.reduce((a,b)=>a+b.w,0);let acc=0;for(const it of CITEMS){
-  const area=it.t==='band'?(X1-X0)*(yP(it.p0)-yP(it.p1)):it.t==='dust'?.9*.9:it.t==='dot'?.0008:it.t==='grid'?.0045:it.t==='axis'?.0022:(X1-X0)*.004*(it.t==='dash'?.5:1);
-  it.s=Math.min(1,it.b*area/(it.w/tw*.2));acc+=it.w/tw;it.cum=acc;}})();
-function chartPoint(o){const R=Math.random,u=R();let it=CITEMS[CITEMS.length-1];for(const c of CITEMS){if(u<=c.cum){it=c;break;}}let x,y;
-  if(it.t==='band'){x=X0+R()*(X1-X0);y=yP(it.p1)+R()*(yP(it.p0)-yP(it.p1));}
-  else if(it.t==='line'){x=X0+R()*(X1-X0);y=yP(it.p)+(R()-.5)*.004;}
-  else if(it.t==='dash'){do{x=X0+R()*(X1-X0);}while(((x-X0)*70|0)%2);y=yP(it.p)+(R()-.5)*.004;}
-  else if(it.t==='dot'){const a=R()*6.283,r=Math.sqrt(R())*.016;x=X1+Math.cos(a)*r;y=yP(it.p)+Math.sin(a)*r*.8;}
-  else if(it.t==='axis'){x=AX+(R()-.5)*.003;y=yP(PMAX)+R()*(yP(PMIN)-yP(PMAX));}
-  else if(it.t==='grid'){const tk=PMIN+2000*((R()*7)|0);x=X0+Math.round(R()*36)*(X1-X0)/36+(R()-.5)*.002;y=yP(tk)+(R()-.5)*.002;}
-  else{x=.05+R()*.9;y=.05+R()*.9;}
-  o.x=x;o.y=y;const mx=Math.max(it.c[0],it.c[1],it.c[2]),k=85*it.s/mx*(it.c[0]+it.c[1]+it.c[2])/mx/ ((it.c[0]+it.c[1]+it.c[2])/mx);o.r=it.c[0]*k;o.g=it.c[1]*k;o.b=it.c[2]*k;}
+/* gráfico no padrão de painel de apuração: duas forças em disputa (azul = compradores, vermelho = vendedores),
+   placar com barra dividida, velocímetros em semicírculo e barras finas. Tudo desenhado pelas mesmas partículas. */
+const ASP=1397/1126,BUY=.463,SELL=1-BUY;
+const BL=[70,150,255],RD=[255,72,72],GR=[150,160,180],WH=[225,232,245];
+const G1={x:.5,y:.405,R:.28},G2={x:.5,y:.675,R:.2},PLO=39000,PHI=50000;
+const g2a=p=>Math.PI*(1-(p-PLO)/(PHI-PLO));           // preço -> ângulo no velocímetro 2
+const LIQ=[{n:'Barreira de vendas · 48 a 50 mil',v:.92,c:RD},{n:'Primeiras vendas · 46,9 mil',v:.48,c:RD},{n:'Mínima recente · 41,7 mil',v:.34,c:BL},{n:'Bolsão de compradores · 39,4 a 40 mil',v:.8,c:BL}];
+const LY=k=>.785+k*.05,LX0=.06,LX1=.72;
+const CITEMS=[];
+const ITEM=(b,c,area,f)=>CITEMS.push({b,c,area,f});
+const arcP=(g,r0,r1,a0,a1)=>()=>{const a=a0+Math.random()*(a1-a0),r=Math.sqrt(r0*r0+Math.random()*(r1*r1-r0*r0));return [g.x+Math.cos(a)*r,g.y-Math.sin(a)*r/ASP];};
+const arcA=(r0,r1,a0,a1)=>.5*(a1-a0)*(r1*r1-r0*r0)/ASP;
+const segP=(x0,y0,x1,y1,th)=>()=>{const k=Math.random();return [x0+(x1-x0)*k+(Math.random()-.5)*th,y0+(y1-y0)*k+(Math.random()-.5)*th/ASP];};
+const segA=(x0,y0,x1,y1,th)=>Math.hypot(x1-x0,(y1-y0))*th;
+(function(){const T=.0035;
+  // placar: barra dividida
+  ITEM(1.1,BL,(BUY*.88)*.007,()=>[.06+Math.random()*BUY*.88,.128+(Math.random()-.5)*.007]);
+  ITEM(1.1,RD,(SELL*.88)*.007,()=>[.06+BUY*.88+Math.random()*SELL*.88,.128+(Math.random()-.5)*.007]);
+  // velocímetro 1: quem domina agora
+  const g=G1,a1=Math.PI*.655,a2=Math.PI*.345;
+  ITEM(.22,BL,arcA(.15*g.R,g.R,a1,Math.PI),arcP(g,.15*g.R,g.R,a1,Math.PI));
+  ITEM(.06,GR,arcA(.15*g.R,g.R,a2,a1),arcP(g,.15*g.R,g.R,a2,a1));
+  ITEM(.22,RD,arcA(.15*g.R,g.R,0,a2),arcP(g,.15*g.R,g.R,0,a2));
+  ITEM(.9,GR,arcA(g.R-T/2,g.R+T/2,0,Math.PI),arcP(g,g.R-T/2,g.R+T/2,0,Math.PI));
+  ITEM(.9,GR,segA(g.x-g.R-.04,g.y,g.x+g.R+.04,g.y,T),segP(g.x-g.R-.04,g.y,g.x+g.R+.04,g.y,T));
+  const na=Math.PI*(1-SELL);ITEM(1.4,WH,segA(g.x,g.y,g.x+Math.cos(na)*g.R*.92,g.y-Math.sin(na)*g.R*.92/ASP,.006),segP(g.x,g.y,g.x+Math.cos(na)*g.R*.92,g.y-Math.sin(na)*g.R*.92/ASP,.006));
+  ITEM(1.2,WH,arcA(0,.016,0,Math.PI*2),arcP(g,0,.016,0,Math.PI*2));
+  // velocímetro 2: preço entre o suporte e a barreira
+  const h=G2;
+  ITEM(.55,BL,arcA(.2*h.R,h.R,g2a(40000),g2a(39400)),arcP(h,.2*h.R,h.R,g2a(40000),g2a(39400)));
+  ITEM(.2,BL,arcA(.2*h.R,h.R,g2a(41700),g2a(40000)),arcP(h,.2*h.R,h.R,g2a(41700),g2a(40000)));
+  ITEM(.05,GR,arcA(.2*h.R,h.R,g2a(46900),g2a(41700)),arcP(h,.2*h.R,h.R,g2a(46900),g2a(41700)));
+  ITEM(.2,RD,arcA(.2*h.R,h.R,g2a(48000),g2a(46900)),arcP(h,.2*h.R,h.R,g2a(48000),g2a(46900)));
+  ITEM(.55,RD,arcA(.2*h.R,h.R,g2a(50000),g2a(48000)),arcP(h,.2*h.R,h.R,g2a(50000),g2a(48000)));
+  ITEM(.9,GR,arcA(h.R-T/2,h.R+T/2,0,Math.PI),arcP(h,h.R-T/2,h.R+T/2,0,Math.PI));
+  ITEM(.9,GR,segA(h.x-h.R-.04,h.y,h.x+h.R+.04,h.y,T),segP(h.x-h.R-.04,h.y,h.x+h.R+.04,h.y,T));
+  for(let p=PLO;p<=PHI;p+=1000){const a=g2a(p),c=Math.cos(a),s=Math.sin(a);ITEM(.9,GR,segA(0,0,.02,0,T),segP(h.x+c*h.R,h.y-s*h.R/ASP,h.x+c*(h.R+.018),h.y-s*(h.R+.018)/ASP,T));}
+  const pa=g2a(43700);ITEM(1.4,WH,segA(h.x,h.y,h.x+Math.cos(pa)*h.R*.95,h.y-Math.sin(pa)*h.R*.95/ASP,.006),segP(h.x,h.y,h.x+Math.cos(pa)*h.R*.95,h.y-Math.sin(pa)*h.R*.95/ASP,.006));
+  ITEM(1.2,WH,arcA(0,.013,0,Math.PI*2),arcP(h,0,.013,0,Math.PI*2));
+  // barras finas: onde está a liquidez
+  LIQ.forEach((it,k)=>{const y=LY(k)+.016;ITEM(.35,GR,segA(LX0,y,LX1,y,.0025),segP(LX0,y,LX1,y,.0025));
+    const x1=LX0+(LX1-LX0)*it.v;ITEM(1.1,it.c,(x1-LX0)*.008,()=>[LX0+Math.random()*(x1-LX0),y+(Math.random()-.5)*.008]);});
+  // poeira de fundo, bem fraca
+  ITEM(.02,[60,90,150],.9*.9,()=>[.05+Math.random()*.9,.05+Math.random()*.9]);
+  // cada item recebe partículas na proporção do seu brilho total; linhas ganham um mínimo para ficarem contínuas
+  let tw=0;for(const it of CITEMS){it.w=it.b*it.area+.0009;tw+=it.w;}let acc=0,mx=0;
+  for(const it of CITEMS){it.s=it.b*it.area/(it.w/tw);mx=Math.max(mx,it.s);}
+  for(const it of CITEMS){it.s/=mx;acc+=it.w/tw;it.cum=acc;}})();
+function chartPoint(o){const u=Math.random();let it=CITEMS[CITEMS.length-1];for(const c of CITEMS){if(u<=c.cum){it=c;break;}}
+  const [x,y]=it.f();o.x=Math.max(0,Math.min(1,x));o.y=Math.max(0,Math.min(1,y));const mx=Math.max(...it.c),k=CHART_G*it.s/mx;o.r=Math.min(255,it.c[0]*k);o.g=Math.min(255,it.c[1]*k);o.b=Math.min(255,it.c[2]*k);}
+var CHART_G=85;
 function buildLabels(){const L=[],add=(x,y,txt,cls,col)=>{const d=document.createElement('div');d.textContent=txt;d.className=cls||'';d.style.left=(x*100)+'%';d.style.top=(y*100)+'%';if(col)d.style.color=col;L.push(d);};
-  add(.5,.07,'Mapa de liquidez do Bitcoin · 05/12/2026','tt');
-  for(let p=PMIN;p<=50000;p+=2000)add(AX-.012,yP(p),(p/1000)+' mil','tk');
-  add(X0,yP(50000)-.018,'Barreira forte de vendas · 48 a 50 mil','nm','#ff9a80');
-  add(X0,yP(46900)-.018,'Primeiras vendas · 46,9 mil','nm','#ffc070');
-  add(X0,yP(43700)-.018,'Preço agora · 43,7 mil','nm','#a8e6ff');
-  add(X0,yP(41700)-.018,'Mínima recente · 41,7 mil','nm','#b8c4ea');
-  add(X0,yP(39400)+.022,'Bolsão de compradores · 39,4 a 40 mil','nm','#7ff0b4');
+  const B='#6fb0ff',Rr='#ff6b6b',pc=v=>(v*100).toFixed(1).replace('.',',')+'%',pol=(g,a,r)=>[g.x+Math.cos(a)*r,g.y-Math.sin(a)*r/ASP];
+  add(.5,.035,'Bitcoin · força do mercado · 05/12/2026','tt');
+  add(.06,.068,'Compradores','nm',B);add(.94,.068,'Vendedores','nm r',Rr);
+  add(.06,.098,pc(BUY),'big',B);add(.94,.098,pc(SELL),'big r',Rr);
+  let q=pol(G1,Math.PI*.83,G1.R*.6);add(q[0],q[1],'VANTAGEM\nCOMPRADORES','gz');
+  q=pol(G1,Math.PI*.5,G1.R*.68);add(q[0]-.05,q[1],'EM\nABERTO','gz');
+  q=pol(G1,Math.PI*.17,G1.R*.6);add(q[0],q[1],'VANTAGEM\nVENDEDORES','gz');
+  add(G1.x-G1.R-.02,G1.y+.03,'Compradores','nm',B);add(G1.x+G1.R+.02,G1.y+.03,'Vendedores','nm r',Rr);
+  add(.5,G1.y+.058,'50% para cada lado no centro','c');
+  for(const p of [40000,42000,44000,46000,48000,50000]){const a=g2a(p),qq=pol(G2,a,G2.R+.045);add(qq[0],qq[1],(p/1000)+'','c sm');}
+  add(.5,G2.y+.028,'Agora 43,7 mil · suporte 39,4–40 mil · barreira 48–50 mil','c');
+  add(.06,LY(0)-.03,'Onde está a liquidez','nm hd');
+  LIQ.forEach((it,k)=>{add(LX0,LY(k),it.n,'nm sm');add(.94,LY(k)+.016,Math.round(it.v*100)+'','nm r',it.c===RD?Rr:B);});
+  add(.5,.985,'força relativa ilustrativa, a partir do retrato do mercado','c sm');
   clab.replaceChildren(...L);}
 var AUB_K=.8;const CH_N=1000000,AUR_N=160000,INTRO_N=200000,BIG=2.4;
 /* cada partícula guarda só a sua fatia da luz (2 números), o lugar no gráfico e sorteios: 16 bytes */
@@ -344,7 +385,7 @@ function startIntro(){if(MODE==='load')return;stopTalk();clab.classList.remove('
   if(RM.matches){tween=null;uC=0;uE=1;uX=1;MODE='agent';return;}MODE='intro';uC=0;uE=0;uX=0;run([{v:'E',to:1,ms:7500},{v:'X',to:1,ms:1600},()=>{MODE='agent';}]);}
 function showChart(){if(MODE!=='agent')return;stopTalk();hint.style.opacity=0;chartBtn.textContent='Voltar ao agente';lookT.x=lookT.y=0;
   if(RM.matches){uE=0;uC=1;MODE='chart';clab.classList.add('on');return;}uX=1;MODE='move';
-  run([{v:'E',to:0,ms:1900},()=>{uC=.0002;},{v:'C',to:1,ms:2600},()=>{MODE='chart';clab.classList.add('on');}]);}
+  hint.style.opacity=0;run([{v:'E',to:0,ms:1900},()=>{uC=.0002;},{v:'C',to:1,ms:2600},()=>{MODE='chart';clab.classList.add('on');}]);}
 function showAgent(){if(MODE!=='chart')return;chartBtn.textContent='Ver gráficos';clab.classList.remove('on');
   if(RM.matches){uC=0;uE=1;MODE='agent';return;}uX=1;MODE='move';
   run([{v:'C',to:.0002,ms:1900},()=>{uC=0;uE=0;},{v:'E',to:1,ms:3400},()=>{MODE='agent';}]);}
