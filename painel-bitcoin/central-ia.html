@@ -44,7 +44,13 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ag-n{margin-left:auto;font-family:var(--mono);font-size:22px;color:var(--fg)}.ag-n small{font-size:11px;color:var(--muted)}
 .ag-t{margin:0;font-size:12.5px;color:#c9d4ec}.ag-t b{color:var(--fg)}
 .ag-bar{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,#ff5d6c 0 40%,#f2c14e 40% 60%,#3ddc97 60% 100%);margin-top:4px}
-.ag-mk{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px #050913}
+.ag-mk{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px #050913;transition:left .7s cubic-bezier(.2,.8,.2,1)}
+.ag-d{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}.ag-d.up{color:var(--ok)}.ag-d.dn{color:var(--bad)}
+.ag-h{display:block;width:100%;height:30px}
+.ag-ft span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px;animation:agp 1.6s ease-in-out infinite}
+@keyframes agp{50%{opacity:.25}}
+.agir.flash{animation:agf 1.2s ease-out}@keyframes agf{0%{background:rgba(255,255,255,.12)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.ag-mk{transition:none}.ag-ft span::before,.agir.flash{animation:none}}
 .ag-sc{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
 .ag-ft{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
 .ag-ft button{font:inherit;font-size:11.5px;color:var(--accent);background:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;white-space:nowrap}
@@ -202,10 +208,11 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 </div>
 <section class="agir" id="agir" aria-label="Devo agir agora?">
 <h2>Devo agir agora? <small style="font-weight:400;font-size:11px;color:var(--muted)">· Bitcoin</small></h2>
-<div class="ag-top"><span class="ag-dot" id="ag-dot"></span><span class="ag-z" id="ag-z">—</span><span class="ag-n"><span id="ag-n">—</span><small> /100</small></span></div>
+<div class="ag-top"><span class="ag-dot" id="ag-dot"></span><span class="ag-z" id="ag-z" aria-live="polite">—</span><span class="ag-d" id="ag-d"></span><span class="ag-n"><span id="ag-n">—</span><small> /100</small></span></div>
 <p class="ag-t" id="ag-t"></p>
 <div class="ag-bar" role="img" aria-label="Escala de 0 a 100: aguarde até 40, neutro de 40 a 60, compre acima de 60"><span class="ag-mk" id="ag-mk"></span></div>
 <div class="ag-sc"><span>0 · Aguarde</span><span>Neutro</span><span>Compre · 100</span></div>
+<canvas class="ag-h" id="ag-h" role="img" aria-label="Nota do termômetro nos últimos 3 minutos"></canvas>
 <div class="ag-ft"><span id="ag-c"></span><button type="button" id="ag-open">Ver os 100 indicadores</button></div>
 <button type="button" class="ag-pan" id="pan-open" hidden>🛟 <span><b>Medo extremo.</b> Antes de vender, abra o modo anti-pânico</span></button>
 </section>
@@ -244,7 +251,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 </div>
 </dialog>
 <dialog id="agdlg" aria-labelledby="agdlg-t">
-<div class="dh"><div><h2 id="agdlg-t">Os 100 indicadores do termômetro</h2><p>Cada um vai de −100 (aguarde) a +100 (compre), com peso pela força da evidência: A = 3, B = 2, C = 1. A nota de 0 a 100 é a média ponderada dos que têm leitura no retrato de 05/12/2026. Os demais ficam esperando dado ao vivo e não recebem valor inventado. Nos nossos testes, nenhum indicador previu sozinho a direção do preço: use como termômetro, não como ordem. Não é recomendação de investimento.</p></div><button type="button" id="ag-close">Fechar</button></div>
+<div class="dh"><div><h2 id="agdlg-t">Os 100 indicadores do termômetro</h2><p>Cada um vai de −100 (aguarde) a +100 (compre), com peso pela força da evidência: A = 3, B = 2, C = 1. A nota de 0 a 100 é a média ponderada dos que têm leitura, refeita a cada 3 segundos: os marcados com ● são recalculados com o preço do momento, e cinco sinais curtos vêm do gráfico ao vivo (peso C). Por enquanto o preço ao vivo é uma simulação a partir do retrato de 05/12/2026. Os demais ficam esperando dado ao vivo e não recebem valor inventado. Nos nossos testes, nenhum indicador previu sozinho a direção do preço: use como termômetro, não como ordem. Não é recomendação de investimento.</p></div><button type="button" id="ag-close">Fechar</button></div>
 <div id="ag-list"></div>
 </dialog>
 
@@ -895,23 +902,68 @@ const IND=[
  ['Liquidez global (M2)','Macro','A',null],['Balanço do Fed','Macro','B',null],['Spread de crédito high yield','Macro','B',null],['VIX','Macro','B',null],
  ['Curva de juros 2 e 10 anos','Macro','C',null],['Inflação (CPI)','Macro','B',null],['Índice de condições financeiras','Macro','B',null],['Juros reais','Macro','B',null],['Correlação com a Nasdaq','Macro','C',null]];
 const TW={A:3,B:2,C:1};
-const withData=IND.filter(x=>x[3]!=null&&x[4]!==0),sw=withData.reduce((a,x)=>a+TW[x[2]],0),ss=withData.reduce((a,x)=>a+TW[x[2]]*x[4],0);
-const SCORE=Math.round(50+50*ss/sw),NEG=withData.filter(x=>x[4]<0).length,POS=withData.filter(x=>x[4]>0).length,READ=IND.filter(x=>x[3]!=null).length;
-const ZONE=SCORE<40?['Aguarde','#ff5d6c']:SCORE<=60?['Neutro','#f2c14e']:['Compre','#3ddc97'];
-(function(){const el=document.getElementById('agir');
-  el.querySelector('#ag-z').textContent=ZONE[0];el.querySelector('#ag-dot').style.background=ZONE[1];el.querySelector('#ag-dot').style.boxShadow='0 0 12px '+ZONE[1];
-  el.querySelector('#ag-n').textContent=SCORE;el.querySelector('#ag-mk').style.left=SCORE+'%';
-  el.querySelector('#ag-t').innerHTML='<b>'+NEG+'</b> de <b>'+withData.length+'</b> sinais negativos e <b>'+POS+'</b> positivos. Nota: <b>'+SCORE+'</b> de 100.';
-  el.querySelector('#ag-c').textContent=READ+' de '+IND.length+' indicadores com leitura no retrato de 05/12';
-  const dl=document.getElementById('agdlg'),list=document.getElementById('ag-list');
-  const cats=[...new Set(IND.map(x=>x[1]))];
-  cats.forEach(c=>{const h=document.createElement('h3');h.textContent=c;list.appendChild(h);const ul=document.createElement('ul');
-    IND.filter(x=>x[1]===c).forEach(x=>{const li=document.createElement('li');const has=x[3]!=null;li.className=has?(x[4]>0?'p':x[4]<0?'n':'z'):'w';
-      const s=has?(x[4]===0?'não direcional':(x[4]>0?'+':'−')+Math.round(Math.abs(x[4])*100)):'aguardando dado ao vivo';
-      li.innerHTML='<span class="tn"></span><span class="tr">'+x[2]+'</span><span class="tv"></span><span class="ts">'+s+'</span>'+(has?'<span class="tw"></span>':'');
-      li.querySelector('.tn').textContent=x[0];li.querySelector('.tv').textContent=has?x[3]:'—';if(has)li.querySelector('.tw').textContent=x[5];ul.appendChild(li);});
-    list.appendChild(ul);});
-  document.getElementById('ag-open').addEventListener('click',()=>{if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
+/* Termômetro ao vivo: a cada 3 s a nota é refeita.
+   1) Os indicadores que dependem do preço (médias, custos on-chain, topo, variação em 24h) são recalculados com o preço do momento.
+   2) Cinco sinais curtos são lidos do gráfico ao vivo (IFR, MACD, Bollinger, estocástico, taxa de mudança), peso C.
+   O preço ao vivo ainda é simulado a partir do retrato de 05/12: troque pela cotação real quando a fonte estiver ligada. */
+const kfmt=v=>nf(v/1000,1)+' mil',cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const REF={ma200d:72000,ma200w:66000,ath:43700/(1-.654),mvrv:52500,lth:47900,sth:69700,mstr:75400,d24:43700/(1-.173),d7:43700/(1-.241)};
+const vsRef=(p,r)=>kfmt(p)+' vs '+kfmt(r)+' · '+(p<r?'abaixo':'acima');
+const LIVEP={
+ 'Preço vs média de 200 dias':p=>[vsRef(p,REF.ma200d),p<REF.ma200d?-1:1],
+ 'Regra de tendência da pesquisa':p=>[p<REF.ma200d?'fora do mercado':'dentro do mercado',p<REF.ma200d?-1:1],
+ 'Preço vs média de 200 semanas':p=>[vsRef(p,REF.ma200w),p<REF.ma200w?cl(.5+(REF.ma200w-p)/REF.ma200w*1.2,0,1):-0.2],
+ 'Distância do topo histórico':p=>{const d=1-p/REF.ath;return ['−'+nf(d*100,1)+'%',cl((d-.3)*1.43,-0.5,1)];},
+ 'Variação em 24 horas':p=>{const v=(p/REF.d24-1)*100;return [(v<0?'−':'+')+nf(Math.abs(v),1)+'%',cl(v/8,-1,1)];},
+ 'Variação em 7 dias':p=>{const v=(p/REF.d7-1)*100;return [(v<0?'−':'+')+nf(Math.abs(v),1)+'%',cl(v/12,-1,1)];},
+ 'Preço médio do mercado (MVRV)':p=>[vsRef(p,REF.mvrv),cl((REF.mvrv-p)/REF.mvrv*3.6,-1,1)],
+ 'Custo dos holders antigos':p=>[vsRef(p,REF.lth),cl((REF.lth-p)/REF.lth*6.9,-1,1)],
+ 'Custo dos compradores recentes':p=>[vsRef(p,REF.sth),cl(-(REF.sth-p)/REF.sth*1.35,-1,1)],
+ 'Preço vs custo médio da Strategy':p=>[vsRef(p,REF.mstr),p<REF.mstr?-0.3:0.2]};
+const LS=series('BTC',1);let LP=AS==='BTC'?price:LS.c[LS.c.length-1].c,SC=null,SCH=[],agT0=0,lastSnap=null;
+setInterval(()=>{if(cur_s!==LS)tick(LS);LP=AS==='BTC'?price:LS.c[LS.c.length-1].c;},1000);
+function chartSignals(){const a=LS.c.map(c=>c.c),n=a.length,r=rsi(a,14)[n-1],last=a[n-1];
+  const e=(k)=>{const m=2/(k+1);let v=a[0];return a.map(x=>v=x*m+v*(1-m));},m12=e(12),m26=e(26),mac=m12.map((v,i)=>v-m26[i]);
+  let sg=mac[0];const sgl=mac.map(x=>sg=x*.2+sg*.8),hst=mac[n-1]-sgl[n-1];
+  const w=a.slice(-20),mu=w.reduce((s,v)=>s+v,0)/20,dv=sd(w)||1,b=(last-mu)/(2*dv);
+  const w14=a.slice(-14),hi=Math.max(...w14),lo=Math.min(...w14),st=hi>lo?(last-lo)/(hi-lo)*100:50;
+  const roc=(last/a[n-31]-1)*100;
+  return [['IFR de 14 períodos','IFR '+nf(r,0)+(r<30?' · sobrevendido':r>70?' · sobrecomprado':''),cl((50-r)/25,-1,1),'Abaixo de 30, o gráfico está esticado para baixo e tende a respirar; acima de 70, o contrário.'],
+   ['MACD (12, 26, 9)',(hst>=0?'histograma positivo':'histograma negativo'),cl(hst/(dv*.15),-1,1),'Mostra se a força de curto prazo está acelerando para cima ou para baixo.'],
+   ['Bandas de Bollinger (20, 2)',b<=-1?'abaixo da banda inferior':b>=1?'acima da banda superior':'dentro das bandas ('+nf(b*100,0)+'%)',cl(-b,-1,1),'Preço colado na banda de baixo costuma voltar ao meio; colado na de cima, também.'],
+   ['Estocástico (14)',nf(st,0)+' de 100',cl((50-st)/40,-1,1),'Onde o preço está dentro da faixa recente: perto de 0 é fundo da faixa.'],
+   ['Taxa de mudança (30 períodos)',(roc<0?'−':'+')+nf(Math.abs(roc),2)+'%',cl(roc/1.5,-1,1),'Direção do último meio minuto de mercado simulado.']];}
+function snapshot(){const p=LP,rows=IND.map(x=>{if(x[3]==null)return x;const f=LIVEP[x[0]];if(!f)return x;const [l,v]=f(p);return [x[0],x[1],x[2],l,Math.round(v*100)/100,x[5],1];});
+  const ch=chartSignals().map(c=>[c[0],'Gráfico ao vivo (simulação)','C',c[1],Math.round(c[2]*100)/100,c[3],1]);
+  const all=rows.concat(ch),wd=all.filter(x=>x[3]!=null&&x[4]!==0),w=wd.reduce((a,x)=>a+TW[x[2]],0),s=wd.reduce((a,x)=>a+TW[x[2]]*x[4],0);
+  return {p,rows,ch,all,wd,score:Math.round(50+50*s/w),neg:wd.filter(x=>x[4]<0).length,pos:wd.filter(x=>x[4]>0).length};}
+const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre','#3ddc97'];
+(function(){const el=document.getElementById('agir'),z=el.querySelector('#ag-z'),dot=el.querySelector('#ag-dot'),nn=el.querySelector('#ag-n'),mk=el.querySelector('#ag-mk'),tt=el.querySelector('#ag-t'),cc=el.querySelector('#ag-c'),dd=el.querySelector('#ag-d'),hc=el.querySelector('#ag-h'),hx=hc.getContext('2d');
+  const dl=document.getElementById('agdlg'),list=document.getElementById('ag-list'),READ=IND.filter(x=>x[3]!=null).length;
+  let shown=null;
+  function tween(from,to){if(from==null||RM.matches||from===to){nn.textContent=to;return;}const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/700);nn.textContent=Math.round(from+(to-from)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f);})(t0);}
+  function drawHist(){const W=hc.clientWidth,H=hc.clientHeight,dpr=devicePixelRatio||1;if(!W)return;hc.width=W*dpr;hc.height=H*dpr;hx.setTransform(dpr,0,0,dpr,0,0);hx.clearRect(0,0,W,H);
+    [40,60].forEach(v=>{hx.strokeStyle='rgba(140,160,200,.25)';hx.setLineDash([2,3]);hx.beginPath();const y=H-(v/100)*H;hx.moveTo(0,y);hx.lineTo(W,y);hx.stroke();});hx.setLineDash([]);
+    if(SCH.length<2)return;const lo=0,hi=100,dx=W/59;hx.lineWidth=1.5;
+    for(let i=1;i<SCH.length;i++){const x0=W-(SCH.length-i)*dx,x1=x0+dx,y0=H-(SCH[i-1]-lo)/(hi-lo)*H,y1=H-(SCH[i]-lo)/(hi-lo)*H;hx.strokeStyle=zoneOf(SCH[i])[1];hx.beginPath();hx.moveTo(x0,y0);hx.lineTo(x1,y1);hx.stroke();}
+    const ly=H-SCH[SCH.length-1]/100*H;hx.fillStyle='#fff';hx.beginPath();hx.arc(W-1.5,ly,2.2,0,7);hx.fill();}
+  function renderList(S){list.textContent='';const groups=[...new Set(S.all.map(x=>x[1]))];
+    groups.forEach(c=>{const h=document.createElement('h3');h.textContent=c;list.appendChild(h);const ul=document.createElement('ul');
+      S.all.filter(x=>x[1]===c).forEach(x=>{const li=document.createElement('li');const has=x[3]!=null;li.className=has?(x[4]>0?'p':x[4]<0?'n':'z'):'w';
+        const s=has?(x[4]===0?'não direcional':(x[4]>0?'+':'−')+Math.round(Math.abs(x[4])*100)):'aguardando dado ao vivo';
+        li.innerHTML='<span class="tn"></span><span class="tr">'+x[2]+'</span><span class="tv"></span><span class="ts">'+s+'</span>'+(has?'<span class="tw"></span>':'');
+        li.querySelector('.tn').textContent=x[0]+(x[6]?' ●':'');li.querySelector('.tv').textContent=has?x[3]:'—';if(has)li.querySelector('.tw').textContent=x[5];ul.appendChild(li);});
+      list.appendChild(ul);});}
+  function update(){const S=snapshot();lastSnap=S;const prev=SC;SC=S.score;SCH.push(SC);if(SCH.length>60)SCH.shift();agT0=Date.now();
+    const Z=zoneOf(SC);if(shown!==Z[0]){z.textContent=Z[0];dot.style.background=Z[1];dot.style.boxShadow='0 0 12px '+Z[1];if(shown){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}shown=Z[0];}
+    tween(prev,SC);mk.style.left=SC+'%';
+    const d=SCH.length>20?SC-SCH[SCH.length-21]:null;dd.textContent=d==null?'':(d>0?'▲ '+d:d<0?'▼ '+(-d):'= 0')+' em 1 min';dd.className='ag-d '+(d>0?'up':d<0?'dn':'');
+    tt.innerHTML='Bitcoin a <b></b>: <b>'+S.neg+'</b> de <b>'+S.wd.length+'</b> sinais negativos e <b>'+S.pos+'</b> positivos.';tt.querySelector('b').textContent='US$ '+nf(S.p);
+    drawHist();if(dl.open){const y=dl.scrollTop;renderList(S);dl.scrollTop=y;}}
+  function age(){const s=Math.round((Date.now()-agT0)/1000);cc.textContent='Ao vivo · atualizado '+(s<2?'agora':'há '+s+' s')+' · '+READ+' de '+IND.length+' com leitura + 5 do gráfico';}
+  update();age();setInterval(update,3000);setInterval(age,1000);
+  new ResizeObserver(drawHist).observe(hc);
+  document.getElementById('ag-open').addEventListener('click',()=>{renderList(lastSnap);if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
   document.getElementById('ag-close').addEventListener('click',()=>dl.close?dl.close():dl.removeAttribute('open'));
   dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
 })();
