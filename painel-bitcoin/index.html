@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Decisão Bitcoin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: uma coluna de "módulos de cockpit" — veredito no topo, mapa de preço como peça central. Tema escuro único, por escolha. */
+:root{
+  --bg:#0a0f1d; --panel:#111a2d; --line:#24314d; --fg:#e8eefc; --muted:#93a1bf;
+  --accent:#5cc8ff; --above:#ff9f5a; --bad:#ff5d6c; --warn:#f2c14e; --ok:#3ddc97;
+  --display:'Chakra Petch',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5}
+body{background-image:radial-gradient(1200px 500px at 80% -10%,rgba(92,200,255,.10),transparent 60%)}
+.wrap{max-width:1100px;margin:0 auto;padding:32px 20px 56px;display:flex;flex-direction:column;gap:40px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0;text-wrap:balance;letter-spacing:.01em}
+h2{font-family:var(--display);font-weight:500;font-size:22px;line-height:1.25;margin:0;text-wrap:balance}
+.head,.sec{display:flex;flex-direction:column;gap:12px}
+.lead{margin:0;max-width:68ch;font-size:17px}
+.note{margin:0;color:var(--muted);font-size:13px;max-width:78ch}
+.sub{margin:0;color:var(--muted);max-width:70ch}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.hud::before,.hud::after{content:'';position:absolute;width:14px;height:14px;border:2px solid var(--accent);pointer-events:none}
+.hud::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:10px}
+.hud::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:10px}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:center;background-image:linear-gradient(rgba(36,49,77,.45) 1px,transparent 1px),linear-gradient(90deg,rgba(36,49,77,.45) 1px,transparent 1px);background-size:28px 28px}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.vword{font-family:var(--display);font-weight:600;font-size:clamp(28px,6vw,40px);line-height:1.1;display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+.vword::before{content:'';flex:none;width:.42em;height:.42em;border-radius:50%;background:var(--muted)}
+.vword.bad::before{background:var(--bad);box-shadow:0 0 14px var(--bad)}
+.vword.warn::before{background:var(--warn);box-shadow:0 0 14px var(--warn)}
+.vword.ok::before{background:var(--ok);box-shadow:0 0 14px var(--ok)}
+.track{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--bad) 0 37.5%,var(--warn) 37.5% 62.5%,var(--ok) 62.5% 100%)}
+.track.fear{background:linear-gradient(90deg,var(--bad) 0 25%,var(--warn) 25% 45%,var(--muted) 45% 55%,#8fd694 55% 75%,var(--ok) 75%)}
+.mark{position:absolute;top:-6px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--fg);box-shadow:0 0 0 2px var(--panel)}
+.glabels{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.tval{font-family:var(--mono);font-size:24px;line-height:1.2;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.neg{color:var(--bad)} .pos{color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.name{font-weight:600}
+.meter{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.segs{display:inline-flex;gap:2px}
+.seg{width:13px;height:8px;border-radius:2px;background:var(--line)}
+.seg.b{background:var(--bad)} .seg.o{background:var(--ok)} .seg.m{background:var(--muted)}
+.chart{position:relative;min-height:200px}
+.chart svg{display:block;max-width:100%}
+.t{font-size:12px;fill:var(--fg);font-family:var(--body)}
+.tm{fill:var(--muted)}
+.tn{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.halo{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.now line{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:6 4}
+.now text{fill:var(--accent)}
+.simline line{stroke:var(--fg);stroke-width:1.5;stroke-dasharray:2 4;opacity:.7}
+.tip{position:absolute;z-index:2;max-width:270px;display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:8px;background:#18233b;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:13px;pointer-events:none}
+.tip[hidden]{display:none}
+.tip span{color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted)}
+.key{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;background:var(--accent)} .sw.a{background:var(--above)}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:start}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{align-self:flex-start;font:inherit;font-size:13px;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}
+.dl dt{color:var(--muted);font-size:13px;align-self:center}
+.dl dd{margin:0;font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums}
+.tag{align-self:flex-start;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:1px 10px}
+.state{font-size:13px;border:1px dashed var(--muted);color:var(--muted);border-radius:999px;padding:1px 10px;white-space:nowrap}
+.state.ok{border:1px solid var(--ok);color:var(--ok)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+summary{cursor:pointer;color:var(--muted)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0 0}
+.gloss dt{font-weight:600} .gloss dd{margin:0;color:var(--muted)}
+.foot{color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:16px}
+@media (prefers-reduced-motion:no-preference){.vword::before{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+<p class="eyebrow">BTC / USD · retrato de 05/12/2026</p>
+<h1>Painel de Decisão Bitcoin</h1>
+<p class="lead">O Bitcoin vale cerca de <b class="num" data-f="preco">—</b>, variou <b class="num" data-f="var24">—</b> em 24 horas e está <b class="num" data-f="queda">—</b> abaixo do topo histórico. Leitura do painel: <b data-f="rotulo">—</b>.</p>
+<p class="note">Retrato montado a partir de notícias e agregadores em 05/12/2026. Não é cotação ao vivo nem recomendação de investimento. Confirme o preço em uma corretora antes de decidir.</p>
+</header>
+
+<section class="sec" id="veredito">
+<h2>Devo agir agora?</h2>
+<div class="card hud verdict">
+<div class="col">
+<p class="eyebrow">Leitura do momento</p>
+<p class="vword" id="vword">—</p>
+<p><b class="num" data-f="negativos">—</b> de <b class="num" data-f="total">—</b> sinais estão negativos. Nota média: <b class="num" data-f="pontuacao">—</b>, numa escala de −2 a +2.</p>
+</div>
+<div class="col">
+<div class="track" id="gauge"></div>
+<div class="glabels"><span>Defensivo</span><span>Neutro</span><span>Favorável</span></div>
+<p id="vmean">—</p>
+</div>
+</div>
+</section>
+
+<section class="sec" id="numeros">
+<h2>Os números do momento</h2>
+<div class="tiles">
+<div class="card"><p class="eyebrow">Preço</p><span class="tval" data-f="preco">—</span><p class="note">Em 24h: de <span class="num" data-f="min24">—</span> a <span class="num" data-f="max24">—</span></p></div>
+<div class="card"><p class="eyebrow">Últimas 24 horas</p><span class="tval" data-f="var24" data-tone>—</span><p class="note">Variação do preço em um dia</p></div>
+<div class="card"><p class="eyebrow">Últimos 7 dias</p><span class="tval" data-f="var7" data-tone>—</span><p class="note">Pior semana desde a FTX, em 2022</p></div>
+<div class="card"><p class="eyebrow">Abaixo do topo</p><span class="tval" data-f="queda">—</span><p class="note">Topo histórico: <span class="num" data-f="topo">—</span></p></div>
+<div class="card"><p class="eyebrow">Medo e ganância</p><span class="tval"><span data-f="medo">—</span> de 100</span><div class="track fear" id="fear"></div><p class="note">Perto de 0 é medo extremo, perto de 100 é euforia</p></div>
+<div class="card"><p class="eyebrow">RSI diário</p><span class="tval" data-f="rsi">—</span><p class="note">Mede a força da queda. Abaixo de 30, o preço caiu rápido demais</p></div>
+</div>
+</section>
+
+<section class="sec" id="mapa">
+<h2>Onde o preço pode travar ou acelerar?</h2>
+<p class="sub">Cada barra é uma zona onde há muito dinheiro esperando. O preço costuma ser atraído para essas zonas e reagir nelas. Quanto mais longa a barra, mais forte a zona. Passe o cursor ou toque numa barra para ver o motivo.</p>
+<div class="card hud">
+<div class="legend"><span class="key"><span class="sw a"></span>Acima do preço: barreiras na subida</span><span class="key"><span class="sw"></span>Abaixo do preço: apoios na queda</span></div>
+<div class="chart" id="escada" style="min-height:520px"></div>
+<details><summary>Ver as zonas em tabela</summary><div class="scroll"><table><thead><tr><th>Zona</th><th>De (US$)</th><th>Até (US$)</th><th>Posição</th><th>Por que importa</th></tr></thead><tbody id="zonas-tb"></tbody></table></div></details>
+</div>
+<div class="card sim">
+<div class="col">
+<p class="eyebrow">Simulador</p>
+<label class="name" for="simr">E se o preço for para <span class="num" id="simv">—</span>?</label>
+<input id="simr" type="range" min="30000" max="60000" step="100">
+<button class="btn" id="simreset" type="button">Voltar ao preço atual</button>
+</div>
+<dl class="dl">
+<dt>Próxima barreira acima</dt><dd id="simup">—</dd>
+<dt>Próximo apoio abaixo</dt><dd id="simdn">—</dd>
+<dt>Plano com entrada nesse preço</dt><dd id="simplan">—</dd>
+</dl>
+</div>
+</section>
+
+<section class="sec" id="sinais">
+<h2>Por que o painel diz isso?</h2>
+<p class="sub">Sete pontos de vista sobre o mesmo mercado, cada um com uma nota de muito negativo a muito positivo. As notas são uma avaliação do Claude sobre as notícias de 05/12/2026.</p>
+<ul class="grid">
+<li class="card"><div class="row"><span class="name">Gráfico</span><span class="meter" data-sig="grafico"></span></div><p>O preço está abaixo das médias de 20, 50 e 200 dias. A tendência é de baixa em todos os prazos.</p></li>
+<li class="card"><div class="row"><span class="name">Juros e dólar</span><span class="meter" data-sig="macro"></span></div><p>O banco central dos EUA deve subir os juros em 9/12, e o título de 10 anos paga <span class="num" data-f="juros">—</span> ao ano. Juros altos e dólar forte tiram dinheiro de ativos de risco.</p></li>
+<li class="card"><div class="row"><span class="name">Fluxo dos ETFs</span><span class="meter" data-sig="fluxo"></span></div><p>Os fundos de Bitcoin negociados em bolsa tiveram saldo de <span class="num" data-f="etf">—</span> em novembro, recorde de saídas. Grandes investidores estão vendendo.</p></li>
+<li class="card"><div class="row"><span class="name">Geopolítica</span><span class="meter" data-sig="geo"></span></div><p>Ataques a navios no Estreito de Ormuz encareceram o petróleo, o que pressiona a inflação e reforça a alta de juros. O alerta dos EUA sobre computação quântica foi o gatilho da queda.</p></li>
+<li class="card"><div class="row"><span class="name">Derivativos</span><span class="meter" data-sig="deriv"></span></div><p>Cerca de <span class="num" data-f="liq">—</span> em apostas foram encerradas à força em 24 horas. Ainda há mais apostas na alta em risco abaixo do preço do que apostas na queda acima.</p></li>
+<li class="card"><div class="row"><span class="name">On-chain</span><span class="meter" data-sig="onchain"></span></div><p>O preço caiu abaixo do custo médio do mercado e dos investidores antigos. Isso só aconteceu nos fundos de 2015, 2018 e 2022, mas essa fase pode durar meses.</p></li>
+<li class="card"><div class="row"><span class="name">Sentimento</span><span class="meter" data-sig="sentimento"></span></div><p>O índice de medo está em <span class="num" data-f="medo">—</span> de 100. Medo extremo costuma aparecer perto de fundos, mas não indica o dia exato.</p></li>
+</ul>
+</section>
+
+<section class="sec" id="planos">
+<h2>Qual plano combina comigo?</h2>
+<p class="sub">Três formas de agir, da mais paciente à mais ativa. Preços em dólares. As faixas são uma leitura do Claude, não uma recomendação.</p>
+<div class="grid">
+<div class="card hud"><span class="tag">Longo prazo</span><span class="name">Compras parceladas</span><p>Para quem pensa em anos e não usa dinheiro emprestado. Divida o valor em três partes e compre uma em cada faixa.</p>
+<dl class="dl"><dt>1ª compra</dt><dd data-p="p1">—</dd><dt>2ª compra</dt><dd data-p="p2">—</dd><dt>3ª compra</dt><dd data-p="p3">—</dd><dt>Primeiro alvo</dt><dd data-c="a.alvo">—</dd><dt>Perde validade</dt><dd>semana fechando abaixo de <span data-c="a.invalida">—</span></dd></dl></div>
+<div class="card hud"><span class="tag">Mais seguro</span><span class="name">Esperar a confirmação</span><p>Para quem aceita pagar mais caro em troca de um sinal de que a queda perdeu força. É o plano mais indicado para iniciantes.</p>
+<dl class="dl"><dt>Sinal para entrar</dt><dd>dia fechando acima de <span data-c="b.entrada_min">—</span></dd><dt>Faixa de entrada</dt><dd><span data-c="b.entrada_min">—</span> a <span data-c="b.entrada_max">—</span></dd><dt>Alvo</dt><dd data-c="b.alvo">—</dd><dt>Sair se</dt><dd>o preço voltar abaixo de <span data-c="b.invalida">—</span></dd></dl></div>
+<div class="card hud"><span class="tag">Experientes</span><span class="name">Vender o repique</span><p>Para quem já opera e quer seguir a tendência de baixa, vendendo quando o preço subir até uma barreira. Não é indicado para iniciantes.</p>
+<dl class="dl"><dt>Faixa de venda</dt><dd><span data-c="c.entrada_min">—</span> a <span data-c="c.entrada_max">—</span></dd><dt>Alvo</dt><dd data-c="c.alvo">—</dd><dt>Sair se</dt><dd>o dia fechar acima de <span data-c="c.invalida">—</span></dd></dl></div>
+</div>
+<p class="note">Evite operar com dinheiro emprestado antes da decisão de juros dos EUA em 9/12 e nos fins de semana, quando há poucos negociadores e os movimentos são exagerados.</p>
+</section>
+
+<section class="sec" id="custos">
+<h2>Quanto falta para cada grupo sair do prejuízo?</h2>
+<p class="sub">Cada barra mostra o preço médio que um grupo pagou. Todos estão acima do preço atual, ou seja, todos estão no prejuízo. Na subida, esses preços viram barreiras, porque muita gente vende ao recuperar o que pagou.</p>
+<div class="card"><div class="chart" id="custos-chart"></div></div>
+</section>
+
+<section class="sec" id="fundo">
+<h2>Como saber que o fundo chegou?</h2>
+<p class="sub">Quatro sinais que costumam aparecer quando uma queda termina. Quanto mais deles aparecerem juntos, mais confiável a virada.</p>
+<ul class="grid">
+<li class="card"><div class="row"><span class="name">ETFs voltam a receber dinheiro</span><span class="state" data-ck="etf">—</span></div><p>Vários dias seguidos de entradas mostram que os grandes investidores voltaram a comprar.</p></li>
+<li class="card"><div class="row"><span class="name">A queda perde força</span><span class="state" data-ck="rsi">—</span></div><p>O preço faz uma nova mínima, mas o RSI não. Os analistas chamam isso de divergência de alta.</p></li>
+<li class="card"><div class="row"><span class="name">Excesso de apostas na queda</span><span class="state" data-ck="funding">—</span></div><p>Quando quase todos apostam na queda por vários dias, sobra pouca gente para vender.</p></li>
+<li class="card"><div class="row"><span class="name">Preço acima da média do mercado</span><span class="state" data-ck="realizado">—</span></div><p>Voltar acima de <span class="num" data-f="realizado">—</span> significa que o investidor médio saiu do prejuízo.</p></li>
+</ul>
+</section>
+
+<details id="glossario"><summary>Glossário: os termos deste painel em linguagem simples</summary>
+<dl class="gloss">
+<div><dt>Liquidez</dt><dd>Dinheiro esperando em ordens de compra e venda. O preço tende a ir aonde há mais ordens.</dd></div>
+<div><dt>Liquidação</dt><dd>Quando alguém aposta com dinheiro emprestado e o preço vai contra, a corretora encerra a aposta à força. Muitas liquidações juntas aceleram o movimento.</dd></div>
+<div><dt>Comprado e vendido</dt><dd>Comprado aposta na alta. Vendido aposta na queda.</dd></div>
+<div><dt>Apoio e barreira</dt><dd>Apoio (suporte) é uma faixa onde a queda costuma parar. Barreira (resistência) é onde a subida costuma parar.</dd></div>
+<div><dt>On-chain</dt><dd>Dados lidos direto da rede do Bitcoin, como o preço médio que cada grupo pagou.</dd></div>
+<div><dt>RSI</dt><dd>Índice de 0 a 100 que mede a velocidade do movimento. Abaixo de 30 indica queda exagerada.</dd></div>
+<div><dt>ETF</dt><dd>Fundo negociado em bolsa que compra Bitcoin para seus cotistas. Mostra o apetite dos grandes investidores.</dd></div>
+<div><dt>Alavancagem</dt><dd>Operar com dinheiro emprestado. Aumenta o ganho e também a perda.</dd></div>
+</dl>
+</details>
+<p class="foot">Fontes: CoinGlass, CoinGecko, Glassnode, CryptoSlate, Bitcoin Magazine, CoinPerps, LiqWall, Blockmetric, FXStreet, CNBC, crypto.news e outras, consultadas em 05/12/2026. As médias de 200 dias e 200 semanas são aproximadas. Notas dos sinais e faixas dos planos são avaliação do Claude.</p>
+</main>
+<script>
+const D={"mercado": [{"preco": 43700, "min24": 41700, "max24": 52900, "var24": -17.3, "var7": -24.1, "topo": 126198, "medo": 9, "rsi": 17, "liquidacoes_bi": 3.7, "etf_nov_bi": -6.2, "juros_10a": 5.08}], "niveis": [{"id": "z58", "min": 56000, "max": 58000, "lado": "acima", "forca": 2, "rotulo": "Vendidos acumulados", "motivo": "Muitas apostas na queda seriam encerradas à força aqui, o que empurra o preço para cima. Alvo de uma recuperação mais forte."}, {"id": "z53", "min": 52500, "max": 53800, "lado": "acima", "forca": 3, "rotulo": "Preço médio do mercado", "motivo": "Preço médio pago por todos os bitcoins (cerca de 52,5 mil) e maior grupo de vendidos antes da queda. Barreira mais importante."}, {"id": "z50", "min": 50000, "max": 51000, "lado": "acima", "forca": 3, "rotulo": "Barreira psicológica perdida", "motivo": "O número redondo de 50 mil foi rompido para baixo. Quem comprou ali tende a vender quando o preço voltar."}, {"id": "z48", "min": 47900, "max": 48000, "lado": "acima", "forca": 2, "rotulo": "Custo dos holders antigos", "motivo": "Preço médio de compra de quem guarda bitcoin há muito tempo. Voltar acima daqui é o primeiro sinal de força."}, {"id": "z47", "min": 46900, "max": 46900, "lado": "acima", "forca": 1, "rotulo": "Primeiros vendidos", "motivo": "Pequeno grupo de apostas na queda (cerca de US$ 7 milhões na Hyperliquid)."}, {"id": "z41", "min": 41700, "max": 41700, "lado": "abaixo", "forca": 2, "rotulo": "Mínima da queda", "motivo": "Ponto mais baixo da queda. Muitas ordens de proteção ficam logo abaixo, e o preço costuma ir buscá-las."}, {"id": "z40", "min": 39400, "max": 40000, "lado": "abaixo", "forca": 3, "rotulo": "Maior bolsão de comprados", "motivo": "Maior grupo de apostas na alta que seriam encerradas à força (cerca de US$ 36 milhões em 39,5 mil), número redondo e alvo de vários analistas."}, {"id": "z37", "min": 37000, "max": 38500, "lado": "abaixo", "forca": 3, "rotulo": "Base de 2024", "motivo": "Fundo de janeiro de 2024 e nível de equilíbrio on-chain (cerca de 37 mil). Último grande apoio."}, {"id": "z30", "min": 30000, "max": 33000, "lado": "abaixo", "forca": 1, "rotulo": "Capitulação final", "motivo": "Cenário extremo citado por analistas se a base de 2024 for perdida."}], "sinais": [{"id": "grafico", "pilar": "Gráfico", "leitura": -2, "rotulo": "Muito negativo"}, {"id": "macro", "pilar": "Juros e dólar", "leitura": -2, "rotulo": "Muito negativo"}, {"id": "fluxo", "pilar": "Fluxo dos ETFs", "leitura": -2, "rotulo": "Muito negativo"}, {"id": "geo", "pilar": "Geopolítica", "leitura": -1, "rotulo": "Negativo"}, {"id": "deriv", "pilar": "Derivativos", "leitura": -1, "rotulo": "Negativo"}, {"id": "onchain", "pilar": "On-chain", "leitura": 1, "rotulo": "Positivo"}, {"id": "sentimento", "pilar": "Sentimento", "leitura": 1, "rotulo": "Positivo"}], "custos": [{"id": "lth", "grupo": "Holders de longo prazo", "valor": 47926, "nota": "Preço médio de compra de quem guarda bitcoin há mais de 5 meses."}, {"id": "mercado", "grupo": "Média de todo o mercado", "valor": 52462, "nota": "Preço médio pelo qual cada bitcoin foi movimentado pela última vez (preço realizado)."}, {"id": "ma200s", "grupo": "Média de 200 semanas", "valor": 66000, "nota": "Preço médio dos últimos 4 anos. Valor aproximado: as fontes variam entre 64 e 68 mil."}, {"id": "sth", "grupo": "Compradores recentes", "valor": 69742, "nota": "Preço médio de compra de quem entrou nos últimos 5 meses."}, {"id": "ma200d", "grupo": "Média de 200 dias", "valor": 72000, "nota": "Linha que separa tendência de alta e de baixa. Valor aproximado: as fontes variam entre 71 e 73 mil."}, {"id": "mstr", "grupo": "Strategy (maior empresa detentora)", "valor": 75424, "nota": "Preço médio pago pela Strategy por seus 852,5 mil bitcoins."}], "cenarios": [{"id": "a", "nome": "Compras parceladas", "entrada_min": 37000, "entrada_max": 43000, "alvo": 52500, "invalida": 37000}, {"id": "b", "nome": "Esperar a confirmação", "entrada_min": 48000, "entrada_max": 50000, "alvo": 53800, "invalida": 41700}, {"id": "c", "nome": "Vender o repique", "entrada_min": 50000, "entrada_max": 53000, "alvo": 44000, "invalida": 54000}], "parcelas": [{"id": "p1", "min": 41700, "max": 43000}, {"id": "p2", "min": 39400, "max": 40000}, {"id": "p3", "min": 37000, "max": 38500}], "checklist": [{"id": "etf", "estado": "Ainda não", "ok": 0}, {"id": "rsi", "estado": "Ainda não", "ok": 0}, {"id": "funding", "estado": "Ainda não", "ok": 0}, {"id": "realizado", "estado": "Ainda não", "ok": 0}]};
+const nf=(v,d=0)=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=v=>v>0?'+':v<0?'−':'';
+const pct=v=>sg(v)+nf(Math.abs(v),1)+'%';
+const usd=v=>'US$ '+nf(v);
+const bi=v=>(v<0?'−':'')+'US$ '+nf(Math.abs(v),1)+' bi';
+const k=v=>nf(v/1000,v%1000?1:0);
+const faixa=z=>+z.min===+z.max?k(z.min)+' mil':k(z.min)+'–'+k(z.max)+' mil';
+const M=D.mercado[0], P=+M.preco;
+const media=Math.round(D.sinais.reduce((s,r)=>s+r.leitura,0)/D.sinais.length*100)/100;
+const negs=D.sinais.filter(r=>r.leitura<0).length;
+const nivel=media<=-0.5?'bad':media<0.5?'warn':'ok';
+const rot={bad:'Esperar confirmação',warn:'Neutro',ok:'Favorável a compras graduais'}[nivel];
+const real=D.custos.find(c=>c.id==='mercado').valor;
+const F={preco:usd(P),var24:pct(M.var24),var7:pct(M.var7),queda:nf((1-P/M.topo)*100,1)+'%',rotulo:rot,negativos:negs,total:D.sinais.length,pontuacao:sg(media)+nf(Math.abs(media),2),min24:nf(M.min24),max24:nf(M.max24),topo:usd(M.topo),medo:M.medo,rsi:M.rsi,juros:nf(M.juros_10a,2)+'%',etf:bi(M.etf_nov_bi),liq:bi(M.liquidacoes_bi),realizado:usd(real)};
+const RAW={var24:M.var24,var7:M.var7};
+document.querySelectorAll('[data-f]').forEach(el=>{const f=el.dataset.f;el.textContent=F[f];if(el.hasAttribute('data-tone')){el.classList.toggle('neg',RAW[f]<0);el.classList.toggle('pos',RAW[f]>0);}});
+const vw=document.getElementById('vword');vw.textContent=rot;vw.classList.add(nivel);
+document.getElementById('vmean').textContent={bad:'A maioria dos sinais aponta para baixo. Para quem está começando, o mais seguro é não comprar tudo de uma vez e esperar o preço mostrar força.',warn:'Os sinais estão divididos. Não há vantagem clara para comprar ou vender agora.',ok:'A maioria dos sinais melhorou. Compras graduais passam a ter o cenário a favor.'}[nivel];
+const mk=(host,pctv)=>{const m=document.createElement('span');m.className='mark';m.style.left=Math.max(0,Math.min(100,pctv))+'%';host.appendChild(m);};
+mk(document.getElementById('gauge'),(media+2)/4*100);
+mk(document.getElementById('fear'),M.medo);
+document.querySelectorAll('[data-sig]').forEach(el=>{const r=D.sinais.find(s=>s.id===el.dataset.sig);const box=document.createElement('span');box.className='segs';for(let i=-2;i<=2;i++){const s=document.createElement('span');s.className='seg'+((r.leitura<0&&i<0&&i>=r.leitura)?' b':(r.leitura>0&&i>0&&i<=r.leitura)?' o':i===0?' m':'');box.appendChild(s);}const t=document.createElement('span');t.textContent=r.rotulo;el.append(box,t);el.setAttribute('aria-label',r.pilar+': '+r.rotulo);});
+document.querySelectorAll('[data-ck]').forEach(el=>{const r=D.checklist.find(c=>c.id===el.dataset.ck);el.textContent=r.estado;el.classList.toggle('ok',r.ok===1);});
+document.querySelectorAll('[data-p]').forEach(el=>{const r=D.parcelas.find(c=>c.id===el.dataset.p);el.textContent=nf(r.min)+' a '+nf(r.max);});
+document.querySelectorAll('[data-c]').forEach(el=>{const [id,f]=el.dataset.c.split('.');el.textContent=nf(D.cenarios.find(c=>c.id===id)[f]);});
+const tb=document.getElementById('zonas-tb');D.niveis.forEach(z=>{const tr=document.createElement('tr');[z.rotulo,nf(z.min),nf(z.max),z.lado,z.motivo].forEach(c=>{const td=document.createElement('td');td.textContent=c;tr.appendChild(td);});tb.appendChild(tr);});
+
+const NS='http://www.w3.org/2000/svg';
+const S=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const a in attrs)e.setAttribute(a,attrs[a]);if(parent)parent.appendChild(e);return e;};
+function tipFor(el){const t=document.createElement('div');t.className='tip';t.hidden=true;el.appendChild(t);return{show(ev,title,lines){t.replaceChildren();const h=document.createElement('strong');h.textContent=title;t.appendChild(h);lines.forEach(l=>{const s=document.createElement('span');s.textContent=l;t.appendChild(s);});t.hidden=false;const b=el.getBoundingClientRect();let x=ev.clientX-b.left+12,y=ev.clientY-b.top+14;if(x+t.offsetWidth>b.width)x=Math.max(0,b.width-t.offsetWidth);if(y+t.offsetHeight>b.height)y=Math.max(0,ev.clientY-b.top-t.offsetHeight-12);t.style.left=x+'px';t.style.top=y+'px';},hide(){t.hidden=true;}};}
+let simV=P;
+function drawEscada(){
+  const el=document.getElementById('escada');el.replaceChildren();
+  const W=el.clientWidth||600,H=520,ml=112,mr=6,mt=24,mb=14;
+  const lo=Math.min(...D.niveis.map(z=>z.min))-1500,hi=Math.max(...D.niveis.map(z=>z.max))+1500;
+  const y=v=>mt+(hi-v)/(hi-lo)*(H-mt-mb);
+  const svg=S('svg',{width:W,height:H,role:'img','aria-label':'Mapa de preço com as zonas de liquidez acima e abaixo do preço atual do Bitcoin'},el);
+  const tip=tipFor(el);const maxBar=Math.max(40,(W-ml-mr)*0.3);
+  D.niveis.forEach(z=>{
+    const y1=y(z.max),y0=y(z.min),h=Math.max(6,y0-y1),yc=(y0+y1)/2,bw=maxBar*z.forca/3,mid=(z.min+z.max)/2;
+    const g=S('g',{},svg);
+    S('rect',{x:ml,y:yc-h/2,width:bw,height:h,rx:3,fill:z.lado==='acima'?'var(--above)':'var(--accent)'},g);
+    const a=S('text',{class:'t tn',x:ml-8,y:yc,dy:'0.35em','text-anchor':'end'},g);a.textContent=faixa(z);
+    const lab=S('text',{class:'t tm',x:ml+bw+8,y:yc,dy:'0.35em'},g);lab.textContent=z.rotulo;
+    const avail=W-mr-(ml+bw+8);let s=z.rotulo;while(s.length>3&&lab.getComputedTextLength()>avail){s=s.slice(0,-2);lab.textContent=s+'…';}
+    const hh=Math.max(h,22);const hit=S('rect',{x:0,y:yc-hh/2,width:W,height:hh,fill:'transparent'},g);
+    hit.addEventListener('pointermove',ev=>tip.show(ev,faixa(z)+' · '+z.rotulo,[(z.lado==='acima'?'Acima do preço atual: ':'Abaixo do preço atual: ')+pct((mid/P-1)*100),z.motivo]));
+    hit.addEventListener('pointerleave',tip.hide);
+  });
+  const linha=(v,cls,txt,below)=>{const g=S('g',{class:cls,'pointer-events':'none'},svg);S('line',{x1:0,x2:W,y1:y(v),y2:y(v)},g);const t=S('text',{class:'t halo tn',x:W-mr,y:y(v)+(below?15:-6),'text-anchor':'end'},g);t.textContent=txt;};
+  linha(P,'now','Preço agora · '+nf(P),false);
+  if(Math.abs(simV-P)>=100&&simV>lo&&simV<hi)linha(simV,'simline','Simulação · '+nf(simV),simV<P);
+}
+function drawCustos(){
+  const el=document.getElementById('custos-chart');el.replaceChildren();
+  const W=el.clientWidth||600,rh=44,mt=28,H=mt+D.custos.length*rh+4;
+  const max=Math.max(...D.custos.map(c=>c.valor))*1.02;const x=v=>v/max*(W-2);
+  const svg=S('svg',{width:W,height:H,role:'img','aria-label':'Preços médios de compra de cada grupo comparados ao preço atual do Bitcoin'},el);
+  const tip=tipFor(el);
+  D.custos.forEach((c,i)=>{const y0=mt+i*rh,d=(c.valor/P-1)*100;const g=S('g',{},svg);
+    const a=S('text',{class:'t',x:0,y:y0+12},g);a.textContent=c.grupo;
+    const b=S('text',{class:'t tm tn',x:W-2,y:y0+12,'text-anchor':'end'},g);b.textContent=nf(c.valor)+' · '+pct(d);
+    S('rect',{x:0,y:y0+19,width:x(c.valor),height:10,rx:3,fill:'var(--above)'},g);
+    const hit=S('rect',{x:0,y:y0,width:W,height:rh-4,fill:'transparent'},g);
+    hit.addEventListener('pointermove',ev=>tip.show(ev,c.grupo,['US$ '+nf(c.valor)+' ('+pct(d)+' em relação ao preço atual)',c.nota]));
+    hit.addEventListener('pointerleave',tip.hide);});
+  const g=S('g',{class:'now','pointer-events':'none'},svg);S('line',{x1:x(P),x2:x(P),y1:mt-6,y2:H},g);
+  const t=S('text',{class:'t halo tn',x:x(P),y:12,'text-anchor':'middle'},g);t.textContent='Preço agora · '+nf(P);
+}
+const r=document.getElementById('simr');
+function sim(){
+  simV=+r.value;document.getElementById('simv').textContent=usd(simV);
+  const up=D.niveis.filter(z=>z.min>simV).sort((a,b)=>a.min-b.min)[0];
+  const dn=D.niveis.filter(z=>z.max<simV).sort((a,b)=>b.max-a.max)[0];
+  document.getElementById('simup').textContent=up?faixa(up)+' ('+pct((up.min/simV-1)*100)+') · '+up.rotulo:'—';
+  document.getElementById('simdn').textContent=dn?faixa(dn)+' ('+pct((dn.max/simV-1)*100)+') · '+dn.rotulo:'—';
+  const hit=D.cenarios.filter(c=>simV>=c.entrada_min&&simV<=c.entrada_max).map(c=>c.nome);
+  document.getElementById('simplan').textContent=hit.length?hit.join(' e '):'Nenhum. O preço estaria fora das faixas de entrada.';
+  drawEscada();
+}
+r.value=P;r.addEventListener('input',sim);
+document.getElementById('simreset').addEventListener('click',()=>{r.value=P;sim();});
+sim();drawCustos();
+let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{drawEscada();drawCustos();},80);}).observe(document.querySelector('.wrap'));
+</script>
+</body></html>
