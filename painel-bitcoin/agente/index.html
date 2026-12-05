@@ -26,7 +26,7 @@ h1 span{color:var(--cyan)}
 .scene{position:relative;flex:1;min-height:420px;cursor:crosshair;overflow:hidden;touch-action:manipulation}
 .fig{position:absolute;left:50%;top:0;height:100%;aspect-ratio:1126/1397;transform:translateX(-50%);max-width:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 6%);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 6%);-webkit-mask-composite:source-in;mask-composite:intersect}
 .fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;user-select:none}
-.fig.nogl img{opacity:1}
+.fig.nogl #src{opacity:1}
 .fig.nogl #gl{display:none}
 .clab{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .7s ease}
 .clab.on{opacity:1}
@@ -74,7 +74,15 @@ input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);bo
 
 <div class="scene" id="scene" aria-label="Agente de inteligência artificial feito de partículas. Ele vira a cabeça para acompanhar o cursor.">
 <div class="fig" id="fig">
-<img id="src" alt="" src="img/centro-full.webp">
+<img id="src" class="pose" alt="" data-k="centro" src="img/centro.webp">
+<img class="pose" alt="" data-k="cima" src="img/cima.webp">
+<img class="pose" alt="" data-k="baixo" src="img/baixo.webp">
+<img class="pose" alt="" data-k="esquerda" src="img/esquerda.webp">
+<img class="pose" alt="" data-k="direita" src="img/direita.webp">
+<img class="pose" alt="" data-k="cima-esquerda" src="img/cima-esquerda.webp">
+<img class="pose" alt="" data-k="cima-direita" src="img/cima-direita.webp">
+<img class="pose" alt="" data-k="baixo-esquerda" src="img/baixo-esquerda.webp">
+<img class="pose" alt="" data-k="baixo-direita" src="img/baixo-direita.webp">
 <canvas id="gl"></canvas>
 <canvas id="fx"></canvas>
 <div class="clab" id="clab"></div>
@@ -118,8 +126,13 @@ const clab=document.getElementById('clab'),chartBtn=document.getElementById('cha
 /* ---------- Corpo: milhões de partículas na placa de vídeo, cada uma com um lugar no ser e um lugar no gráfico ---------- */
 const gl=glc.getContext('webgl',{alpha:false,antialias:false});
 const GAIN=1.1,BLOOM=.8,THR=140,GM=1.5,SAT=1.35;
-const CHEST=[.502,.913],HEAD=[.505,.385],HR=[.205,.24],COREP=[.493,.439];
-var N=qn('n',5000000),count=0,chunks=[],job=0,HF=null,px=null,cdf=null,IW=0,IH=0,BG=[1,10,25],total=0,edgeMap=null,EW=0,EH=0;
+const CHEST=[.502,.913],HEAD=[.505,.385],COREP=[.493,.439];
+/* Centro do brilho laranja em cada pose (fração da largura e da altura), medido nas imagens. Grade 3x3: linha = cima/centro/baixo, coluna = esquerda/centro/direita. */
+const CORE={'centro':[.493,.439],'cima':[.473,.242],'baixo':[.497,.526],'esquerda':[.383,.406],'direita':[.617,.406],'cima-esquerda':[.41,.271],'cima-direita':[.589,.271],'baixo-esquerda':[.4,.48],'baixo-direita':[.599,.48]};
+const GRID=[['cima-esquerda','cima','cima-direita'],['esquerda','centro','direita'],['baixo-esquerda','baixo','baixo-direita']];
+const ORDER=['cima-esquerda','cima','cima-direita','esquerda','centro','direita','baixo-esquerda','baixo','baixo-direita'];
+const TYW=2048,TXW=512,TXH=1024;var tY=null,tX=null,tI=null,TOT=new Float32Array(9),PW=900,PH=1117,PK=[4,4,4,4],PWT=[1,0,0,0],coreOff=[0,0],mouse={x:-9,y:-9,on:0},ripple={x:.5,y:.5,t:-99};
+var N=qn('n',5000000),count=0,chunks=[],job=0,HF=null,IW=900,IH=1117,BG=[1,10,25],total=0;
 var pP,pB,pC,quad,fbA,fbB,fbC,CW=0,CH=0,BW=0,BH=0,psize=1.5,gain=1,W=0,H=0,DPR=1;
 var MODE='load',uE=0,uC=0,tween=null,look={x:0,y:0},lookT={x:0,y:0},lastMove=-1e9,level=0,talk=0,speaking=false,pulse=0;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
@@ -127,26 +140,39 @@ function program(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};p.u=n=>U[n]||(U[n]=gl.getUniformLocation(p,n));return p;}
 const QV='attribute vec2 q;varying vec2 uv;void main(){uv=q*.5+.5;gl_Position=vec4(q,0.,1.);}';
 const VS=`attribute vec4 a;attribute vec4 e;attribute vec4 f;
-uniform float t,s,m,uE,uC,lvl,asp;uniform vec2 lk,chest,head,hr,corep;varying vec3 vc;
+uniform float t,s,m,uE,uC,lvl,asp,mon,rt;uniform vec2 lk,chest,corep,coff,ms,rp;uniform vec4 pk,pw;uniform sampler2D tY,tX,tI;varying vec3 vc;
+float u16(vec4 c){return (c.r*65280.+c.g*255.)/65535.;}
+/* onde esta partícula fica na pose k, e que cor a imagem tem ali */
+void pose(float k,vec2 uv,vec2 j,out vec2 pos,out vec3 col){
+  float y=u16(texture2D(tY,vec2(uv.x,(k+.5)/9.)))+j.y/1024.;vec2 o=vec2(mod(k,3.),floor(k/3.))/3.;
+  float x=u16(texture2D(tX,o+vec2(clamp(uv.y,.002,.998),clamp(y,.001,.999))/3.))+j.x/900.;
+  pos=vec2(x,y);vec3 c=texture2D(tI,o+clamp(pos,.001,.999)/3.).rgb;float mx=max(max(c.r,c.g),max(c.b,.02));c=pow(c/mx,vec3(1.35));col=c*3./(c.r+c.g+c.b);}
 float ez(float k){return k<.5?4.*k*k*k:1.-pow(-2.*k+2.,3.)/2.;}
 void main(){
-  float r1=e.a,r2=fract(sin(dot(a.xy,vec2(12.9898,78.233)))*43758.5453),edge=f.a;
-  vec3 col=e.rgb*3.;
-  // lugar no ser, com a cabeça virando em profundidade para onde o olhar aponta
-  vec2 P=a.xy;vec2 d=(P-head)/hr;float z=sqrt(max(0.,1.-dot(d,d)));float wh=smoothstep(.78,.56,P.y);
-  vec2 sn=sin(lk),cs=cos(lk);
-  vec2 dd=vec2(d.x*mix(1.,cs.x,z)+z*sn.x*.95,d.y*mix(1.,cs.y,z)+z*sn.y*.95);
-  P=mix(P,head+dd*hr+lk*vec2(.035,.02),wh);
+  float r1=e.a,r2=e.r,edge=smoothstep(.07,.0,min(a.y,1.-a.y));
+  vec2 P0=vec2(0.);vec3 col=vec3(0.);vec2 jit=vec2(e.g,e.b)-.5;
+  for(int i=0;i<4;i++){if(pw[i]>.001){vec2 q;vec3 c;pose(pk[i],a.xy,jit,q,c);P0+=q*pw[i];col+=c*pw[i];}}
+  // lugar no ser: cada pose é reconstruída da própria imagem; ao virar, as partículas migram de uma para a outra
+  float isCore=step(col.b*1.6,col.r)*smoothstep(.78,.5,P0.y);
+  vec2 P=P0;
+  // corpo vivo: respira, inclina de leve para o lado do olhar
+  float low=smoothstep(.5,.95,P0.y);
+  P.y-=m*4.*sin(t*1.25)*low;P.x+=(P0.x-.5)*m*5.*sin(t*1.25)*low;
   // fala: o núcleo laranja se agita e brilha só enquanto ele fala
-  float isCore=step(e.b*1.6,e.r)*smoothstep(.78,.5,a.y);
-  vec2 cd=P-(corep+vec2(sn.x*hr.x,sn.y*hr.y)*.9);
+  vec2 cd=P-(corep+coff);
   P+=isCore*lvl*(normalize(cd+.0001)*(.012*sin(t*9.+r1*30.+length(cd)*60.))+vec2(cos(r1*40.+t*5.),sin(r2*40.+t*6.))*.006);
   float bright=1.+isCore*lvl*1.3;
   // luz do peito sempre pulsando
-  float pc=smoothstep(.11,0.,distance(a.xy*vec2(1.,asp),chest*vec2(1.,asp)));bright*=1.+pc*(.35+.35*sin(t*2.6));
+  float pc=smoothstep(.11,0.,distance(P0*vec2(1.,asp),chest*vec2(1.,asp)));bright*=1.+pc*(.35+.35*sin(t*2.6));
+  // reage ao cursor: as partículas perto dele se afastam em redemoinho e acendem
+  vec2 md=(P-ms)*vec2(1.,asp);float ml=length(md);float mf=mon*smoothstep(.13,0.,ml);
+  P+=(normalize(md+.0001)*.022+vec2(-md.y,md.x)*.35)*mf/vec2(1.,asp);bright*=1.+mf*1.1;
+  // toque: uma onda atravessa o corpo inteiro
+  vec2 rd=(P-rp)*vec2(1.,asp);float rl=length(rd);float rw=exp(-pow((rl-rt*.55)*14.,2.))*max(0.,1.-rt*.8);
+  P+=normalize(rd+.0001)*rw*.016/vec2(1.,asp);bright*=1.+rw*1.4;
   vec2 T=P;float k;
   if(uC>0.){T=a.zw;col=f.rgb*3.;k=clamp(uC*1.75-(r1*.3+(T.x)*.4),0.,1.);bright=1.;}
-  else k=clamp(uE*1.85-(r1*.32+distance(a.xy,chest)*.5),0.,1.);
+  else k=clamp(uE*1.85-(r1*.32+distance(P0,chest)*.5),0.,1.);
   float ke=ez(k);
   // sai do peito (ou volta para ele) em espiral
   vec2 v=(T-chest)*vec2(1.,asp);float ang=(1.-ke)*(1.3+1.7*r2);float ca=cos(ang),sa=sin(ang);
@@ -154,7 +180,7 @@ void main(){
   // vida: tremor constante, mais forte no contorno, que também solta faíscas
   float al=mix(.35,1.,r2)*(1.+2.6*edge*(.5+.5*sin(t*(.6+r1)+r2*20.)))*(uC>0.?.45:1.);
   float an=r1*6.2832+t*(.5+r2*1.6);pos+=vec2(cos(an),sin(an*1.3+r2*4.))*m*al*step(.999,k);
-  float sp=fract(t*(.12+r1*.2)+r2);vec2 od=normalize(a.xy-vec2(.5,.5)+.0001);
+  float sp=fract(t*(.12+r1*.2)+r2);vec2 od=normalize(P0-vec2(.5,.45)+.0001);
   pos+=od*edge*step(.72,r2)*sp*sp*.045*step(.999,k)*(1.-step(.0001,uC))*step(.0001,m);
   float fade=1.-edge*step(.72,r2)*sp*step(.0001,m)*(1.-step(.0001,uC));
   float tw=1.-.22*step(.0001,m)*(.5+.5*sin(t*(1.5+r1*3.)+r2*40.));
@@ -174,18 +200,30 @@ function target(w,h,hf){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,
   for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
   if(hf&&HF&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){HF=null;gl.deleteTexture(t);gl.deleteFramebuffer(f);return target(w,h,false);}return {f,t,w,h};}
-/* lê a imagem do ser: os pontos de luz nítidos viram partículas; o brilho difuso nasce do brilho delas */
-function readImage(){
-  IW=im.naturalWidth;IH=im.naturalHeight;const c=document.createElement('canvas');c.width=IW;c.height=IH;
-  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);px=g.getImageData(0,0,IW,IH).data;
-  let r=0,gg=0,b=0,k=0;for(let y=0;y<24;y++)for(let x=0;x<24;x++){for(const [X,Y] of [[x,y],[IW-1-x,y]]){const i=(Y*IW+X)*4;r+=px[i];gg+=px[i+1];b+=px[i+2];k++;}}
-  BG=[r/k,gg/k,b/k];cdf=new Float64Array(IW*IH);total=0;
-  const cs=10;EW=Math.ceil(IW/cs);EH=Math.ceil(IH/cs);const cm=new Float32Array(EW*EH),cn=new Float32Array(EW*EH);
-  for(let i=0,j=0;j<IW*IH;i+=4,j++){const L=px[i]+px[i+1]+px[i+2];total+=L>THR?Math.pow((L-THR)/(765-THR),GM):0;cdf[j]=total;const e=(((j/IW)|0)/cs|0)*EW+((j%IW)/cs|0);cm[e]+=L;cn[e]++;}
-  // contorno: células acesas que encostam no escuro (e as faíscas soltas do lado de fora)
-  edgeMap=new Uint8Array(EW*EH);const lit=(x,y)=>x>=0&&y>=0&&x<EW&&y<EH&&cm[y*EW+x]/cn[y*EW+x]>105;
-  for(let y=0;y<EH;y++)for(let x=0;x<EW;x++){let e=!lit(x,y);for(let dy=-1;dy<=1&&!e;dy++)for(let dx=-1;dx<=1;dx++)if(!lit(x+dx,y+dy)){e=true;break;}edgeMap[y*EW+x]=e?255:0;}
+/* Lê as 9 poses. De cada uma guarda duas tabelas: em que altura cai cada fatia da luz, e em que ponto de cada linha.
+   A mesma partícula usa a mesma fatia em todas as poses: quem está no contorno esquerdo vai para o contorno esquerdo. */
+function tex(w,h,data,filter){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,filter],[gl.TEXTURE_MAG_FILTER,filter],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);if(data instanceof Uint8Array)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data);return t;}
+function readPoses(){
+  const imgs={};document.querySelectorAll('img.pose').forEach(i=>{if(i.naturalWidth)imgs[i.dataset.k]=i;});const base=imgs.centro;PW=base.naturalWidth;PH=base.naturalHeight;IW=PW;IH=PH;
+  const atlas=document.createElement('canvas');atlas.width=PW*3;atlas.height=PH*3;const ag=atlas.getContext('2d',{willReadFrequently:true});
+  const dY=new Uint8Array(TYW*9*4),dX=new Uint8Array(TXW*3*TXH*3*4),put=(d,o,v)=>{const q=Math.max(0,Math.min(65535,Math.round(v*65535)));d[o]=q>>8;d[o+1]=q&255;d[o+3]=255;};
+  ORDER.forEach((name,k)=>{const img=imgs[name]||base,ox=(k%3)*PW,oy=((k/3)|0)*PH;ag.drawImage(img,ox,oy,PW,PH);const px=ag.getImageData(ox,oy,PW,PH).data;
+    if(name==='centro'){let r=0,g=0,b=0,n=0;for(let y=0;y<24;y++)for(let x=0;x<24;x++)for(const X of [x,PW-1-x]){const i=(y*PW+X)*4;r+=px[i];g+=px[i+1];b+=px[i+2];n++;}BG=[r/n,g/n,b/n];}
+    // peso de cada pixel: só os pontos de luz nítidos
+    const rows=new Float64Array(TXH+1),row=new Float64Array(PW+1);let tot=0;const tx0=(k%3)*TXW,ty0=((k/3)|0)*TXH;
+    for(let r=0;r<TXH;r++){const y=Math.min(PH-1,(r+.5)*PH/TXH|0);row[0]=0;for(let x=0;x<PW;x++){const i=(y*PW+x)*4,L=px[i]+px[i+1]+px[i+2];row[x+1]=row[x]+(L>THR?Math.pow((L-THR)/(765-THR),GM):0)+1e-7;}
+      const rt=row[PW];rows[r+1]=rows[r]+rt;tot+=rt;let x=0;
+      for(let q=0;q<TXW;q++){const u=(q+.5)/TXW*rt;while(x<PW-1&&row[x+1]<u)x++;const d=row[x+1]-row[x];put(dX,((ty0+r)*TXW*3+tx0+q)*4,(x+(d>0?(u-row[x])/d:.5))/PW);}}
+    let r=0;for(let q=0;q<TYW;q++){const u=(q+.5)/TYW*tot;while(r<TXH-1&&rows[r+1]<u)r++;const d=rows[r+1]-rows[r];put(dY,(k*TYW+q)*4,(r+(d>0?(u-rows[r])/d:.5))/TXH);}
+    TOT[k]=tot*PH/TXH;});
+  tY=tex(TYW,9,dY,gl.NEAREST);tX=tex(TXW*3,TXH*3,dX,gl.NEAREST);tI=tex(0,0,atlas,gl.LINEAR);total=TOT[4];
 }
+/* mistura as poses vizinhas conforme o olhar (x e y de -1 a 1); perto de uma pose, ela "puxa" o ser para si */
+function updatePose(){const mag=v=>{const a=Math.max(0,Math.min(1,(v-.3)/.4));return a*a*a*(a*(a*6-15)+10);};
+  const gx=Math.max(0,Math.min(2,look.x+1)),gy=Math.max(0,Math.min(2,look.y+1)),i0=Math.min(1,gx|0),j0=Math.min(1,gy|0),fx=mag(gx-i0),fy=mag(gy-j0);
+  PK=[j0*3+i0,j0*3+i0+1,(j0+1)*3+i0,(j0+1)*3+i0+1];PWT=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];
+  coreOff=[0,0];total=0;for(let i=0;i<4;i++){const c=CORE[ORDER[PK[i]]];coreOff[0]+=(c[0]-COREP[0])*PWT[i];coreOff[1]+=(c[1]-COREP[1])*PWT[i];total+=TOT[PK[i]]*PWT[i];}calib();}
 /* gráfico: mapa de liquidez do Bitcoin (retrato de 05/12/2026) desenhado pelas mesmas partículas */
 const PMIN=38000,PMAX=51000,X0=.24,X1=.85,AX=.2,yP=p=>.86-(p-PMIN)/(PMAX-PMIN)*.72;
 const CITEMS=[
@@ -220,17 +258,16 @@ function buildLabels(){const L=[],add=(x,y,txt,cls,col)=>{const d=document.creat
   add(X0,yP(39400)+.022,'Bolsão de compradores · 39,4 a 40 mil','nm','#7ff0b4');
   clab.replaceChildren(...L);}
 const CH_N=1000000;
-/* monta em blocos de 1 milhão (16 bytes por partícula) para não travar a página */
+/* cada partícula guarda só a sua fatia da luz (2 números), o lugar no gráfico e sorteios: 16 bytes */
 function build(done){
-  const my=++job,M=IW*IH,o={};for(const c of chunks){gl.deleteBuffer(c.bp);gl.deleteBuffer(c.be);}chunks=[];count=0;let q=0,lo=0;
+  const my=++job,o={};for(const c of chunks){gl.deleteBuffer(c.bp);gl.deleteBuffer(c.be);}chunks=[];count=0;let q=0;
   (function step(){
     if(my!==job)return;const n=Math.min(CH_N,N-q);if(n<=0){showInfo();done&&done();return;}
     const P=new Uint16Array(n*4),E=new Uint8Array(n*8);
-    for(let j=0;j<n;j++,q++){const u=(q+Math.random())/N*total;while(lo<M-1&&cdf[lo]<u)lo++;
-      const x=lo%IW,y=(lo/IW)|0,i=lo*4,mx=Math.max(px[i],px[i+1],px[i+2])||1,a=Math.pow(px[i]/mx,SAT),b2=Math.pow(px[i+1]/mx,SAT),c2=Math.pow(px[i+2]/mx,SAT),k=255/(a+b2+c2);
-      chartPoint(o);
-      P[j*4]=((x+Math.random())/IW)*65535;P[j*4+1]=((y+Math.random())/IH)*65535;P[j*4+2]=o.x*65535;P[j*4+3]=o.y*65535;
-      E[j*8]=a*k;E[j*8+1]=b2*k;E[j*8+2]=c2*k;E[j*8+3]=Math.random()*255;E[j*8+4]=o.r;E[j*8+5]=o.g;E[j*8+6]=o.b;E[j*8+7]=edgeMap[((y/10)|0)*EW+((x/10)|0)];}
+    for(let j=0;j<n;j++,q++){chartPoint(o);
+      // sequência de baixa discrepância: cobre a figura por igual, sem amontoados nem buracos
+      P[j*4]=((q*0.7548776662466927)%1)*65535;P[j*4+1]=((q*0.5698402909980532)%1)*65535;P[j*4+2]=o.x*65535;P[j*4+3]=o.y*65535;
+      E[j*8]=Math.random()*255;E[j*8+1]=Math.random()*255;E[j*8+2]=Math.random()*255;E[j*8+3]=Math.random()*255;E[j*8+4]=o.r;E[j*8+5]=o.g;E[j*8+6]=o.b;E[j*8+7]=0;}
     const bp=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp);gl.bufferData(gl.ARRAY_BUFFER,P,gl.STATIC_DRAW);
     const be=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,be);gl.bufferData(gl.ARRAY_BUFFER,E,gl.STATIC_DRAW);
     if(gl.getError()===gl.OUT_OF_MEMORY){N=count;calib();showInfo();done&&done();return;}
@@ -252,7 +289,11 @@ function drawGL(t,motion){
   gl.useProgram(pP);const aA=gl.getAttribLocation(pP,'a'),aE=gl.getAttribLocation(pP,'e'),aF=gl.getAttribLocation(pP,'f');gl.enableVertexAttribArray(aA);gl.enableVertexAttribArray(aE);gl.enableVertexAttribArray(aF);
   gl.uniform1f(pP.u('t'),t);gl.uniform1f(pP.u('s'),psize);gl.uniform1f(pP.u('g'),gain);gl.uniform1f(pP.u('m'),motion?1.3/Math.min(CW,CH):0);
   gl.uniform1f(pP.u('uE'),uE);gl.uniform1f(pP.u('uC'),uC);gl.uniform1f(pP.u('lvl'),level*talk);gl.uniform1f(pP.u('asp'),IH/IW);
-  gl.uniform2f(pP.u('lk'),look.x,look.y);gl.uniform2f(pP.u('chest'),CHEST[0],CHEST[1]);gl.uniform2f(pP.u('head'),HEAD[0],HEAD[1]);gl.uniform2f(pP.u('hr'),HR[0],HR[1]);gl.uniform2f(pP.u('corep'),COREP[0],COREP[1]);
+  gl.uniform2f(pP.u('lk'),look.x,look.y);gl.uniform2f(pP.u('chest'),CHEST[0],CHEST[1]);gl.uniform2f(pP.u('corep'),COREP[0],COREP[1]);gl.uniform2f(pP.u('coff'),coreOff[0],coreOff[1]);
+  gl.uniform2f(pP.u('ms'),mouse.x,mouse.y);gl.uniform1f(pP.u('mon'),mouse.on);gl.uniform2f(pP.u('rp'),ripple.x,ripple.y);gl.uniform1f(pP.u('rt'),Math.min(9,t-ripple.t));
+  gl.uniform4f(pP.u('pk'),PK[0],PK[1],PK[2],PK[3]);gl.uniform4f(pP.u('pw'),PWT[0],PWT[1],PWT[2],PWT[3]);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tY);gl.uniform1i(pP.u('tY'),2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tX);gl.uniform1i(pP.u('tX'),3);
+  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tI);gl.uniform1i(pP.u('tI'),4);gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
   for(const c of chunks){gl.bindBuffer(gl.ARRAY_BUFFER,c.bp);gl.vertexAttribPointer(aA,4,gl.UNSIGNED_SHORT,true,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,c.be);gl.vertexAttribPointer(aE,4,gl.UNSIGNED_BYTE,true,8,0);gl.vertexAttribPointer(aF,4,gl.UNSIGNED_BYTE,true,8,4);gl.drawArrays(gl.POINTS,0,c.n);}
   gl.disable(gl.BLEND);gl.disableVertexAttribArray(aE);gl.disableVertexAttribArray(aF);
@@ -279,16 +320,18 @@ document.getElementById('replay').addEventListener('click',()=>{if(MODE==='chart
 
 /* ---------- Olhar: a cabeça acompanha o cursor e o toque ---------- */
 function setPose(){lookT.x=0;lookT.y=0;lastMove=-1e9;}
+function figPos(e){const r=fig.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};}
 function lookAt(clientX,clientY){const r=fig.getBoundingClientRect(),hx=r.left+r.width*HEAD[0],hy=r.top+r.height*HEAD[1];
-  lookT.x=Math.max(-.5,Math.min(.5,(clientX-hx)/(r.width*.6)*.5));lookT.y=Math.max(-.3,Math.min(.3,(clientY-hy)/(r.height*.5)*.3));lastMove=performance.now();}
-scene.addEventListener('pointermove',e=>{if(MODE==='agent'&&!RM.matches)lookAt(e.clientX,e.clientY);});
+  // escolhe uma das 9 direções (com folga para não ficar trocando na fronteira): ele sempre termina o giro, nunca para no meio
+  const snap=(v,cur)=>{const lim=cur===0?.5:.3;return v>lim?1:v<-lim?-1:(cur!==0&&Math.sign(v)===cur&&Math.abs(v)>.3?cur:0);};
+  lookT.x=snap((clientX-hx)/(r.width*.6),lookT.x);lookT.y=snap((clientY-hy)/(r.height*.42),lookT.y);lastMove=performance.now();}
+scene.addEventListener('pointermove',e=>{if(MODE!=='agent'||RM.matches)return;lookAt(e.clientX,e.clientY);const p=figPos(e);mouse.x=p.x;mouse.y=p.y;mouse.t=performance.now();});
 scene.addEventListener('pointerdown',e=>{
   if(e.button>0||MODE!=='agent')return;lookAt(e.clientX,e.clientY);if(RM.matches){look.x=lookT.x;look.y=lookT.y;}hint.style.opacity=0;
-  const b=scene.getBoundingClientRect(),p=document.createElement('div');p.className='ping';p.style.left=(e.clientX-b.left)+'px';p.style.top=(e.clientY-b.top)+'px';scene.appendChild(p);setTimeout(()=>p.remove(),700);
+  const p=figPos(e);if(!RM.matches){ripple.x=p.x;ripple.y=p.y;ripple.t=(performance.now()-t0)/1000;}
 });
-scene.addEventListener('pointerleave',()=>{lastMove=performance.now()-3500;});
-function coreNow(){const dx=(COREP[0]-HEAD[0])/HR[0],dy=(COREP[1]-HEAD[1])/HR[1],z=Math.sqrt(Math.max(0,1-dx*dx-dy*dy));
-  return {x:HEAD[0]+(dx*(1+(Math.cos(look.x)-1)*z)+z*Math.sin(look.x)*.95)*HR[0]+look.x*.035,y:HEAD[1]+(dy*(1+(Math.cos(look.y)-1)*z)+z*Math.sin(look.y)*.95)*HR[1]+look.y*.02};}
+scene.addEventListener('pointerleave',()=>{lastMove=performance.now()-3500;mouse.t=-1e9;});
+function coreNow(){return {x:COREP[0]+coreOff[0],y:COREP[1]+coreOff[1]};}
 
 /* ---------- Efeito de fala por cima do núcleo: rede de luz e ondas, só enquanto ele fala ---------- */
 const NP=150,PL=[];
@@ -301,8 +344,10 @@ function frame(now){
   lvT=Math.max(base,pulse);pulse*=Math.pow(0.02,dt);level+=(lvT-level)*Math.min(1,dt*(lvT>level?18:6));
   talk+=((speaking&&MODE==='agent'?1:0)-talk)*Math.min(1,dt*(speaking?6:2.5));
   // olhar: segue o cursor; parado, passeia devagar; falando, encara quem ouve
-  if(motion){let tx=lookT.x,ty=lookT.y;if(speaking||MODE!=='agent'){tx=0;ty=0;}else if(now-lastMove>4000){tx=.16*Math.sin(t*.37)+.07*Math.sin(t*.9);ty=.07*Math.sin(t*.29+1);}
-    const k=Math.min(1,dt*4.2);look.x+=(tx-look.x)*k;look.y+=(ty-look.y)*k;}
+  if(motion){let tx=lookT.x,ty=lookT.y;if(speaking||MODE!=='agent'){tx=0;ty=0;}else if(now-lastMove>4000){const a=Math.sin(t*.31),b=Math.sin(t*.23+2);tx=a>.75?1:a<-.75?-1:0;ty=b>.85?1:b<-.85?-1:0;}
+    const k=Math.min(1,dt*3.4);look.x+=(tx-look.x)*k;look.y+=(ty-look.y)*k;}
+  mouse.on+=((MODE==='agent'&&motion&&now-(mouse.t||-1e9)<2500?1:0)-mouse.on)*Math.min(1,dt*5);
+  if(gl&&pP&&tY)updatePose();
   if(gl&&pP)drawGL(t,motion);
   cx.clearRect(0,0,W,H);
   if(talk>0.005||rings.length){
@@ -330,11 +375,11 @@ function frame(now){
 }
 function boot(){
   if(!gl){fig.classList.add('nogl');MODE='agent';pinfo.textContent='Este navegador não liberou o WebGL; mostrando a imagem parada.';requestAnimationFrame(frame);return;}
-  try{setupGL();readImage();buildLabels();new ResizeObserver(size).observe(fig);size();requestAnimationFrame(frame);
+  try{setupGL();readPoses();buildLabels();new ResizeObserver(size).observe(fig);size();requestAnimationFrame(frame);
     build(()=>{if(MODE==='load'){MODE='ready';startIntro();}});}
   catch(e){fig.classList.add('nogl');MODE='agent';pinfo.textContent='Não consegui montar as partículas neste aparelho; mostrando a imagem parada.';}
 }
-if(im.complete&&im.naturalWidth)boot();else im.addEventListener('load',boot,{once:true});
+Promise.all([...document.querySelectorAll('.fig img')].map(i=>i.complete?(i.naturalWidth?1:0):new Promise(r=>{i.addEventListener('load',r,{once:true});i.addEventListener('error',r,{once:true});}))).then(()=>{if(im.naturalWidth)boot();});
 
 /* ---------- Fala: voz do navegador, legenda palavra a palavra ---------- */
 let voice=null;
