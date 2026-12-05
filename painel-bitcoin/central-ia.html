@@ -49,7 +49,14 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .cs .fg{position:relative;flex:1;min-height:200px}
 .gl{margin:6px 0 2px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;font-size:12.5px;line-height:1.4}
 .gl dt{font-family:var(--mono);font-weight:600;color:var(--fg);white-space:nowrap}.gl dt.lo{color:var(--ok)}.gl dt.sh{color:var(--bad)}
-.gl dd{margin:0;color:#c9d4ec}.cs .fg canvas,.cs .fg .lb{position:absolute;inset:0;width:100%;height:100%}
+.gl dd{margin:0;color:#c9d4ec}
+.cs-btn{align-self:flex-start;font:600 13px var(--body);color:#2a0a0f;background:var(--bad);border:0;border-radius:999px;padding:8px 14px;cursor:pointer;min-height:36px}
+.cs-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#fomo{max-width:min(720px,94vw);max-height:88vh;width:100%;padding:0;border:1px solid rgba(255,93,108,.55);border-radius:14px;background:#0a1222;color:var(--fg);box-shadow:0 0 60px rgba(255,93,108,.15)}
+#fomo::backdrop{background:rgba(2,5,12,.8)}
+#fomo .k{color:var(--bad)}#fomo .hero b{color:var(--bad);text-shadow:0 0 24px rgba(255,93,108,.35)}
+.fq{list-style:none;padding:0!important}.fq li{display:flex;gap:10px;align-items:flex-start}.fq input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--ok);flex:none}
+.ag-fomo{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:12.5px;color:#ffd0d5;background:rgba(255,93,108,.1);border:1px solid rgba(255,93,108,.55);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}.cs .fg canvas,.cs .fg .lb{position:absolute;inset:0;width:100%;height:100%}
 .dk-bar{display:flex;align-items:center;gap:10px;padding:8px 14px 0}
 .dk-prog{flex:1;display:flex;gap:3px}.dk-prog i{flex:1;height:3px;border-radius:2px;background:rgba(140,160,200,.22);overflow:hidden;cursor:pointer}
 .dk-prog i b{display:block;height:100%;width:0;background:var(--accent)}.dk-prog i.d b{width:100%;background:rgba(79,195,255,.55)}
@@ -57,9 +64,9 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .dk-b{font:500 13px var(--mono);color:var(--fg);background:#0a1222;border:1px solid var(--line);border-radius:8px;min-width:32px;height:28px;padding:0 8px;cursor:pointer;white-space:nowrap}
 .dk-b:hover{border-color:var(--accent)}.dk-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .dk-fz[aria-pressed="true"]{color:#03101f;background:var(--accent);border-color:var(--accent)}
-@media (min-width:901px){.cs{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);grid-template-rows:1fr auto auto auto auto 1fr;column-gap:22px}
-  .cs .fg{grid-column:1;grid-row:1/7;min-height:280px}.cs .gl{grid-column:2;grid-row:4}.cs .k{grid-column:2;grid-row:2}.cs h3{grid-column:2;grid-row:3;font-size:18px;line-height:1.2}.cs p{grid-column:2;grid-row:5;align-self:start;font-size:13px;margin-top:6px}}
-@media (max-width:520px){.dk-bar{flex-wrap:wrap;padding:8px 10px 0}.dk-prog{flex-basis:100%;order:2}.dk-ctl{width:100%}.dk-n{margin-right:auto}.dk-b{min-width:40px;height:34px}.cs{padding:8px 10px 10px}.cs .fg{min-height:260px}}
+@media (min-width:901px){.cs{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);grid-template-rows:1fr auto auto auto auto auto 1fr;column-gap:22px}
+  .cs .fg{grid-column:1;grid-row:1/8;min-height:280px}.cs .gl{grid-column:2;grid-row:4}.cs .cs-btn{grid-column:2;grid-row:6;align-self:start;margin-top:6px}.cs .k{grid-column:2;grid-row:2}.cs h3{grid-column:2;grid-row:3;font-size:18px;line-height:1.2}.cs p{grid-column:2;grid-row:5;align-self:start;font-size:13px;margin-top:6px}}
+@media (max-width:520px){.gl{grid-template-columns:1fr;gap:2px}.gl dd{margin-bottom:6px}.dk-bar{flex-wrap:wrap;padding:8px 10px 0}.dk-prog{flex-basis:100%;order:2}.dk-ctl{width:100%}.dk-n{margin-right:auto}.dk-b{min-width:40px;height:34px}.cs{padding:8px 10px 10px}.cs .fg{min-height:260px}}
 .agir{border-left:1px solid var(--line);padding-left:16px;display:flex;flex-direction:column;gap:6px}
 .agir h2{margin:0;font-family:var(--display);font-weight:600;font-size:15px;color:var(--fg)}
 .ag-top{display:flex;align-items:center;gap:10px}
@@ -245,11 +252,38 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <div class="ag-sc"><span>0 · Aguarde</span><span>Neutro</span><span>Compre · 100</span></div>
 <canvas class="ag-h" id="ag-h" role="img" aria-label="Nota do termômetro nos últimos 3 minutos"></canvas>
 <div class="ag-ft"><span id="ag-c"></span><button type="button" id="ag-open">Ver os 100 indicadores</button></div>
+<button type="button" class="ag-fomo" id="fomo-open" hidden>🧯 <span><b>Euforia no mercado.</b> Antes de comprar, abra o anti-FOMO</span></button>
 <button type="button" class="ag-pan" id="pan-open" hidden>🛟 <span><b>Medo extremo.</b> Antes de vender, abra o modo anti-pânico</span></button>
 </section>
 </div>
 </div>
 </section>
+<dialog id="fomo" aria-labelledby="fz-t">
+<div class="pz" tabindex="-1" autofocus>
+<p class="k">Anti-FOMO · antes de comprar no impulso</p>
+<h2 id="fz-t">Calma. Euforia é quando mais gente compra caro.</h2>
+<p style="margin:4px 0 0;color:#c9d4ec">FOMO é o medo de ficar de fora: ver o preço subir e comprar correndo, sem plano.</p>
+<div class="hero"><b>8 de 13</b><span>vezes em que o índice entrou em ganância extrema, o Bitcoin caiu 20% ou mais no ano seguinte. Pior caso: −66%.</span></div>
+<p class="src">Calculado por nós com o índice diário da Alternative.me e o fechamento da Bitstamp, de fev/2018 a dez/2026. Contamos só as entradas com um ano de dados depois.</p>
+<h3>O caminho contrário</h3>
+<table>
+<thead><tr><th>Se você comprou quando o índice entrou em…</th><th class="n">Resultado</th></tr></thead>
+<tbody>
+<tr><td><b>Medo extremo</b> e esperou a euforia voltar<small>27 vezes · espera típica de uns 9 meses</small></td><td class="n x">lucro em 22<small>+21% no típico</small></td></tr>
+<tr><td><b>Medo extremo</b>: o que aconteceu nos 3 meses seguintes<small>o mercado costuma ficar pior antes de melhorar</small></td><td class="n r">−24%<small>queda típica a mais</small></td></tr>
+<tr><td><b>Ganância extrema</b>: o que aconteceu no ano seguinte<small>13 vezes</small></td><td class="n r">−33%<small>queda típica no caminho</small></td></tr>
+</tbody></table>
+<h3>Antes de clicar em comprar, responda</h3>
+<ul class="fq">
+<li><input type="checkbox" id="fq1"><label for="fq1">Estou comprando só porque subiu nos últimos dias?</label></li>
+<li><input type="checkbox" id="fq2"><label for="fq2">Eu aguentaria ver esse dinheiro cair 30% sem vender no desespero?</label></li>
+<li><input type="checkbox" id="fq3"><label for="fq3">Vou comprar aos poucos, em parcelas, em vez de tudo de uma vez?</label></li>
+<li><input type="checkbox" id="fq4"><label for="fq4">Sei em que preço vou realizar lucro e em que preço vou sair?</label></li>
+</ul>
+<p class="warn">Seja honesto com os dados: entre 2018 e 2026, comprar na euforia nem sempre deu prejuízo, porque o Bitcoin subiu muito no período. O risco do FOMO é outro: comprar caro, ver uma queda forte logo depois e vender no pânico. Não é recomendação de investimento.</p>
+<div class="act"><button type="button" id="fomo-num">Ver os números por cor</button><button type="button" class="p" id="fomo-close">Vou esperar ou parcelar</button></div>
+</div>
+</dialog>
 <dialog id="panico" aria-labelledby="pz-t">
 <div class="pz" tabindex="-1" autofocus>
 <p class="k">Modo anti-pânico · medo e ganância em <span id="pz-fg">9</span> de 100</p>
@@ -447,7 +481,10 @@ const T=[
  {id:'queda',side:'l',t:'Tamanho da queda',s:'Quanto o preço já caiu',title:'Quanto o preço caiu (%)',sub:'O Bitcoin caiu 17% em um dia, 24% na semana e 65% desde o recorde. Quedas rápidas assim costumam ter pequenas subidas no meio do caminho, mas isso não quer dizer que a queda acabou.'},
  {id:'liq',side:'l',t:'Long e short',s:'Quem foi forçado a sair do mercado',title:'Quem foi forçado a sair do mercado em 4/12',sub:'Em 4/12 o preço caiu rápido, e quem estava long com dinheiro emprestado foi o mais atingido: 85% do total. Depois dessas limpezas sobra menos gente obrigada a vender, e a pressão de venda costuma diminuir.',
   gl:[['Long','comprar esperando que o preço suba.','lo'],['Short','apostar que o preço vai cair. Também chamado de venda a descoberto.','sh'],['Alavancagem','usar dinheiro emprestado da corretora para apostar mais do que se tem. O ganho e a perda ficam maiores.'],['Liquidação','quando o preço vai contra quem usou dinheiro emprestado, a corretora fecha a posição à força e o dinheiro colocado se perde.']]},
- {id:'medo',side:'l',t:'Humor do mercado',s:'O que aconteceu em cada cor',title:'Humor do mercado: 9 de 100. O que veio depois, em cada cor?',sub:'O índice vai de 0 (medo) a 100 (euforia). A tabela mostra o que o Bitcoin fez depois de um dia em cada cor, de fev/2018 a dez/2026: o valor típico (mediana) e em quantas vezes subiu. Medo extremo não garantiu alta: 90 dias depois, o preço estava mais baixo em 54% das vezes. Um ano depois, subiu em 58% das vezes, mas também houve quedas de até 70%. É histórico, não previsão.'},
+ {id:'medo',side:'l',t:'Humor do mercado',s:'Comprar no medo, não na euforia',title:'Humor do mercado: 9 de 100 (medo extremo)',sub:'Índice da Alternative.me e preço da Bitstamp, de fev/2018 a dez/2026, calculados por nós. Nova entrada = voltar à cor depois de mais de 2 semanas fora. Histórico, não previsão.',
+  gl:[['Comprar no medo','em 22 de 27 vezes, quem comprou ao entrar o medo extremo e esperou a euforia voltar saiu no lucro: +21% no típico, em uns 9 meses. Mas antes o preço costumou cair mais 24%. Por isso: comprar aos poucos.','lo'],
+      ['Anti-FOMO','em 8 de 13 vezes, quem comprou ao entrar a ganância extrema viu o preço cair 20% ou mais no ano seguinte. Pior caso: −66%.','sh']],
+  btn:['fomo-open2','Abrir o anti-FOMO']},
  {id:'juros',side:'r',t:'Juros e dólar',s:'Juros dos EUA devem subir em 9/12',title:'Juros nos EUA: o que o mercado espera (%)',sub:'Quando os juros sobem nos EUA, aplicações seguras passam a render mais e parte do dinheiro sai de investimentos arriscados, como o Bitcoin. O mercado espera alta em 9/12 e mais duas até junho de 2027.'},
  {id:'etf',side:'r',t:'Fundos de Bitcoin',s:'Grandes investidores tirando dinheiro',title:'Dinheiro entrando e saindo dos fundos de Bitcoin (US$ bilhões)',sub:'São fundos da bolsa americana (ETFs) por onde grandes investidores compram Bitcoin. Vermelho = dinheiro saindo. Novembro teve a maior saída da história desses fundos; em 2/12 entrou um pouco.'},
  {id:'geo',side:'r',t:'Notícias do mundo',s:'Guerra, petróleo e alerta de segurança',title:'O que mexeu nos preços nesta semana (%)',sub:'Ataques a navios no Oriente Médio encareceram o petróleo, o que pressiona a inflação. E o governo dos EUA alertou que futuros computadores quânticos podem quebrar a segurança das criptomoedas, o que assustou quem tem cripto.'},
@@ -500,15 +537,17 @@ function charts(id,B){
     const FB=[['Medo extremo',0,25,BAD,[1.5,57],[-3.8,46],[30.6,58]],['Medo',26,46,'#f2994a',[-0.3,49],[4.4,53],[44.2,68]],['Neutro',47,54,MU,[2.5,52],[7.0,60],[96.6,71]],
       ['Ganância',55,75,'#8fd694',[1.3,53],[3.7,57],[41.6,61]],['Ganância extrema',76,100,OK,[5.2,60],[9.9,60],[16.1,63]]],NOW=9;
     const wide=bw>=420,fp=v=>(v>0?'+':v<0?'−':'')+nf(Math.abs(v),Math.abs(v)<1?1:0)+'%';
-    const cx=wide?bx+bw*0.2:bx+bw*0.5,cy=wide?by+bh*0.66:by+bh*0.34,R=wide?Math.min(bw*0.18,bh*0.55):Math.min(bw*0.42,bh*0.28);
+    const cx=wide?bx+bw*0.2:bx+bw*0.5,cy=wide?by+bh*0.66:by+bh*0.33,R=wide?Math.min(bw*0.18,bh*0.55):Math.min(bw*0.42,bh*0.3);
     FB.forEach(b=>{const a0=Math.PI*(1-b[1]/100),a1=Math.PI*(1-(b[2]+(b[2]<100?1:0))/100)+0.03;for(let w=0;w<3;w++){const rr=R-w*6,p=[];for(let a=a0;a>=a1-0.001;a-=0.02)p.push([cx+Math.cos(a)*rr,cy-Math.sin(a)*rr]);if(p.length>1)line(p,b[3]);}});
     const an=Math.PI*(1-NOW/100);line([[cx,cy],[cx+Math.cos(an)*R*0.82,cy-Math.sin(an)*R*0.82]],WH);
-    lab(cx,cy-R*0.38,String(NOW),'big','mid');lab(cx,cy+14,'hoje: medo extremo','r','mid');lab(cx-R,cy+14,'0','m','mid');lab(cx+R,cy+14,'100','m','mid');
-    const tx=wide?bx+bw*0.44:bx,tw=wide?bw*0.56:bw*1.2,ty=wide?by:by+bh*0.47,th2=wide?bh:bh*0.53,rh=th2/6,C=[0.58,0.79,1];
-    lab(tx,ty+rh*0.5,'Dia em…','m','left');['30 dias','90 dias','1 ano'].forEach((h,k)=>lab(tx+tw*C[k],ty+rh*0.5,h,'m','right'));
-    FB.forEach((b,i)=>{const y=ty+rh*(i+1);if(b[2]>=NOW&&b[1]<=NOW)rect(tx-6,y+2,tw+10,rh-4,'#1d2a48');
-      rect(tx,y+rh*0.5-4,8,8,b[3]);lab(tx+14,y+rh*0.5,b[0],'','left');
-      [b[4],b[5],b[6]].forEach((r,k)=>{lab(tx+tw*C[k],y+rh*0.33,fp(r[0]),r[0]>=0?'g':'r','right');lab(tx+tw*C[k],y+rh*0.72,'subiu '+r[1]+'%','m','right');});});
+    lab(cx,cy-R*0.38,String(NOW),'big','mid');lab(cx,cy+(wide?14:30),'hoje: medo extremo','r','mid');lab(cx-R,cy+14,'0','m','mid');lab(cx+R,cy+14,'100','m','mid');
+    /* por cor: vezes que entrou, quanto tempo ficou (mediana) e em quantas saídas o preço estava acima do da entrada */
+    const EP=[[28,21,11,27],[44,22,20,44],[45,13,27,45],[30,23,20,30],[14,22,8,14]];
+    const tx=wide?bx+bw*0.44:bx,tw=wide?bw*0.56:bw*1.2,ty=wide?by:by+bh*0.52,th2=wide?bh:bh*0.5,rh=th2/6,C=[0.46,0.7,1];
+    lab(tx,ty+rh*0.5,'Cor','m','left');['Vezes','Dura','Saiu no lucro'].forEach((h,k)=>lab(tx+tw*C[k],ty+rh*0.5,h,'m','right'));
+    FB.forEach((b,i)=>{const y=ty+rh*(i+1),e=EP[i],yc=y+rh*0.5;if(b[2]>=NOW&&b[1]<=NOW)rect(tx-6,y+3,tw+10,rh-6,'#1d2a48');
+      rect(tx,yc-4,8,8,b[3]);lab(tx+14,yc,b[0],'','left');lab(tx+tw*C[0],yc,e[0]+'×','','right');lab(tx+tw*C[1],yc,'~'+e[1]+' dias','','right');
+      lab(tx+tw*C[2],yc,e[2]+' de '+e[3],e[2]*2>e[3]?'g':e[2]*2<e[3]?'r':'','right');});
   }
   if(id==='juros'){
     const J=[['Antes de 9/12',4.00],['9/12/2026',4.25],['1º sem/27',4.50],['jun/27',4.75]];const lo=3.75,hi=5,Y=v=>by+(hi-v)/(hi-lo)*bh,cw=bw/J.length;
@@ -549,8 +588,8 @@ function charts(id,B){
 /* ---------- Carrossel: cotação + um slide por tema, desliza sozinho, congela com um toque ---------- */
 const deck=(function(){const sl=document.getElementById('slides'),prog=document.getElementById('dk-prog'),nEl=document.getElementById('dk-n'),fz=document.getElementById('dk-fz');
   const CS=[];T.forEach((t,i)=>{const d=document.createElement('div');d.className='slide cs';d.setAttribute('aria-roledescription','slide');d.setAttribute('aria-label',t.title);
-    d.innerHTML='<span class="k"></span><h3></h3><div class="fg"><canvas role="img"></canvas><div class="lb"></div></div>'+(t.gl?'<dl class="gl"></dl>':'')+'<p></p>';
-    d.querySelector('.k').textContent=t.t;d.querySelector('h3').textContent=t.title;d.querySelector('p').textContent=t.sub;if(t.gl){const dl=d.querySelector('.gl');t.gl.forEach(g=>{const dt=document.createElement('dt');dt.textContent=g[0];if(g[2])dt.className=g[2];const dd=document.createElement('dd');dd.textContent=g[1];dl.append(dt,dd);});}d.querySelector('canvas').setAttribute('aria-label',t.title+'. '+t.sub);
+    d.innerHTML='<span class="k"></span><h3></h3><div class="fg"><canvas role="img"></canvas><div class="lb"></div></div>'+(t.gl?'<dl class="gl"></dl>':'')+'<p></p>'+(t.btn?'<button type="button" class="cs-btn"></button>':'');
+    d.querySelector('.k').textContent=t.t;d.querySelector('h3').textContent=t.title;d.querySelector('p').textContent=t.sub;if(t.btn){const b=d.querySelector('.cs-btn');b.id=t.btn[0];b.textContent=t.btn[1];}if(t.gl){const dl=d.querySelector('.gl');t.gl.forEach(g=>{const dt=document.createElement('dt');dt.textContent=g[0];if(g[2])dt.className=g[2];const dd=document.createElement('dd');dd.textContent=g[1];dl.append(dt,dd);});}d.querySelector('canvas').setAttribute('aria-label',t.title+'. '+t.sub);
     sl.appendChild(d);CS.push({t,d,fg:d.querySelector('.fg'),cv:d.querySelector('canvas'),lb:d.querySelector('.lb'),k:1,w:0,h:0});});
   const N=CS.length+1,DUR=[12000].concat(CS.map(()=>8000));
   for(let i=0;i<N;i++){const s=document.createElement('i');s.innerHTML='<b></b>';s.title=i?CS[i-1].t.t:'Cotação';s.addEventListener('click',()=>go(i));prog.appendChild(s);}
@@ -1057,6 +1096,18 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
   document.getElementById('ag-open').addEventListener('click',()=>{renderList(lastSnap);if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
   document.getElementById('ag-close').addEventListener('click',()=>dl.close?dl.close():dl.removeAttribute('open'));
   dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
+})();
+
+/* ---------- Anti-FOMO: abre sozinho uma vez por visita quando o índice está em ganância extrema (76 ou mais); botão no slide do humor sempre disponível ---------- */
+(function(){const FGN=9,dl=document.getElementById('fomo'),btn=document.getElementById('fomo-open');
+  const open=()=>{if(dl.open)return;if(dl.showModal)dl.showModal();else dl.setAttribute('open','');};
+  const close=()=>dl.close?dl.close():dl.removeAttribute('open');
+  btn.addEventListener('click',open);document.getElementById('fomo-open2').addEventListener('click',open);
+  document.getElementById('fomo-close').addEventListener('click',close);
+  document.getElementById('fomo-num').addEventListener('click',()=>{close();deck.show('medo');document.getElementById('deck').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});});
+  dl.addEventListener('click',e=>{if(e.target===dl)close();});
+  if(FGN>=56){btn.hidden=false;}
+  if(FGN>=76){let seen=false;try{seen=sessionStorage.getItem('anti-fomo')==='1';sessionStorage.setItem('anti-fomo','1');}catch(e){}if(!seen)setTimeout(open,2500);}
 })();
 
 /* ---------- Modo anti-pânico: abre sozinho uma vez por visita quando o medo e ganância está em medo extremo (até 20) ---------- */
