@@ -50,6 +50,15 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .gl{margin:6px 0 2px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;font-size:12.5px;line-height:1.4}
 .gl dt{font-family:var(--mono);font-weight:600;color:var(--fg);white-space:nowrap}.gl dt.lo{color:var(--ok)}.gl dt.sh{color:var(--bad)}
 .gl dd{margin:0;color:#c9d4ec}
+.hs{position:absolute;background:none;border:1px solid transparent;border-radius:8px;cursor:pointer;padding:0}
+.hs:hover{background:rgba(79,195,255,.06);border-color:rgba(79,195,255,.35)}.hs:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+#sig{max-width:min(460px,92vw);width:100%;padding:0;border:1px solid var(--line);border-radius:14px;background:#0f1830;color:var(--fg);box-shadow:0 0 40px rgba(79,195,255,.15)}
+#sig::backdrop{background:rgba(2,5,12,.7)}
+.sg{padding:18px 20px}.sg .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sg h2{margin:0;font-family:var(--display);font-size:20px;font-weight:600;flex:1}
+.sg .mt{display:flex;gap:4px}.sg .mt i{width:16px;height:8px;border-radius:2px;background:#26324f}.sg .mt i.n{background:var(--bad)}.sg .mt i.p{background:var(--ok)}.sg .mt i.z{background:#9aa6c4}
+.sg .rt{font-size:13px;color:var(--muted)}.sg p{margin:12px 0 0;font-size:15.5px;line-height:1.55;color:#dfe7f8}.sg .k{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.sg .act{display:flex;justify-content:space-between;gap:8px;margin-top:16px}.sg button{font:inherit;font-size:13px;color:var(--fg);background:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;min-height:36px}
+.sg button.p{background:var(--accent);border-color:var(--accent);color:#03101f;font-weight:600}
 .cs-btn{align-self:flex-start;font:600 13px var(--body);color:#2a0a0f;background:var(--bad);border:0;border-radius:999px;padding:8px 14px;cursor:pointer;min-height:36px}
 .cs-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #fomo{max-width:min(720px,94vw);max-height:88vh;width:100%;padding:0;border:1px solid rgba(255,93,108,.55);border-radius:14px;background:#0a1222;color:var(--fg);box-shadow:0 0 60px rgba(255,93,108,.15)}
@@ -258,6 +267,11 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 </div>
 </div>
 </section>
+<dialog id="sig" aria-labelledby="sg-t">
+<div class="sg"><p class="k" id="sg-k"></p><div class="row"><h2 id="sg-t"></h2><span class="mt" id="sg-m" aria-hidden="true"></span><span class="rt" id="sg-r"></span></div>
+<p id="sg-p"></p>
+<div class="act"><button type="button" id="sg-prev">‹ Anterior</button><button type="button" class="p" id="sg-close">Fechar</button><button type="button" id="sg-next">Próximo ›</button></div></div>
+</dialog>
 <dialog id="fomo" aria-labelledby="fz-t">
 <div class="pz" tabindex="-1" autofocus>
 <p class="k">Anti-FOMO · antes de comprar no impulso</p>
@@ -488,7 +502,7 @@ const T=[
  {id:'juros',side:'r',t:'Juros e dólar',s:'Juros dos EUA devem subir em 9/12',title:'Juros nos EUA: o que o mercado espera (%)',sub:'Quando os juros sobem nos EUA, aplicações seguras passam a render mais e parte do dinheiro sai de investimentos arriscados, como o Bitcoin. O mercado espera alta em 9/12 e mais duas até junho de 2027.'},
  {id:'etf',side:'r',t:'Fundos de Bitcoin',s:'Grandes investidores tirando dinheiro',title:'Dinheiro entrando e saindo dos fundos de Bitcoin (US$ bilhões)',sub:'São fundos da bolsa americana (ETFs) por onde grandes investidores compram Bitcoin. Vermelho = dinheiro saindo. Novembro teve a maior saída da história desses fundos; em 2/12 entrou um pouco.'},
  {id:'geo',side:'r',t:'Notícias do mundo',s:'Guerra, petróleo e alerta de segurança',title:'O que mexeu nos preços nesta semana (%)',sub:'Ataques a navios no Oriente Médio encareceram o petróleo, o que pressiona a inflação. E o governo dos EUA alertou que futuros computadores quânticos podem quebrar a segurança das criptomoedas, o que assustou quem tem cripto.'},
- {id:'sinais',side:'r',t:'Os 7 sinais',s:'Nota de −2 a +2 por pilar',title:'Leitura dos 7 sinais (avaliação do Claude)',sub:'5 de 7 sinais negativos. Leitura do momento: esperar confirmação antes de comprar tudo de uma vez.'},
+ {id:'sinais',side:'r',t:'Os 7 sinais',s:'Nota de −2 a +2 por pilar',title:'Leitura dos 7 sinais (avaliação do Claude)',sub:'5 de 7 sinais negativos. Leitura do momento: esperar confirmação antes de comprar tudo de uma vez. Toque num sinal para ver o porquê.'},
  {id:'planos',side:'r',t:'Jeitos de entrar',s:'Se eu investir US$ 1.000…',title:'Se eu investir US$ 1.000, quanto posso ganhar ou perder?',sub:'Verde: o que você ganha se chegar ao alvo e vender. Vermelho: o que perde se bater no ponto de saída e vender ali. Ninguém sabe qual acontece primeiro. O parcelado só vale se o preço cair até as 3 faixas.',
   gl:[['Alvo','o preço em que você vende para embolsar o lucro.','lo'],['Ponto de saída','o preço em que você vende para não perder mais (também chamado de stop). Sem ele, a perda pode ser maior.','sh'],['Short','apostar na queda: ganha se o preço cair. Não é para iniciantes.']]},
  {id:'prazos',side:'r',t:'Cenários 1, 3 e 5 anos',s:'Pessimista, base e otimista',title:'Caminhos até 2031 e quantas vezes cada um aconteceu (US$ mil)',sub:'Em 1 ano, o preço terminou abaixo do de hoje em 34% das vezes. Cenários montados pelo Claude a partir dos ciclos passados e de projeções de analistas. Não são previsões.',gl:[['O que é o %','quantas vezes, desde 2017, o preço terminou mais perto daquele cenário depois de 1, 3 ou 5 anos (preço da Bitstamp).'],['Cuidado','não é a chance real. O Bitcoin tem só uns 2 ciclos de história, e as janelas de 5 anos começam entre 2017 e 2021.','sh']]}
@@ -497,8 +511,16 @@ const T=[
 
 /* Cada gráfico devolve formas (barras e linhas que as partículas preenchem) e rótulos */
 const OK='#3ddc97',BAD='#ff5d6c',AC='#4fc3ff',OR='#ff9f5a',MU='#8c9bbd',WH='#e6eeff';
+/* os 7 sinais do Painel de Decisão: nome, nota (−2 a +2), rótulo e o porquê (05/12/2026) */
+const SIG=[['Gráfico',-2,'Muito negativo','O preço está abaixo das médias de 20, 50 e 200 dias, isto é, abaixo do preço médio desses períodos. A tendência é de baixa em todos os prazos.'],
+ ['Juros e dólar',-2,'Muito negativo','O banco central dos EUA deve subir os juros em 9/12, e o título de 10 anos do governo americano paga 5,08% ao ano. Juros altos e dólar forte tiram dinheiro de investimentos de risco, como o Bitcoin.'],
+ ['Fundos de Bitcoin (ETFs)',-2,'Muito negativo','Os fundos de Bitcoin negociados na bolsa americana tiveram saldo de −US$ 6,2 bilhões em novembro, recorde de saídas. Grandes investidores estão vendendo.'],
+ ['Notícias do mundo',-1,'Negativo','Ataques a navios no Estreito de Ormuz encareceram o petróleo, o que pressiona a inflação e reforça a alta de juros. O alerta dos EUA sobre computadores quânticos foi o gatilho da queda.'],
+ ['Long e short',-1,'Negativo','Cerca de US$ 3,7 bilhões em apostas com dinheiro emprestado foram encerradas à força em 24 horas. Ainda há mais longs (apostas na alta) em risco abaixo do preço do que shorts (apostas na queda) acima.'],
+ ['Quem está no prejuízo',1,'Positivo','O preço caiu abaixo do custo médio do mercado e dos investidores antigos. Isso só aconteceu nos fundos de 2015, 2018 e 2022, mas essa fase pode durar meses.'],
+ ['Humor do mercado',1,'Positivo','O índice de medo e ganância está em 9 de 100: medo extremo. Nos dados desde 2018, isso não marcou o fundo com segurança: o preço costumou cair mais antes de virar. Por isso a nota é só levemente positiva.']];
 function charts(id,B){
-  const S=[],L=[];const rect=(x,y,w,h,c)=>S.push({k:'r',x,y,w,h,c});const line=(pts,c)=>S.push({k:'l',pts,c});const lab=(x,y,t,cls,al)=>L.push({x,y,t,cls:cls||'',al:al||'mid'});
+  const S=[],L=[],HS=[];const rect=(x,y,w,h,c)=>S.push({k:'r',x,y,w,h,c});const line=(pts,c)=>S.push({k:'l',pts,c});const lab=(x,y,t,cls,al)=>L.push({x,y,t,cls:cls||'',al:al||'mid'});
   const {x:bx,y:by,w:bw,h:bh}=B;
   if(id==='liquidez'){
     /* escada simples para iniciante: 3 tetos acima, o preço no meio, 3 pisos abaixo; barra maior = zona mais forte */
@@ -567,9 +589,11 @@ function charts(id,B){
     line([[bx,z],[bx+bw,z]],MU);
   }
   if(id==='sinais'){
-    const Sg=[['Gráfico',-2],['Juros e dólar',-2],['Fluxo dos ETFs',-2],['Geopolítica',-1],['Derivativos',-1],['On-chain',1],['Sentimento',1]];
-    const cx=bx+bw*0.62,u=bw*0.17,rh=bh/Sg.length;
-    Sg.forEach((s,i)=>{const y=by+i*rh+rh*0.25,h=rh*0.5;rect(s[1]<0?cx+s[1]*u:cx,y,Math.abs(s[1])*u,h,s[1]<0?BAD:OK);lab(bx,y+h/2,s[0],'','left');lab(s[1]<0?cx+8:cx+s[1]*u+8,y+h/2,(s[1]>0?'+':'−')+Math.abs(s[1]),s[1]<0?'r':'g','left');});
+    const cx=bx+bw*0.5,u=bw*0.2,rh=bh/SIG.length,nar=true;
+    SIG.forEach((q,i)=>{const y=by+i*rh,v=q[1],h=Math.min(18,rh*0.3),yb=nar?y+rh*0.5:y+rh*0.5-h/2;
+      rect(v<0?cx+v*u:cx,yb,Math.abs(v)*u,h,v<0?BAD:OK);
+      lab(bx,nar?y+rh*0.26:yb+h/2,q[0]+'  ›','','left');lab(v<0?cx+8:cx+v*u+8,yb+h/2,(v>0?'+':'−')+Math.abs(v),v<0?'r':'g','left');
+      HS.push({x:bx-8,y:y+2,w:(bw<420?bw*1.2:bw)+16,h:rh-4,k:i,t:q[0]+': '+q[2]+'. Ver por quê'});});
     line([[cx,by],[cx,by+bh]],MU);
   }
   if(id==='planos'){
@@ -591,8 +615,19 @@ function charts(id,B){
     line([[bx,Y(43.7)],[X(5),Y(43.7)]],MU);
     [[0,'Hoje'],[1,'1 ano'],[3,'3 anos'],[5,'5 anos']].forEach(a=>lab(X(a[0]),by+bh+14,a[1],'m','mid'));
   }
-  return {S,L};
+  return {S,L,HS};
 }
+
+/* ---------- Card de cada um dos 7 sinais, aberto com um toque ---------- */
+let sigI=0;
+function openSig(i){const dl=document.getElementById('sig');sigI=(i+SIG.length)%SIG.length;const q=SIG[sigI];
+  document.getElementById('sg-k').textContent='Sinal '+(sigI+1)+' de '+SIG.length+' · avaliação do Claude em 05/12/2026';
+  document.getElementById('sg-t').textContent=q[0];document.getElementById('sg-r').textContent=q[2];document.getElementById('sg-p').textContent=q[3];
+  const m=document.getElementById('sg-m');m.replaceChildren();for(let v=-2;v<=2;v++){const e=document.createElement('i');if(v===0)e.className='z';else if(q[1]<0&&v<0&&v>=q[1])e.className='n';else if(q[1]>0&&v>0&&v<=q[1])e.className='p';m.appendChild(e);}
+  if(!dl.open){if(dl.showModal)dl.showModal();else dl.setAttribute('open','');}}
+document.getElementById('sg-prev').addEventListener('click',()=>openSig(sigI-1));document.getElementById('sg-next').addEventListener('click',()=>openSig(sigI+1));
+document.getElementById('sg-close').addEventListener('click',()=>document.getElementById('sig').close());
+document.getElementById('sig').addEventListener('click',e=>{if(e.target.id==='sig')e.target.close();});
 
 /* ---------- Carrossel: cotação + um slide por tema, desliza sozinho, congela com um toque ---------- */
 const deck=(function(){const sl=document.getElementById('slides'),prog=document.getElementById('dk-prog'),nEl=document.getElementById('dk-n'),fz=document.getElementById('dk-fz');
@@ -605,12 +640,13 @@ const deck=(function(){const sl=document.getElementById('slides'),prog=document.
   const segs=[...prog.children];let idx=0,el=0,frozen=RM.matches,hold=false,last=performance.now();
   function draw(c){const W=c.fg.clientWidth,H=c.fg.clientHeight;if(!W||!H)return;const dpr=Math.min(2,devicePixelRatio||1);
     if(W!==c.w||H!==c.h){c.w=W;c.h=H;c.cv.width=W*dpr;c.cv.height=H*dpr;}
-    const B=W<520?{x:W*.05,y:26,w:W*.74,h:H-56}:{x:W*.06,y:26,w:W*.8,h:H-56},{S,L}=charts(c.t.id,B),g=c.cv.getContext('2d'),k=c.k;
+    const B=W<520?{x:W*.05,y:26,w:W*.74,h:H-56}:{x:W*.06,y:26,w:W*.8,h:H-56},{S,L,HS}=charts(c.t.id,B),g=c.cv.getContext('2d'),k=c.k;
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);g.save();g.beginPath();g.rect(0,0,W*k,H);g.clip();g.shadowBlur=10;
     S.forEach(s=>{g.shadowColor=s.c;if(s.k==='r'){g.globalAlpha=.85;g.fillStyle=s.c;g.fillRect(s.x,s.y,s.w,s.h);}
       else{g.globalAlpha=1;g.strokeStyle=s.c;g.lineWidth=2;g.lineJoin='round';g.beginPath();s.pts.forEach((p,j)=>j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();}});
     g.restore();c.lb.style.opacity=k;
-    if(c.lw!==W||c.lh!==H){c.lw=W;c.lh=H;c.lb.replaceChildren();L.forEach(l=>{const d=document.createElement('div');d.className='cl '+l.cls+' '+l.al;d.textContent=l.t;d.style.left=l.x+'px';d.style.top=l.y+'px';if(l.al==='mid')d.style.transform='translate(-50%,-50%)';c.lb.appendChild(d);});}}
+    if(c.lw!==W||c.lh!==H){c.lw=W;c.lh=H;c.lb.replaceChildren();L.forEach(l=>{const d=document.createElement('div');d.className='cl '+l.cls+' '+l.al;d.textContent=l.t;d.style.left=l.x+'px';d.style.top=l.y+'px';if(l.al==='mid')d.style.transform='translate(-50%,-50%)';c.lb.appendChild(d);});
+      HS.forEach(h=>{const b=document.createElement('button');b.type='button';b.className='hs';b.setAttribute('aria-label',h.t);Object.assign(b.style,{left:h.x+'px',top:h.y+'px',width:h.w+'px',height:h.h+'px'});b.addEventListener('click',()=>openSig(h.k));c.lb.appendChild(b);});}}
   const ro=new ResizeObserver(()=>CS.forEach(draw));CS.forEach(c=>ro.observe(c.fg));
   function reveal(i){const c=CS[i-1];if(!c)return;if(RM.matches){c.k=1;draw(c);return;}const t0=performance.now();(function f(t){c.k=Math.min(1,(t-t0)/900);c.k=1-(1-c.k)**3;draw(c);if(c.k<1)requestAnimationFrame(f);})(t0);}
   function setActive(i){if(i===idx)return;idx=i;el=0;reveal(i);paint();}
