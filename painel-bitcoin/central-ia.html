@@ -436,7 +436,7 @@ function init3DFigure(){
   const motionOn=()=>!RM.matches;
   ren.setClearColor(0x04102a,1);
   const scene=new THREE.Scene();
-  const cam=new THREE.PerspectiveCamera(40,1,0.1,60);cam.position.set(0,0.42,5.3);cam.lookAt(0,0.32,0);
+  const cam=new THREE.PerspectiveCamera(40,1,0.1,60);cam.position.set(0,0.52,5.3);cam.lookAt(0,0.52,0);
 
   /* ruído para as montanhas */
   const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);};
@@ -447,40 +447,46 @@ function init3DFigure(){
   /* ---- figura ---- */
   const F={home:[],col:[],misc:[],gly:[]};
   const add=(x,y,z,c,kind,bright)=>{F.home.push(x,y,z);F.col.push(c[0],c[1],c[2]);F.misc.push(Math.random(),kind,bright,1);F.gly.push((Math.random()*16)|0);};
-  const CY=[0.22,0.7,1.0],RIM=[0.6,0.92,1.0],GOLD=[1.0,0.7,0.25],HALO=[0.35,0.72,1.0];
-  const HC=1.04,HH=0.72;
-  const headR=y=>{const t=(y-HC)/HH;if(Math.abs(t)>=1)return [0,0];const b=Math.sqrt(1-t*t);const jaw=t<-0.1?1-0.36*Math.pow((-t-0.1)/0.9,1.2):1;const crown=t>0.5?1-0.06*(t-0.5):1;return [0.5*b*jaw*crown,0.56*b*(t<-0.3?0.9:1)];};
-  const faceZ=(x,y)=>0.09*Math.exp(-x*x/0.005-Math.pow(y-0.9,2)/0.008)+0.04*Math.exp(-Math.pow(y-1.12,2)/0.003)*Math.exp(-Math.pow(Math.abs(x)-0.17,2)/0.025)+0.04*Math.exp(-x*x/0.012-Math.pow(y-0.6,2)/0.005)-0.03*Math.exp(-Math.pow(y-1.0,2)/0.004)*Math.exp(-Math.pow(Math.abs(x)-0.17,2)/0.006);
-  // cabeça: fatias horizontais com relevo do rosto (as linhas ondulam na frente)
-  for(let i=0;i<54;i++){const y=0.33+i/53*1.42;const [rx,rz]=headR(y);if(rx<0.02)continue;const n=Math.round(Math.PI*2*Math.max(rx,rz)*230);
-    for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=rx*Math.sin(a);let z=rz*Math.cos(a),yy=y;if(z>0){const f=faceZ(x,y);z+=f;yy+=f*0.35+0.008*Math.sin(x*26+i)*Math.max(0,z/rz);}add(x,yy,z,CY,0,0.85);}}
-  // contorno do tronco: pescoço que abre em trapézio até os ombros
-  const NX=0.2,NY=0.12,SX=1.3;
-  const top=x=>{const ax=Math.abs(x);if(ax<=NX)return NY+0.3;const s=Math.min(1,(ax-NX)/(SX-NX));let y=NY-0.62*Math.pow(s,0.62);if(ax>SX-0.18){const u=(ax-(SX-0.18))/0.18;y-=0.18*(1-Math.sqrt(Math.max(0,1-u*u)));}return y;};
-  // pescoço
-  for(let i=0;i<16;i++){const y=NY-0.04+i/15*0.34;const rx=NX+0.07*Math.max(0,(NY+0.06-y)/0.12)**2,rz=0.18;const n=Math.round(Math.PI*2*rx*300);
-    for(let k=0;k<n;k++){const a=k/n*Math.PI*2;add(rx*Math.sin(a),y,rz*Math.cos(a)-0.02,CY,1,0.75);}}
-  // linhas que acompanham os ombros
-  for(let k=1;k<15;k++){const off=k*0.045;const n=1400;for(let j=0;j<=n;j++){const x=-SX+j/n*2*SX;if(Math.abs(x)<NX+0.05+off*0.4)continue;const y=top(x)-off;if(y<-1.6)continue;add(x*(1-off*0.12),y,0.12*(1-Math.abs(x)/SX),CY,2,0.6);}}
-  // arcos concêntricos no peito
-  for(let k=0;k<24;k++){const r=0.12+k*0.045;const n=Math.round(r*1000);
-    for(let j=0;j<=n;j++){const t=-Math.PI/2+j/n*Math.PI;const x=r*1.25*Math.sin(t),y=-1.55+r*1.05*Math.cos(t);if(Math.abs(x)>SX-0.04||y>top(x)-0.04||y<-1.6)continue;add(x,y,0.22*Math.cos(t)*Math.max(0,1-r/1.4),CY,2,0.65);}}
+  const CY=[0.25,0.7,1.0],RIM=[0.7,0.95,1.0],GOLD=[1.0,0.7,0.25],HALO=[0.35,0.72,1.0];
+  const HC=1.03,HH=0.72,EYE=1.0;
+  // cabeça: oval mais largo no crânio, afinando até o queixo
+  const headR=y=>{const t=(y-HC)/HH;if(Math.abs(t)>=1)return [0,0];if(t>0){const b=Math.pow(1-Math.pow(t,2.5),1/2.5);return [0.5*b,0.56*Math.pow(1-t*t,0.5)];}const b=Math.sqrt(1-t*t);const jaw=1-0.28*Math.pow(-t,1.5);return [0.5*b*jaw,0.56*b*(t<-0.4?0.9:1)];};
+  const G2=(x,y,cx,cy,sx,sy)=>Math.exp(-Math.pow(x-cx,2)/sx-Math.pow(y-cy,2)/sy);
+  // relevo do rosto: testa, sobrancelhas, olhos fundos, nariz, lábios e queixo
+  const faceZ=(x,y)=>0.035*G2(x,y,0,1.3,0.06,0.03)+0.045*(G2(x,y,0.15,1.12,0.012,0.0015)+G2(x,y,-0.15,1.12,0.012,0.0015))
+    -0.05*(G2(x,y,0.15,1.03,0.006,0.003)+G2(x,y,-0.15,1.03,0.006,0.003))
+    +0.13*Math.exp(-x*x/0.0025)*Math.max(0,Math.min(1,(1.08-y)/0.24))*Math.exp(-Math.pow(Math.max(0,0.83-y),2)/0.0006)
+    +0.04*(G2(x,y,0,0.69,0.009,0.0007)+G2(x,y,0,0.635,0.008,0.0007))+0.05*G2(x,y,0,0.5,0.012,0.004);
+  for(let i=0;i<40;i++){const y=0.33+i/39*1.41;const [rx,rz]=headR(y);if(rx<0.02)continue;const n=Math.round(Math.PI*2*Math.max(rx,rz)*260);
+    for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=rx*Math.sin(a),ca=Math.cos(a);let z=rz*ca,yy=y;
+      if(ca>0){const f=faceZ(x,y);z+=f*ca;yy+=(y-EYE)*0.16*ca*ca+f*0.55+0.003*Math.sin(x*30+i*1.7)*ca;}
+      add(x,yy,z,CY,0,0.85);}}
+  // tronco: largura do contorno em cada altura (pescoço fino que abre em curva até os ombros)
+  const NY=0.25,SY=-0.62,NX=0.21,SX=1.22;
+  const bw=y=>{if(y>NY)return NX+0.04*Math.pow(Math.min(1,(y-NY)/0.2),2);if(y>SY){const u=(NY-y)/(NY-SY);return NX+(SX-NX)*(0.55*Math.pow(u,1.5)+0.45*Math.pow(u,4));}return SX+0.03*Math.sqrt(Math.min(1,(SY-y)/0.25));};
+  const top=x=>{const ax=Math.abs(x);if(ax<=NX)return NY+0.2;let lo=-1.6,hi=NY;for(let i=0;i<24;i++){const m=(lo+hi)/2;if(bw(m)>ax)lo=m;else hi=m;}return lo;};
+  // anéis do pescoço
+  for(let i=0;i<9;i++){const y=0.05+i/8*0.38;const rx=bw(y),rz=0.2;const n=Math.round(Math.PI*2*rx*280);
+    for(let k=0;k<n;k++){const a=k/n*Math.PI*2;add(rx*Math.sin(a),y,rz*Math.cos(a)-0.02,CY,1,0.7);}}
+  // arcos aninhados: cópias do contorno encolhidas em direção ao peito
+  const YB=-1.2,ys=[];for(let j=0;j<=260;j++)ys.push(0.42-j/260*1.65);
+  for(let k=1;k<=26;k++){const s=k/27;
+    for(let j=0;j<ys.length-1;j++){const y0=ys[j],y1=ys[j+1];for(let q=0;q<5;q++){const y=y0+(y1-y0)*q/5;const w=bw(y)*s,yy=YB+(y-YB)*s;if(yy>0.02||yy<-1.15)continue;
+      const zz=0.18*Math.max(0,1-w/SX);add(w,yy,zz,CY,2,0.8);add(-w,yy,zz,CY,2,0.8);}}
+    const ytop=YB+(0.42-YB)*s;if(ytop<0.02){const wt=bw(0.42)*s;for(let j=0;j<60;j++){const u=-1+j/59*2;add(u*wt,ytop+0.06*s*(1-u*u),0.18,CY,2,0.6);}}}
   // contorno brilhante
-  for(let j=0;j<1500;j++){const y=0.33+j/1499*1.42;const [rx]=headR(y);add(rx,y,0,RIM,3,1.25);add(-rx,y,0,RIM,3,1.25);}
-  for(let j=0;j<220;j++){const y=NY+j/219*0.28;add(NX,y,0,RIM,3,1.1);add(-NX,y,0,RIM,3,1.1);}
-  for(let j=0;j<1800;j++){const x=NX+j/1799*(SX-NX);add(x,top(x),0.04,RIM,3,1.25);add(-x,top(x),0.04,RIM,3,1.25);}
-  for(let j=0;j<300;j++){const y=top(SX)-j/299*(top(SX)+1.6);add(SX,y,0,RIM,3,0.9);add(-SX,y,0,RIM,3,0.9);}
-  // veias douradas do pescoço até o peito
-  const vein=(x,y,dx,depth,len)=>{let px=x,py=y;for(let s=0;s<len&&py>-1.2;s++){const lim=py>NY?NX-0.06:0.13+(NY-py)*0.12;const nx=Math.max(-lim,Math.min(lim,px+dx*0.004+(Math.random()-0.5)*0.01)),ny=py-0.008;
-      for(let q=0;q<4;q++)add(px+(nx-px)*q/4,py+(ny-py)*q/4,0.2,GOLD,4,1.2);px=nx;py=ny;dx=dx*0.92+(Math.random()-0.5)*0.5;
-      if(depth<1&&py<0.1&&Math.random()<0.02)vein(px,py,(Math.random()<.5?-1:1)*1.2,depth+1,25+Math.random()*35);}};
-  [-0.07,0,0.07].forEach(x=>vein(x,0.36,0,0,150));
-  // aura de partículas (mais densa no alto da cabeça)
-  for(let i=0;i<9000;i++){const u=Math.random()*2-1,th=Math.random()*Math.PI*2;if(u<-0.4&&Math.random()<0.8)continue;const y=HC+u*HH;const [rx,rz]=headR(Math.min(HC+HH-0.01,Math.max(0.34,y)));
-    const out=1.04+Math.pow(Math.random(),2.2)*(u>0.4?0.5:0.25);const lift=u>0.55?Math.pow(Math.random(),2)*0.22:0;
-    add(Math.sin(th)*Math.max(rx,0.12)*out,y+lift,Math.cos(th)*Math.max(rz,0.12)*out,HALO,5,0.95);}
-  // centelhas no rosto
-  for(let i=0;i<1200;i++){const a=Math.random()*Math.PI*2,r=Math.pow(Math.random(),0.7)*0.32;add(Math.cos(a)*r*0.9,0.9+Math.sin(a)*r,0.5-r*0.5+Math.random()*0.04,[1,0.6,0.2],6,0.6);}
+  for(let j=0;j<1500;j++){const y=0.38+j/1499*1.37;const [rx]=headR(y);const tb=y>HC+0.3?1.45:1.15;add(rx,y,0,RIM,3,tb);add(-rx,y,0,RIM,3,tb);}
+  for(let j=0;j<1700;j++){const y=0.42-j/1699*1.62;const w=bw(y);add(w,y,0.03,RIM,3,1.2);add(-w,y,0.03,RIM,3,1.2);}
+  // veias douradas no centro do pescoço e do peito
+  const vein=(x,y,dx,depth,len)=>{let px=x,py=y;for(let s=0;s<len&&py>-0.85;s++){const lim=0.09+Math.max(0,NY-py)*0.14;const nx=Math.max(-lim,Math.min(lim,px+dx*0.004+(Math.random()-0.5)*0.01)),ny=py-0.008;
+      for(let q=0;q<4;q++)add(px+(nx-px)*q/4,py+(ny-py)*q/4,0.2,GOLD,4,1.2);px=nx;py=ny;dx=dx*0.9+(Math.random()-0.5)*0.5;
+      if(depth<1&&py<0.15&&Math.random()<0.02)vein(px,py,(Math.random()<.5?-1:1)*1.2,depth+1,20+Math.random()*30);}};
+  [-0.08,-0.03,0.03,0.08].forEach(x=>vein(x,0.4,0,0,160));
+  // aura de partículas, densa no alto da cabeça
+  for(let i=0;i<16000;i++){const u=Math.random()*2-1,th=Math.random()*Math.PI*2;if(u<0&&Math.random()<0.75)continue;const y=HC+u*HH;const [rx,rz]=headR(Math.min(HC+HH-0.01,Math.max(0.36,y)));
+    const out=1.03+Math.pow(Math.random(),2)*(u>0.2?0.45:0.18);const lift=u>0.5?Math.pow(Math.random(),1.8)*0.3*u:0;
+    add(Math.sin(th)*Math.max(rx,0.14)*out,y+lift,Math.cos(th)*Math.max(rz,0.14)*out,HALO,5,0.95);}
+  for(let i=0;i<1100;i++){const a=Math.random()*Math.PI*2,r=Math.pow(Math.random(),0.7)*0.3;add(Math.cos(a)*r*0.9,0.86+Math.sin(a)*r,0.55-r*0.5+Math.random()*0.04,[1,0.6,0.2],6,0.6);}
   const N=F.home.length/3;
   const fg=new THREE.BufferGeometry();
   fg.setAttribute('position',new THREE.Float32BufferAttribute(F.home,3));
@@ -505,7 +511,7 @@ void main(){
   if(kind<2.5)p.y+=sin(p.x*9.0+uTime*1.3+p.y*4.0)*0.006*uMotion;
   if(kind>4.5&&kind<5.5)p+=vec3(sin(uTime*0.7+seed*40.0),sin(uTime*0.5+seed*17.0)*0.8+0.3,cos(uTime*0.6+seed*29.0))*0.035*uMotion;
   if(kind>5.5){float a=uTime*0.8+seed*30.0;p+=vec3(cos(a),sin(a),0.0)*0.02*uMotion;}
-  float w=smoothstep(0.22,0.6,h.y);vec3 q=p-vec3(0.0,0.35,0.0);
+  float w=smoothstep(0.22,0.6,h.y)*(abs(kind-3.0)<0.5?0.0:1.0);vec3 q=p-vec3(0.0,0.35,0.0);
   float cy=cos(uYaw*w),sy=sin(uYaw*w);q=vec3(q.x*cy+q.z*sy,q.y,-q.x*sy+q.z*cy);
   float cp=cos(uPitch*w),sp=sin(uPitch*w);q=vec3(q.x,q.y*cp+q.z*sp,-q.y*sp+q.z*cp);p=q+vec3(0.0,0.35,0.0);
   float d=fract(seed*7.13)*0.55;float pi=clamp((uIntro-d)/0.75,0.0,1.0);pi=1.0-pow(1.0-pi,3.0);
@@ -516,9 +522,9 @@ void main(){
   p=mix(p,aChart,m);
   vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;
   gl_PointSize=mix(uSize*aMisc.z*(5.0/-mv.z),uGlyphPx,m)*uPx;
-  vec3 col=aColor;
-  if(kind<0.5||kind>5.5){float od=length((h.xy-vec2(0.0,0.88))*vec2(1.15,1.0));float o=smoothstep(0.5,0.08,od)*step(0.0,h.z);col=mix(col,vec3(1.0,0.45,0.08)*1.9,o);}
-  float back=(kind<2.5&&h.z<0.0)?0.4:1.0;
+  vec3 col=aColor;float o=0.0;
+  if(kind<0.5||kind>5.5){float od=length((h.xy-vec2(0.0,0.86))*vec2(1.2,0.95));o=smoothstep(0.6,0.14,od)*smoothstep(-0.05,0.2,h.z);col=mix(col,vec3(1.0,0.4,0.05),o);}
+  float back=(kind<2.5&&h.z<0.0)?0.22:(kind<0.5?0.75+2.2*o:1.0);
   float sh=1.0+0.35*sin(h.x*12.0-uTime*2.4+h.y*7.0)*uMotion;
   vColor=mix(col*sh,aChartColor,m);
   vAlpha=mix(aMisc.z*0.42*back*mix(0.5,1.0,pi),aMisc.w,m);
@@ -535,14 +541,14 @@ void main(){vec2 c=gl_PointCoord-0.5;float d=length(c);float dt=smoothstep(0.5,0
   const M={p:[],c:[],b:[]};
   const ridge1=(x,z)=>1-Math.abs(vnoise(x,z)*2-1);
   for(let tries=0;M.b.length<200000&&tries<900000;tries++){const x=Math.random()*12-6,z=-0.9-Math.pow(Math.random(),1.1)*6.5;const ax2=Math.abs(x);
-    const base=0.25+2.1*Math.min(1,Math.max(0,(ax2-0.75)/2.2))**1.3*(0.7+0.3*Math.min(1,(-z)/3));
+    const base=0.4+2.6*Math.min(1,Math.max(0,(ax2-0.6)/2.0))**1.2*(0.75+0.25*Math.min(1,(-z)/3));
     const nx=x*0.55+11,nz=z*0.55+3;const r=ridged(nx,nz);const c1=ridge1(nx,nz);
     if(Math.random()>0.3+0.7*Math.pow(c1,4))continue;
     const y=-1.65+r*base;const crest=Math.pow(c1,6);
-    {const sc=5.3/(5.3-z),xs=x*sc,ys=0.42+(y-0.42)*sc;if(Math.abs(xs)<SX+0.02&&ys<top(xs)+0.03)continue;if(ys>0.3&&ys<HC+HH&&Math.abs(xs)<headR(ys)[0]+0.06)continue;}
-    const goldVein=c1>0.955&&r>0.45&&Math.random()<0.8;
-    const br=0.32+crest*1.0+Math.min(0.4,r*0.3);M.p.push(x,y,z);
-    if(goldVein)M.c.push(1.0,0.68,0.25);else M.c.push(0.15+0.5*crest,0.45+0.45*crest,1.0);M.b.push(goldVein?1.25:br,Math.random());}
+    {const sc=5.3/(5.3-z),xs=x*sc,ys=0.52+(y-0.52)*sc;if(ys<0.45&&Math.abs(xs)<bw(ys)+0.04)continue;if(ys>0.3&&ys<HC+HH&&Math.abs(xs)<headR(ys)[0]+0.06)continue;}
+    const goldVein=c1>0.94&&r>0.4&&Math.random()<0.85;
+    const br=0.45+crest*1.1+Math.min(0.4,r*0.3);M.p.push(x,y,z);
+    if(goldVein)M.c.push(1.0,0.68,0.25);else M.c.push(0.1+0.55*crest,0.42+0.5*crest,1.0);M.b.push(goldVein?1.25:br,Math.random());}
   const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.Float32BufferAttribute(M.p,3));mg.setAttribute('aColor',new THREE.Float32BufferAttribute(M.c,3));mg.setAttribute('aB',new THREE.Float32BufferAttribute(M.b,2));
   const MU2={uTime:U.uTime,uFade:{value:0},uDim:{value:1},uPx:U.uPx,uMotion:U.uMotion};
   const mmat=new THREE.ShaderMaterial({uniforms:MU2,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
@@ -554,7 +560,7 @@ float tw=0.7+0.3*sin(uTime*(1.0+aB.y*2.0)+aB.y*60.0)*uMotion;vC=aColor;vA=min(1.
 
   /* ---- brilho do núcleo ---- */
   const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d');const gr=gx.createRadialGradient(64,64,0,64,64,64);
-  gr.addColorStop(0,'rgba(255,190,110,0.9)');gr.addColorStop(0.25,'rgba(255,130,50,0.45)');gr.addColorStop(0.6,'rgba(255,90,20,0.12)');gr.addColorStop(1,'rgba(255,80,20,0)');gx.fillStyle=gr;gx.fillRect(0,0,128,128);
+  gr.addColorStop(0,'rgba(255,140,40,0.8)');gr.addColorStop(0.25,'rgba(255,100,20,0.4)');gr.addColorStop(0.6,'rgba(255,90,20,0.12)');gr.addColorStop(1,'rgba(255,80,20,0)');gx.fillStyle=gr;gx.fillRect(0,0,128,128);
   const core=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));scene.add(core);
 
   /* ---- brilho (bloom) ---- */
@@ -585,7 +591,7 @@ float tw=0.7+0.3*sin(uTime*(1.0+aB.y*2.0)+aB.y*60.0)*uMotion;vC=aColor;vA=min(1.
     clabels.replaceChildren();L.forEach(l=>{const d=document.createElement('div');d.className='cl '+l.cls+' '+l.al;d.textContent=l.t;d.style.left=l.x+'px';d.style.top=l.y+'px';if(l.al==='mid')d.style.transform='translate(-50%,-50%)';clabels.appendChild(d);});
   }
   function size(){const w=stage.clientWidth,h=stage.clientHeight;W=w;H=h;const dpr=Math.min(2,devicePixelRatio||1);ren.setPixelRatio(dpr);ren.setSize(w,h,false);U.uPx.value=dpr;
-    cam.aspect=w/h;const need=2.5/cam.aspect;cam.fov=Math.max(40,Math.min(70,2*Math.atan(Math.max(3.9/2,need)/5.3)*180/Math.PI));cam.updateProjectionMatrix();
+    cam.aspect=w/h;const need=1.4/cam.aspect;cam.fov=Math.max(20,Math.min(75,2*Math.atan(Math.max(1.6,need)/5.3)*180/Math.PI));cam.updateProjectionMatrix();
     if(composer){composer.setPixelRatio(dpr);composer.setSize(w,h);}}
   const t0g=performance.now();let prevg=t0g;
   function tick(now){
