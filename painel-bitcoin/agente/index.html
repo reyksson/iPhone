@@ -210,14 +210,22 @@ function readPoses(){
   const imgs={};document.querySelectorAll('img.pose').forEach(i=>{if(i.naturalWidth)imgs[i.dataset.k]=i;});const base=imgs.centro;PW=base.naturalWidth;PH=base.naturalHeight;IW=PW;IH=PH;
   const atlas=document.createElement('canvas');atlas.width=PW*3;atlas.height=PH*3;const ag=atlas.getContext('2d',{willReadFrequently:true});
   const dY=new Uint8Array(TYW*9*4),dX=new Uint8Array(TXW*3*TXH*3*4),put=(d,o,v)=>{const q=Math.max(0,Math.min(65535,Math.round(v*65535)));d[o]=q>>8;d[o+1]=q&255;d[o+3]=255;};
-  ORDER.forEach((name,k)=>{const img=imgs[name]||base,ox=(k%3)*PW,oy=((k/3)|0)*PH;ag.drawImage(img,ox,oy,PW,PH);const px=ag.getImageData(ox,oy,PW,PH).data;
+  // Um corpo só: abaixo do pescoço vale sempre a imagem de frente; de cada pose entram apenas cabeça e pescoço.
+  const NECK=.685,rc=Math.round(NECK*TXH),tmp=document.createElement('canvas');tmp.width=PW;tmp.height=PH;const tg=tmp.getContext('2d');let UH=.5;
+  [4,0,1,2,3,5,6,7,8].forEach(k=>{const name=ORDER[k],img=imgs[name]||base,ox=(k%3)*PW,oy=((k/3)|0)*PH;ag.drawImage(base,ox,oy,PW,PH);
+    if(img!==base){tg.globalCompositeOperation='source-over';tg.clearRect(0,0,PW,PH);tg.drawImage(img,0,0,PW,PH);tg.globalCompositeOperation='destination-in';
+      // recorte oval em volta da cabeça e do pescoço, com borda suave: os ombros da pose ficam de fora
+      tg.save();tg.translate(.5*PW,.36*PH);tg.scale(.34*PW,.305*PH);const gr=tg.createRadialGradient(0,0,.86,0,0,1.04);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');tg.fillStyle=gr;tg.fillRect(-3,-3,6,6);tg.restore();ag.drawImage(tmp,ox,oy);}
+    const px=ag.getImageData(ox,oy,PW,PH).data;
     if(name==='centro'){let r=0,g=0,b=0,n=0;for(let y=0;y<24;y++)for(let x=0;x<24;x++)for(const X of [x,PW-1-x]){const i=(y*PW+X)*4;r+=px[i];g+=px[i+1];b+=px[i+2];n++;}BG=[r/n,g/n,b/n];}
     // peso de cada pixel: só os pontos de luz nítidos
     const rows=new Float64Array(TXH+1),row=new Float64Array(PW+1);let tot=0;const tx0=(k%3)*TXW,ty0=((k/3)|0)*TXH;
     for(let r=0;r<TXH;r++){const y=Math.min(PH-1,(r+.5)*PH/TXH|0);row[0]=0;for(let x=0;x<PW;x++){const i=(y*PW+x)*4,L=px[i]+px[i+1]+px[i+2];row[x+1]=row[x]+(L>THR?Math.pow((L-THR)/(765-THR),GM):0)+1e-7;}
       const rt=row[PW];rows[r+1]=rows[r]+rt;tot+=rt;let x=0;
       for(let q=0;q<TXW;q++){const u=(q+.5)/TXW*rt;while(x<PW-1&&row[x+1]<u)x++;const d=row[x+1]-row[x];put(dX,((ty0+r)*TXW*3+tx0+q)*4,(x+(d>0?(u-row[x])/d:.5))/PW);}}
-    let r=0;for(let q=0;q<TYW;q++){const u=(q+.5)/TYW*tot;while(r<TXH-1&&rows[r+1]<u)r++;const d=rows[r+1]-rows[r];put(dY,(k*TYW+q)*4,(r+(d>0?(u-rows[r])/d:.5))/TXH);}
+    // a mesma quantidade de partículas fica na cabeça em todas as poses; as do corpo caem sempre no mesmo lugar
+    const hm=rows[rc];if(k===4)UH=hm/tot;const QH=Math.round(UH*TYW);let r=0;
+    for(let q=0;q<TYW;q++){const u=q<QH?(q+.5)/QH*hm:hm+(q-QH+.5)/(TYW-QH)*(tot-hm);if(q===QH)r=rc;const lim=q<QH?rc-1:TXH-1;while(r<lim&&rows[r+1]<u)r++;const d=rows[r+1]-rows[r];put(dY,(k*TYW+q)*4,(r+(d>0?Math.max(0,Math.min(1,(u-rows[r])/d)):.5))/TXH);}
     TOT[k]=tot*PH/TXH;});
   tY=tex(TYW,9,dY,gl.NEAREST);tX=tex(TXW*3,TXH*3,dX,gl.NEAREST);tI=tex(0,0,atlas,gl.LINEAR);total=TOT[4];
 }
@@ -225,7 +233,7 @@ function readPoses(){
 function updatePose(){const mag=v=>{const a=Math.max(0,Math.min(1,v));return a*a*(3-2*a);};
   const gx=Math.max(0,Math.min(2,look.x+1)),gy=Math.max(0,Math.min(2,look.y+1)),i0=Math.min(1,gx|0),j0=Math.min(1,gy|0),fx=mag(gx-i0),fy=mag(gy-j0);PF=[gx-i0,gy-j0];
   PK=[j0*3+i0,j0*3+i0+1,(j0+1)*3+i0,(j0+1)*3+i0+1];PWT=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];
-  coreOff=[0,0];total=0;for(let i=0;i<4;i++){const c=CORE[ORDER[PK[i]]];coreOff[0]+=(c[0]-COREP[0])*PWT[i];coreOff[1]+=(c[1]-COREP[1])*PWT[i];total+=TOT[PK[i]]*PWT[i];}calib();}
+  coreOff=[0,0];for(let i=0;i<4;i++){const c=CORE[ORDER[PK[i]]];coreOff[0]+=(c[0]-COREP[0])*PWT[i];coreOff[1]+=(c[1]-COREP[1])*PWT[i];}}
 /* gráfico: mapa de liquidez do Bitcoin (retrato de 05/12/2026) desenhado pelas mesmas partículas */
 const PMIN=38000,PMAX=51000,X0=.24,X1=.85,AX=.2,yP=p=>.86-(p-PMIN)/(PMAX-PMIN)*.72;
 const CITEMS=[
