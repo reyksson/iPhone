@@ -489,7 +489,8 @@ const T=[
  {id:'etf',side:'r',t:'Fundos de Bitcoin',s:'Grandes investidores tirando dinheiro',title:'Dinheiro entrando e saindo dos fundos de Bitcoin (US$ bilhões)',sub:'São fundos da bolsa americana (ETFs) por onde grandes investidores compram Bitcoin. Vermelho = dinheiro saindo. Novembro teve a maior saída da história desses fundos; em 2/12 entrou um pouco.'},
  {id:'geo',side:'r',t:'Notícias do mundo',s:'Guerra, petróleo e alerta de segurança',title:'O que mexeu nos preços nesta semana (%)',sub:'Ataques a navios no Oriente Médio encareceram o petróleo, o que pressiona a inflação. E o governo dos EUA alertou que futuros computadores quânticos podem quebrar a segurança das criptomoedas, o que assustou quem tem cripto.'},
  {id:'sinais',side:'r',t:'Os 7 sinais',s:'Nota de −2 a +2 por pilar',title:'Leitura dos 7 sinais (avaliação do Claude)',sub:'5 de 7 sinais negativos. Leitura do momento: esperar confirmação antes de comprar tudo de uma vez.'},
- {id:'planos',side:'r',t:'Jeitos de entrar',s:'Quanto dá para ganhar ou perder',title:'Quanto dá para ganhar ou perder em cada plano (%)',sub:'Verde: quanto você ganha se o preço chegar ao alvo. Vermelho: quanto perde se o preço cair até o ponto de saída. Comprar parcelado tem o melhor equilíbrio, mas só funciona se o preço cair até as faixas planejadas.'},
+ {id:'planos',side:'r',t:'Jeitos de entrar',s:'Se eu investir US$ 1.000…',title:'Se eu investir US$ 1.000, quanto posso ganhar ou perder?',sub:'Verde: o que você ganha se chegar ao alvo e vender. Vermelho: o que perde se bater no ponto de saída e vender ali. Ninguém sabe qual acontece primeiro. O parcelado só vale se o preço cair até as 3 faixas.',
+  gl:[['Alvo','o preço em que você vende para embolsar o lucro.','lo'],['Ponto de saída','o preço em que você vende para não perder mais (também chamado de stop). Sem ele, a perda pode ser maior.','sh'],['Short','apostar na queda: ganha se o preço cair. Não é para iniciantes.']]},
  {id:'prazos',side:'r',t:'Cenários 1, 3 e 5 anos',s:'Pessimista, base e otimista',title:'Caminhos possíveis do preço até 2031 (US$ mil)',sub:'Cenários montados pelo Claude a partir dos ciclos passados e de projeções de analistas. Não são previsões.'}
 ];
 ['l','r'].forEach(sd=>{const ul=document.getElementById('side-'+sd);T.filter(x=>x.side===sd).forEach((x,i)=>{const li=document.createElement('li');const b=document.createElement('button');b.className='topic';b.type='button';b.dataset.id=x.id;b.setAttribute('aria-pressed','false');const s=document.createElement('strong');s.textContent=x.t;s.style.setProperty('--fd',(i*1.3)+'s');const sp2=document.createElement('span');sp2.textContent=x.s;b.append(s,sp2);li.appendChild(b);ul.appendChild(li);});});
@@ -572,9 +573,15 @@ function charts(id,B){
     line([[cx,by],[cx,by+bh]],MU);
   }
   if(id==='planos'){
-    const Pl=[['Comprar agora',20.1,-9.8],['Parcelado',31.5,-7.3],['Esperar virar',9.8,-6.3],['Vender na subida',14.6,-4.9]];const cw=bw/Pl.length,z=by+bh*0.68,Y=v=>z-v/34*bh*0.66;
-    Pl.forEach((p,i)=>{const x=bx+i*cw+cw*0.25;rect(x,Y(p[1]),cw*0.5,z-Y(p[1]),OK);rect(x,z,cw*0.5,Y(p[2])-z,BAD);lab(x+cw*0.25,Y(p[1])-14,'+'+nf(p[1],1)+'%','g','mid');lab(x+cw*0.25,Y(p[2])+14,'−'+nf(-p[2],1)+'%','r','mid');lab(x+cw*0.25,by+bh+12,p[0],'m','mid');});
-    line([[bx,z],[bx+bw,z]],MU);
+    /* exemplo de US$ 1.000 em cada plano: ganho se chegar ao alvo, perda se bater no ponto de saída (mesmos preços do Painel de Decisão) */
+    const V=1000,Pl=[['Comprar agora','compra a '+nf(P0/1000,1)+' mil',P0,52500,39400,1],['Parcelado','3 compras, média 39,9 mil',(42350+39700+37750)/3,52500,37000,1],
+      ['Esperar virar','compra a 49 mil, se confirmar',49000,53800,45900,1],['Vender na subida (short)','aposta na queda a 51,5 mil',51500,44000,54000,-1]];
+    const nar=bw<420,tw=nar?bw*1.2:bw,ax=bx+tw*0.3,u=(tw*0.7-66)/315,rh=bh/Pl.length,us=v=>'US$ '+nf(Math.round(v));
+    Pl.forEach((q,i)=>{const y=by+i*rh,g=q[5]*(q[3]/q[2]-1)*V,l=q[5]*(q[4]/q[2]-1)*V,yb=y+rh*0.42,th=Math.min(16,rh*0.18);
+      lab(bx,y+rh*0.14,q[0]+' · '+q[1],'','left');
+      rect(ax,yb,g*u,th,OK);rect(ax+l*u,yb,-l*u,th,BAD);
+      lab(ax+g*u+6,yb+th/2,'+'+us(g),'g','left');lab(ax+l*u-6,yb+th/2,'−'+us(-l),'r','right');
+      lab(ax+4,yb+th+12,(q[5]>0?'sobe':'cai')+' até '+nf(q[3]/1000,1)+' mil','m','left');lab(ax-4,yb+th+12,(q[5]>0?'cai':'sobe')+' até '+nf(q[4]/1000,1)+' mil','m','right');line([[ax,yb-4],[ax,yb+th+4]],WH);});
   }
   if(id==='prazos'){
     const H=[[0,43.7,43.7,43.7],[1,30,60,95],[3,35,110,200],[5,20,150,300]];const X=t=>bx+t/5*bw*0.86,Y=v=>by+(1-v/320)*bh;
