@@ -439,7 +439,7 @@ setInterval(()=>{if(!RM.matches)step();},1000);
 
 /* ---------- Temas e gráficos ---------- */
 const T=[
- {id:'liquidez',side:'l',t:'Zonas de liquidez',s:'Onde o preço pode travar ou acelerar',title:'Zonas de liquidez e liquidação (US$)',sub:'Laranja: barreiras acima do preço. Azul: apoios abaixo. O maior bolsão de apostas na alta está em 39,4–40 mil, e o preço tende a ir buscá-lo.'},
+ {id:'liquidez',side:'l',t:'Tetos e pisos',s:'Onde o preço pode travar ou parar de cair',title:'Tetos e pisos do preço',sub:'Pense numa escada. Nos tetos, muita gente vende e a alta costuma travar. Nos pisos, muita gente compra e a queda costuma parar. Barra maior = zona mais forte; o % é a distância até lá. O piso de 39,7 mil atrai o preço como um ímã, e ele costuma passar por lá antes de virar.'},
  {id:'custos',side:'l',t:'On-chain',s:'Preço médio que cada grupo pagou',title:'Preço médio de compra × preço atual (US$ mil)',sub:'Todos os grupos estão no prejuízo. Nos fundos de 2015, 2018 e 2022 o preço também caiu abaixo do custo médio do mercado e dos investidores antigos.'},
  {id:'queda',side:'l',t:'Gráfico e tendência',s:'Queda e força do movimento',title:'Tamanho da queda (%)',sub:'O preço está abaixo das médias de 20, 50 e 200 dias. RSI diário em 17: queda rápida demais, o que costuma gerar repiques, mas não marca o fundo sozinho.'},
  {id:'liq',side:'l',t:'Derivativos',s:'Apostas encerradas à força',title:'Liquidações em 4/12: quem perdeu',sub:'Cerca de US$ 3,7 bilhões em apostas foram encerradas em 24 horas no mercado de cripto. A maior parte era de quem apostava na alta.'},
@@ -459,10 +459,15 @@ function charts(id,B){
   const S=[],L=[];const rect=(x,y,w,h,c)=>S.push({k:'r',x,y,w,h,c});const line=(pts,c)=>S.push({k:'l',pts,c});const lab=(x,y,t,cls,al)=>L.push({x,y,t,cls:cls||'',al:al||'mid'});
   const {x:bx,y:by,w:bw,h:bh}=B;
   if(id==='liquidez'){
-    const Z=[[56000,58000,2,'a','Vendidos acumulados'],[52500,53800,3,'a','Preço médio do mercado'],[50000,51000,3,'a','Barreira dos 50 mil'],[47900,48000,2,'a','Custo dos holders antigos'],[46900,46900,1,'a','Primeiros vendidos'],[41700,41700,2,'b','Mínima da queda'],[39400,40000,3,'b','Maior bolsão de comprados'],[37000,38500,3,'b','Base de 2024'],[30000,33000,1,'b','Capitulação final']];
-    const lo=28500,hi=59500,Y=v=>by+(hi-v)/(hi-lo)*bh,L0=bx+bw*0.24,maxW=bw*0.36;
-    Z.forEach(z=>{const y1=Y(z[1]),y0=Y(z[0]),h=Math.max(7,y0-y1),yc=(y0+y1)/2;rect(L0,yc-h/2,maxW*z[2]/3,h,z[3]==='a'?OR:AC);lab(L0-8,yc,z[0]===z[1]?nf(z[0]/1000,1)+' mil':nf(z[0]/1000,1)+'–'+nf(z[1]/1000,1),'m','right');lab(L0+maxW*z[2]/3+8,yc,z[4],z[3]==='a'?'o':'a','left');});
-    line([[bx,Y(P0)],[bx+bw,Y(P0)]],WH);lab(bx+bw,Y(P0)-12,'Preço · 43.700','','right');
+    /* escada simples para iniciante: 3 tetos acima, o preço no meio, 3 pisos abaixo; barra maior = zona mais forte */
+    const Z=[['53 mil','Teto do preço médio',53150,3,'a'],['50 mil','Teto forte',50500,3,'a'],['48 mil','Primeiro teto',47950,2,'a'],null,
+      ['41,7 mil','Primeiro piso',41700,2,'b'],['39,7 mil','Piso mais forte (ímã)',39700,3,'b'],['37,7 mil','Piso de 2024',37750,3,'b']];
+    const rh=bh/9,L0=bx+bw*0.2,u=bw*0.09;
+    lab(bx,by+rh*0.5,'▲ Tetos: a alta tende a travar','o','left');lab(bx,by+rh*8.5,'▼ Pisos: a queda tende a parar','a','left');
+    Z.forEach((z,i)=>{const yc=by+rh*(i+1.5);
+      if(!z){line([[bx,yc],[bx+bw,yc]],WH);lab(bx,yc-11,'Você está aqui · US$ '+nf(P0),'','left');return;}
+      const pc=(z[2]/P0-1)*100,c=z[4]==='a'?OR:AC;rect(L0,yc-rh*0.22,u*z[3],rh*0.44,c);
+      lab(L0-8,yc,z[0],'m','right');lab(L0+u*z[3]+8,yc,z[1]+' · '+(pc>0?'+':'−')+nf(Math.abs(pc),0)+'%',z[4]==='a'?'o':'a','left');});
   }
   if(id==='custos'){
     const C=[['Holders antigos',47.9],['Média do mercado',52.5],['Média 200 semanas',66],['Compradores recentes',69.7],['Média 200 dias',72],['Strategy',75.4]];
@@ -544,7 +549,7 @@ const deck=(function(){const sl=document.getElementById('slides'),prog=document.
   function setActive(i){if(i===idx)return;idx=i;el=0;reveal(i);paint();}
   function paint(){segs.forEach((s,j)=>{s.className=j<idx?'d':'';s.firstChild.style.width=j<idx?'100%':j===idx?(frozen?100:Math.min(100,el/DUR[j]*100))+'%':'0';});
     nEl.textContent=(idx+1)+' / '+N;nEl.setAttribute('aria-label','Slide '+(idx+1)+' de '+N+': '+(idx?CS[idx-1].t.t:'Cotação'));
-    fz.textContent=frozen?'▶ Deslizar':'❚❚ Congelar';fz.setAttribute('aria-pressed',frozen);fz.setAttribute('aria-label',frozen?'Voltar a deslizar sozinho':'Congelar neste slide');}
+    fz.textContent=frozen?'▶ Continuar':'❚❚ Congelar';fz.setAttribute('aria-pressed',frozen);fz.setAttribute('aria-label',frozen?'Voltar a deslizar sozinho':'Congelar neste slide');}
   function go(i,smooth=true){i=(i+N)%N;sl.scrollTo({left:i*sl.clientWidth,behavior:smooth&&!RM.matches?'smooth':'auto'});setActive(i);el=0;paint();}
   let st;sl.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>setActive(Math.round(sl.scrollLeft/sl.clientWidth)),90);},{passive:true});
   addEventListener('resize',()=>sl.scrollTo({left:idx*sl.clientWidth}));
