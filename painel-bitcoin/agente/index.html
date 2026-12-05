@@ -128,7 +128,7 @@ const gl=glc.getContext('webgl',{alpha:false,antialias:false});
 const GAIN=1.1,BLOOM=.8,THR=140,GM=1.5,SAT=1.35;
 const CHEST=[.502,.913],HEAD=[.505,.385],COREP=[.493,.439];
 /* Centro do brilho laranja em cada pose (fração da largura e da altura), medido nas imagens. Grade 3x3: linha = cima/centro/baixo, coluna = esquerda/centro/direita. */
-const CORE={'centro':[0.492,0.438],'cima':[0.465,0.256],'baixo':[0.498,0.514],'esquerda':[0.379,0.448],'direita':[0.625,0.448],'cima-esquerda':[0.410,0.278],'cima-direita':[0.594,0.278],'baixo-esquerda':[0.398,0.477],'baixo-direita':[0.605,0.477]};
+const CORE={'centro':[0.492,0.438],'cima':[0.463,0.283],'baixo':[0.498,0.514],'esquerda':[0.397,0.446],'direita':[0.590,0.446],'cima-esquerda':[0.375,0.340],'cima-direita':[0.602,0.340],'baixo-esquerda':[0.323,0.515],'baixo-direita':[0.672,0.515]};
 const GRID=[['cima-esquerda','cima','cima-direita'],['esquerda','centro','direita'],['baixo-esquerda','baixo','baixo-direita']];
 const ORDER=['cima-esquerda','cima','cima-direita','esquerda','centro','direita','baixo-esquerda','baixo','baixo-direita'];
 const TYW=2048,TXW=512,TXH=1024;var tY=null,tX=null,tI=null,TOT=new Float32Array(9),PW=900,PH=1117,PK=[4,4,4,4],PWT=[1,0,0,0],PF=[0,0],lookV={x:0,y:0},coreOff=[0,0],mouse={x:-9,y:-9,on:0},ripple={x:.5,y:.5,t:-99};
