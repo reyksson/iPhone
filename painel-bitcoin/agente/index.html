@@ -152,13 +152,11 @@ void main(){
   float r1=e.a,r2=e.r,edge=smoothstep(.07,.0,min(a.y,1.-a.y));
   vec2 P0=vec2(0.);vec3 col=vec3(0.);vec2 jit=vec2(e.g,e.b)-.5;
   // cada partícula troca de pose no seu próprio tempo: o giro vira uma onda suave, não um salto
-  vec2 th=.3+.4*vec2(r1,fract(r1*7.31+r2));vec2 ff=smoothstep(th-.07,th+.07,pf);vec4 pw=vec4((1.-ff.x)*(1.-ff.y),ff.x*(1.-ff.y),(1.-ff.x)*ff.y,ff.x*ff.y);
+  vec2 ff=smoothstep(vec2(r1*.35),vec2(.65+r1*.35),pf);vec4 pw=vec4((1.-ff.x)*(1.-ff.y),ff.x*(1.-ff.y),(1.-ff.x)*ff.y,ff.x*ff.y);
   for(int i=0;i<4;i++){if(pw[i]>.001){vec2 q;vec3 c;pose(pk[i],a.xy,jit,q,c);P0+=q*pw[i];col+=c*pw[i];}}
   // lugar no ser: cada pose é reconstruída da própria imagem; ao virar, as partículas migram de uma para a outra
   float isCore=step(col.b*1.6,col.r)*smoothstep(.78,.5,P0.y);
   vec2 P=P0;
-  // entre uma pose e outra a cabeça continua deslizando para o lado do cursor (o pescoço acompanha): nunca fica parada
-  vec2 res=pf-clamp((pf-.3)/.4,0.,1.);P+=res*vec2(.075,.05)*smoothstep(.76,.58,P0.y)*step(uC,0.);
   // corpo vivo: respira, inclina de leve para o lado do olhar
   float low=smoothstep(.5,.95,P0.y);
   P.y-=m*4.*sin(t*1.25)*low;P.x+=(P0.x-.5)*m*5.*sin(t*1.25)*low;
@@ -233,7 +231,7 @@ function readPoses(){
   tY=tex(TYW,9,dY,gl.NEAREST);tX=tex(TXW*3,TXH*3,dX,gl.NEAREST);tI=tex(0,0,atlas,gl.LINEAR);total=TOT[4];
 }
 /* mistura as poses vizinhas conforme o olhar (x e y de -1 a 1); perto de uma pose, ela "puxa" o ser para si */
-function updatePose(){const mag=v=>Math.max(0,Math.min(1,(v-.3)/.4));
+function updatePose(){const mag=v=>{const a=Math.max(0,Math.min(1,v));return a*a*(3-2*a);};
   const gx=Math.max(0,Math.min(2,look.x+1)),gy=Math.max(0,Math.min(2,look.y+1)),i0=Math.min(1,gx|0),j0=Math.min(1,gy|0),fx=mag(gx-i0),fy=mag(gy-j0);PF=[gx-i0,gy-j0];
   PK=[j0*3+i0,j0*3+i0+1,(j0+1)*3+i0,(j0+1)*3+i0+1];PWT=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];
   coreOff=[0,0];for(let i=0;i<4;i++){const c=CORE[ORDER[PK[i]]];coreOff[0]+=(c[0]-COREP[0])*PWT[i];coreOff[1]+=(c[1]-COREP[1])*PWT[i];}}
@@ -339,8 +337,9 @@ document.getElementById('replay').addEventListener('click',()=>{if(MODE==='chart
 function setPose(){lookT.x=0;lookT.y=0;lastMove=-1e9;}
 function figPos(e){const r=fig.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};}
 function lookAt(clientX,clientY){const r=fig.getBoundingClientRect(),hx=r.left+r.width*HEAD[0],hy=r.top+r.height*HEAD[1];
-  // segue a posição exata do cursor, sem degraus
-  const c=v=>Math.max(-1,Math.min(1,v));lookT.x=c((clientX-hx)/(r.width*.42));lookT.y=c((clientY-hy)/(r.height*.32));lastMove=performance.now();}
+  // escolhe uma das 9 direções (com folga para não ficar trocando na fronteira): ele sempre termina o giro, nunca para no meio
+  const snap=(v,cur)=>{const lim=cur===0?.5:.3;return v>lim?1:v<-lim?-1:(cur!==0&&Math.sign(v)===cur&&Math.abs(v)>.3?cur:0);};
+  lookT.x=snap((clientX-hx)/(r.width*.6),lookT.x);lookT.y=snap((clientY-hy)/(r.height*.42),lookT.y);lastMove=performance.now();}
 scene.addEventListener('pointermove',e=>{if(MODE!=='agent'||RM.matches)return;lookAt(e.clientX,e.clientY);const p=figPos(e);mouse.x=p.x;mouse.y=p.y;mouse.t=performance.now();});
 scene.addEventListener('pointerdown',e=>{
   if(e.button>0||MODE!=='agent')return;lookAt(e.clientX,e.clientY);if(RM.matches){look.x=lookT.x;look.y=lookT.y;}hint.style.opacity=0;
@@ -360,9 +359,9 @@ function frame(now){
   lvT=Math.max(base,pulse);pulse*=Math.pow(0.02,dt);level+=(lvT-level)*Math.min(1,dt*(lvT>level?18:6));
   talk+=((speaking&&MODE==='agent'?1:0)-talk)*Math.min(1,dt*(speaking?6:2.5));
   // olhar: segue o cursor; parado, passeia devagar; falando, encara quem ouve
-  if(motion){let tx=lookT.x,ty=lookT.y;if(speaking||MODE!=='agent'){tx=0;ty=0;}else if(now-lastMove>12000){const a=Math.sin(t*.31),b=Math.sin(t*.23+2);tx=Math.max(-1,Math.min(1,a*1.3));ty=Math.max(-1,Math.min(1,b*.9));}
+  if(motion){let tx=lookT.x,ty=lookT.y;if(speaking||MODE!=='agent'){tx=0;ty=0;}else if(now-lastMove>12000){const a=Math.sin(t*.31),b=Math.sin(t*.23+2);tx=a>.75?1:a<-.75?-1:0;ty=b>.85?1:b<-.85?-1:0;}
     // mola amortecida: começa devagar, acelera e pousa sem tranco
-    const w=4.2;for(const a of ['x','y']){const tg=a==='x'?tx:ty,acc=w*w*(tg-look[a])-2*w*lookV[a];lookV[a]+=acc*dt;look[a]+=lookV[a]*dt;}}
+    const w=2.3;for(const a of ['x','y']){const tg=a==='x'?tx:ty,acc=w*w*(tg-look[a])-2*w*lookV[a];lookV[a]+=acc*dt;look[a]+=lookV[a]*dt;}}
   mouse.on+=((MODE==='agent'&&motion&&now-(mouse.t||-1e9)<2500?1:0)-mouse.on)*Math.min(1,dt*5);
   if(gl&&pP&&tY)updatePose();
   if(gl&&pP)drawGL(t,motion);
