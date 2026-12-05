@@ -94,7 +94,18 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .big{font-family:var(--mono);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--fg)}
 .chg{font-family:var(--mono);font-size:13px}
 .sim{font-size:11px;color:var(--amber);border:1px solid rgba(255,181,71,.5);border-radius:999px;padding:0 8px;align-self:flex-start}
-#spark{width:100%;height:140px;display:block}
+#spark{width:100%;height:150px;display:block}
+.cc{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sel{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sel select{font:500 12.5px var(--body);letter-spacing:0;text-transform:none;color:var(--fg);background:#0a1222;border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{display:inline-flex;align-items:center;gap:5px;font:500 12px var(--mono);color:var(--muted);background:#0a1222;border:0;border-right:1px solid var(--line);padding:4px 9px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed="true"]{color:#03101f;background:var(--accent)}
+.seg svg{width:14px;height:11px;fill:none;stroke:currentColor;stroke-width:1.5}
+.seg button:focus-visible,.sel select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .main{display:grid;grid-template-columns:250px 1fr 250px;gap:12px;align-items:stretch}
 .side{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
 .topic{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:9px 12px;background:rgba(12,20,38,.8);transition:background .2s,box-shadow .2s,border-color .2s}
@@ -160,14 +171,21 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 
 <div class="live">
 <div class="lv">
-<span class="lbl">BTC / USD</span>
+<span class="lbl" id="lpair">BTC / USD</span>
 <span class="big" id="lp">—</span>
 <span class="chg" id="lc">—</span>
 <span class="sim" title="Esta página não tem acesso a cotações ao vivo">Simulação</span>
 </div>
-<canvas id="spark" role="img" aria-label="Gráfico simulado do preço do Bitcoin oscilando a partir de 43.700 dólares"></canvas>
+<div class="cc">
+<div class="tb" role="toolbar" aria-label="Opções do gráfico">
+<label class="sel"><span>Ativo</span><select id="c-asset" aria-label="Ativo"><option value="BTC">Bitcoin · BTC</option><option value="ETH">Ethereum · ETH</option><option value="NEAR">NEAR</option><option value="OURO">Ouro</option></select></label>
+<div class="seg" id="c-tf" role="group" aria-label="Tempo gráfico"><button type="button" data-v="1">1m</button><button type="button" data-v="5">5m</button><button type="button" data-v="15">15m</button><button type="button" data-v="60" aria-pressed="true">1h</button><button type="button" data-v="240">4h</button><button type="button" data-v="1440">1D</button></div>
+<div class="seg" id="c-ty" role="group" aria-label="Tipo de gráfico"><button type="button" data-v="line" aria-pressed="true"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 10 5 5l3 3 7-7"/></svg>Linha</button><button type="button" data-v="candle"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M4 1v10M11 2v9"/><rect x="2.5" y="3" width="3" height="5"/><rect x="9.5" y="4" width="3" height="4"/></svg>Candles</button></div>
+</div>
+<canvas id="spark" role="img" aria-label="Gráfico simulado do preço do Bitcoin"></canvas>
+</div>
 <section class="agir" id="agir" aria-label="Devo agir agora?">
-<h2>Devo agir agora?</h2>
+<h2>Devo agir agora? <small style="font-weight:400;font-size:11px;color:var(--muted)">· Bitcoin</small></h2>
 <div class="ag-top"><span class="ag-dot" id="ag-dot"></span><span class="ag-z" id="ag-z">—</span><span class="ag-n"><span id="ag-n">—</span><small> /100</small></span></div>
 <p class="ag-t" id="ag-t"></p>
 <div class="ag-bar" role="img" aria-label="Escala de 0 a 100: aguarde até 40, neutro de 40 a 60, compre acima de 60"><span class="ag-mk" id="ag-mk"></span></div>
@@ -273,10 +291,20 @@ fillTape('news',NEWS,n=>{const s=document.createElement('span');s.className='ni'
 
 /* ---------- Gráfico do topo (simulação) ---------- */
 const sp=document.getElementById('spark'),sx=sp.getContext('2d');
+/* cotação simulada por ativo e tempo gráfico: velas geradas a partir do preço do retrato de 05/12/2026 (NEAR estimada: 16% do topo de US$ 20,4) */
+const ASSETS={BTC:{pair:'BTC / USD',name:'Bitcoin',p:43700,dv:.035,d:0},ETH:{pair:'ETH / USD',name:'Ethereum',p:1390,dv:.045,d:2},NEAR:{pair:'NEAR / USD',name:'NEAR',p:3.26,dv:.06,d:3},OURO:{pair:'OURO / USD',name:'Ouro',p:3640,dv:.012,d:0}};
+const TICKS=6,NC=90,SERIES={};let AS='BTC',TF=60,TYPE='line',A=ASSETS.BTC,cur_s=null;
+const fmtP=v=>nf(v,A.d);
 let hist=[],price=P0;
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
-function step(){price+=price*gauss()*0.0016+(P0-price)*0.03;price=Math.max(41700,Math.min(46500,price));hist.push(price);if(hist.length>120)hist.shift();}
-for(let i=0;i<120;i++)step();
+function tick(S){const a=ASSETS[S.as],sg=a.dv*Math.sqrt(S.tf/1440)/Math.sqrt(TICKS),k=Math.min(.05,.6/NC);
+  let c=S.c[S.c.length-1];if(!c||c.n>=TICKS){const o=c?c.c:a.p;c={o,h:o,l:o,c:o,n:0};S.c.push(c);if(S.c.length>NC)S.c.shift();}
+  const v=c.c*(1+sg*gauss())+(a.p-c.c)*k/TICKS;c.c=v;c.h=Math.max(c.h,v);c.l=Math.min(c.l,v);c.n++;}
+function series(as,tf){const key=as+'|'+tf;if(!SERIES[key]){const S={as,tf,c:[]};for(let i=0;i<NC*TICKS;i++)tick(S);const f=ASSETS[as].p/S.c[S.c.length-1].c;S.c.forEach(c=>{c.o*=f;c.h*=f;c.l*=f;c.c*=f;});SERIES[key]=S;}return SERIES[key];}
+function useSeries(){A=ASSETS[AS];cur_s=series(AS,TF);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];
+  document.getElementById('lpair').textContent=A.pair;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'.');}
+function step(){tick(cur_s);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];}
+useSeries();
 /* Estudos de análise técnica que aparecem, ficam alguns segundos e dão lugar ao próximo. Cada um é calculado sobre a linha simulada acima. */
 const UP='#3ddc97',DN='#ff5d6c',NE='#f2c14e',STUDY_MS=5200;
 const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((s,v)=>s+v,0)/n);
@@ -287,14 +315,14 @@ function rsi(a,n){const out=[];let g=0,l=0;for(let i=1;i<a.length;i++){const d=a
 // cada estudo devolve {s:'alta'|'queda'|'neutro', t:texto curto, d:(ctx, reveal 0–1)=>desenho}
 const STUDIES=[
  function tendencia(a,P){const n=a.length,xm=(n-1)/2,ym=a.reduce((s,v)=>s+v,0)/n;let num=0,den=0;a.forEach((v,i)=>{num+=(i-xm)*(v-ym);den+=(i-xm)*(i-xm);});
-  const b=num/den,c=ym-b*xm,r=sd(a.map((v,i)=>v-(c+b*i)))*2,s=b>0.6?'alta':b<-0.6?'queda':'neutro',col=s==='alta'?UP:s==='queda'?DN:NE;
-  return {n:'Canal de regressão',s,t:(b>0?'+':'−')+nf(Math.abs(b*60),0)+' US$ por minuto',d:(k)=>{const e=Math.max(1,Math.round((n-1)*k));
+  const b=num/den,c=ym-b*xm,r=sd(a.map((v,i)=>v-(c+b*i)))*2,dr=b*(n-1)/(sd(a)||1),s=dr>.5?'alta':dr<-.5?'queda':'neutro',col=s==='alta'?UP:s==='queda'?DN:NE;
+  return {n:'Canal de regressão',s,t:(b>0?'+':'−')+'US$ '+fmtP(Math.abs(b))+' por vela',d:(k)=>{const e=Math.max(1,Math.round((n-1)*k));
    [[0,2,[]],[r,1,[5,4]],[-r,1,[5,4]]].forEach(([o,lw,ds])=>{sx.setLineDash(ds);sx.lineWidth=lw;sx.strokeStyle=col;sx.beginPath();sx.moveTo(P.X(0),P.Y(c+o));sx.lineTo(P.X(e),P.Y(c+b*e+o));sx.stroke();});sx.setLineDash([]);
    sx.globalAlpha*=.08;sx.fillStyle=col;sx.beginPath();sx.moveTo(P.X(0),P.Y(c+r));sx.lineTo(P.X(e),P.Y(c+b*e+r));sx.lineTo(P.X(e),P.Y(c+b*e-r));sx.lineTo(P.X(0),P.Y(c-r));sx.fill();}};},
  function suporte(a,P){const w=a.slice(-80),S=Math.min(...w),R=Math.max(...w),p=a[a.length-1],q=(p-S)/((R-S)||1);
   const s=q<.33?'alta':q>.67?'queda':'neutro';
   return {n:'Suporte e resistência',s,t:q<.33?'testando o suporte':q>.67?'encostando na resistência':'no meio da faixa',d:(k)=>{const x0=P.X(a.length-80),x1=x0+(P.X(a.length-1)-x0)*k;
-   [[R,DN,'resistência '+nf(R)],[S,UP,'suporte '+nf(S)]].forEach(([v,cl,lb])=>{sx.strokeStyle=cl;sx.lineWidth=1.5;sx.beginPath();sx.moveTo(x0,P.Y(v));sx.lineTo(x1,P.Y(v));sx.stroke();
+   [[R,DN,'resistência '+fmtP(R)],[S,UP,'suporte '+fmtP(S)]].forEach(([v,cl,lb])=>{sx.strokeStyle=cl;sx.lineWidth=1.5;sx.beginPath();sx.moveTo(x0,P.Y(v));sx.lineTo(x1,P.Y(v));sx.stroke();
     sx.globalAlpha*=.12;sx.fillStyle=cl;sx.fillRect(x0,P.Y(v)-4,x1-x0,8);sx.globalAlpha/=.12;sx.fillStyle=cl;sx.font='10px IBM Plex Mono, monospace';if(k>.9)sx.fillText(lb,x0+4,P.Y(v)+(cl===DN?-6:13));});}};},
  function medias(a,P){const f=sma(a,9),l=sma(a,21),n=a.length,s=f[n-1]>l[n-1]?'alta':'queda';let cx=-1;for(let i=n-1;i>21;i--){if((f[i]-l[i])*(f[i-1]-l[i-1])<0){cx=i;break;}}
   return {n:'Médias móveis 9 × 21',s,t:s==='alta'?'curta acima da longa':'curta abaixo da longa',d:(k)=>{const e=Math.round((n-1)*k);
@@ -327,17 +355,19 @@ const easeO=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3);
 
 function drawSpark(now){now=now||performance.now();
   const dpr=Math.min(2,devicePixelRatio||1),w=sp.clientWidth,h=sp.clientHeight;if(w!==spW||h!==spH){spW=w;spH=h;sp.width=w*dpr;sp.height=h*dpr;}sx.setTransform(dpr,0,0,dpr,0,0);sx.clearRect(0,0,w,h);
-  const lo=Math.min(...hist)-150,hi=Math.max(...hist)+150,X=i=>i/(hist.length-1)*(w-60),Y=v=>6+(hi-v)/(hi-lo)*(h-12);
+  const C=cur_s.c,mn=Math.min(...C.map(c=>c.l)),mx=Math.max(...C.map(c=>c.h)),pad=(mx-mn)*.08||1,lo=mn-pad,hi=mx+pad,X=i=>i/(hist.length-1)*(w-66)+3,Y=v=>6+(hi-v)/(hi-lo)*(h-12);
   sx.strokeStyle='rgba(29,42,72,.9)';sx.lineWidth=1;sx.font='10px IBM Plex Mono, monospace';sx.fillStyle='#8c9bbd';
-  [lo+150,(lo+hi)/2,hi-150].forEach(v=>{sx.beginPath();sx.moveTo(0,Y(v));sx.lineTo(w-60,Y(v));sx.stroke();sx.fillText(nf(v),w-54,Y(v)+3);});
-  const yb=Y(P0);sx.setLineDash([4,4]);sx.strokeStyle='rgba(140,155,189,.6)';sx.beginPath();sx.moveTo(0,yb);sx.lineTo(w-60,yb);sx.stroke();sx.setLineDash([]);
+  [lo+pad,(lo+hi)/2,hi-pad].forEach(v=>{sx.beginPath();sx.moveTo(0,Y(v));sx.lineTo(w-60,Y(v));sx.stroke();sx.fillText(fmtP(v),w-54,Y(v)+3);});
+  const yb=Y(A.p);if(yb>2&&yb<h-2){sx.setLineDash([4,4]);sx.strokeStyle='rgba(140,155,189,.6)';sx.beginPath();sx.moveTo(0,yb);sx.lineTo(w-60,yb);sx.stroke();sx.setLineDash([]);}
   const g=sx.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(79,195,255,.35)');g.addColorStop(1,'rgba(79,195,255,0)');
-  sx.beginPath();hist.forEach((v,i)=>i?sx.lineTo(X(i),Y(v)):sx.moveTo(X(i),Y(v)));sx.lineTo(X(hist.length-1),h);sx.lineTo(0,h);sx.closePath();sx.fillStyle=g;sx.fill();
+  if(TYPE==='line'){sx.beginPath();hist.forEach((v,i)=>i?sx.lineTo(X(i),Y(v)):sx.moveTo(X(i),Y(v)));sx.lineTo(X(hist.length-1),h);sx.lineTo(X(0),h);sx.closePath();sx.fillStyle=g;sx.fill();}
   // estudo da vez: entra desenhando, fica, e some
   const el=now-studyT0;if(el>STUDY_MS){studyI=(studyI+1)%STUDIES.length;studyT0=now;}
   const tt=(now-studyT0)/STUDY_MS,st=STUDIES[studyI](hist,{X,Y,w,h}),al=RM.matches?1:Math.min(1,tt/.12,(1-tt)/.14),rv=RM.matches?1:easeO(tt/.3);
   sx.save();sx.globalAlpha=Math.max(0,al);st.d(rv);sx.restore();
-  sx.beginPath();hist.forEach((v,i)=>i?sx.lineTo(X(i),Y(v)):sx.moveTo(X(i),Y(v)));sx.strokeStyle='#4fc3ff';sx.lineWidth=2;sx.shadowColor='#4fc3ff';sx.shadowBlur=10;sx.stroke();sx.shadowBlur=0;
+  if(TYPE==='line'){sx.beginPath();hist.forEach((v,i)=>i?sx.lineTo(X(i),Y(v)):sx.moveTo(X(i),Y(v)));sx.strokeStyle='#4fc3ff';sx.lineWidth=2;sx.shadowColor='#4fc3ff';sx.shadowBlur=10;sx.stroke();sx.shadowBlur=0;}
+  else{const bw=Math.max(1.5,(w-66)/C.length*.62);C.forEach((c,i)=>{const up=c.c>=c.o,col=up?'#3ddc97':'#ff5d6c',x=X(i);sx.strokeStyle=col;sx.fillStyle=col;sx.lineWidth=1;
+    sx.beginPath();sx.moveTo(x,Y(c.h));sx.lineTo(x,Y(c.l));sx.stroke();const y0=Y(Math.max(c.o,c.c)),y1=Y(Math.min(c.o,c.c));sx.fillRect(x-bw/2,y0,bw,Math.max(1,y1-y0));});}
   const lx=X(hist.length-1),ly=Y(price);sx.fillStyle='#fff';sx.shadowColor='#4fc3ff';sx.shadowBlur=16;sx.beginPath();sx.arc(lx,ly,3.5,0,7);sx.fill();sx.shadowBlur=0;
   // selo do estudo
   const col=st.s==='alta'?UP:st.s==='queda'?DN:NE,tag=st.s==='alta'?'▲ ALTA':st.s==='queda'?'▼ QUEDA':'● NEUTRO';
@@ -346,9 +376,9 @@ function drawSpark(now){now=now||performance.now();
   sx.fillStyle='rgba(5,9,19,.86)';sx.strokeStyle=col;sx.lineWidth=1;sx.beginPath();sx.roundRect?sx.roundRect(6,6,bw,36,6):sx.rect(6,6,bw,36);sx.fill();sx.stroke();
   sx.font='600 11px IBM Plex Mono, monospace';sx.fillStyle='#e6eeff';sx.fillText(t1,15,20);sx.fillStyle=col;sx.fillText(tag,15+w1+12,20);
   sx.font='10.5px IBM Plex Sans, sans-serif';sx.fillStyle='#8c9bbd';sx.fillText(st.t,15,35);sx.restore();
-  const lbl=st.n+': '+(st.s==='neutro'?'neutro':st.s)+', '+st.t;if(lbl!==lastStudy){lastStudy=lbl;sp.setAttribute('aria-label','Gráfico simulado do preço do Bitcoin. Estudo em destaque: '+lbl+'.');}
-  document.getElementById('lp').textContent='US$ '+nf(price);
-  const c=(price/P0-1)*100,lc=document.getElementById('lc');lc.textContent=(c>=0?'▲ +':'▼ −')+nf(Math.abs(c),2)+'% desde o retrato';lc.style.color=c>=0?'var(--ok)':'var(--bad)';
+  const lbl=st.n+': '+(st.s==='neutro'?'neutro':st.s)+', '+st.t;if(lbl!==lastStudy){lastStudy=lbl;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'. Estudo em destaque: '+lbl+'.');}
+  document.getElementById('lp').textContent='US$ '+fmtP(price);
+  const c=(price/A.p-1)*100,lc=document.getElementById('lc');lc.textContent=(c>=0?'▲ +':'▼ −')+nf(Math.abs(c),2)+'% desde o retrato';lc.style.color=c>=0?'var(--ok)':'var(--bad)';
 }
 drawSpark();
 setInterval(()=>{if(!RM.matches)step();},1000);
@@ -890,6 +920,14 @@ const ZONE=SCORE<40?['Aguarde','#ff5d6c']:SCORE<=60?['Neutro','#f2c14e']:['Compr
   btn.addEventListener('click',open);document.getElementById('pan-close').addEventListener('click',close);
   document.getElementById('pan-ind').addEventListener('click',()=>{close();document.getElementById('ag-open').click();});
   dl.addEventListener('click',e=>{if(e.target===dl)close();});
+})();
+
+/* ---------- Controles do gráfico: ativo, tempo gráfico e tipo ---------- */
+(function(){const press=(g,b)=>g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+  const tf=document.getElementById('c-tf'),ty=document.getElementById('c-ty');
+  document.getElementById('c-asset').addEventListener('change',e=>{AS=e.target.value;useSeries();});
+  tf.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TF=+b.dataset.v;press(tf,b);useSeries();});
+  ty.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TYPE=b.dataset.v;press(ty,b);useSeries();});
 })();
 </script>
 </body>
