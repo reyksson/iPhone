@@ -128,7 +128,7 @@ const gl=glc.getContext('webgl',{alpha:false,antialias:false});
 const GAIN=1.1,BLOOM=.8,THR=140,GM=1.5,SAT=1.35;
 const CHEST=[.502,.913],HEAD=[.505,.385],COREP=[.493,.439];
 /* Centro do brilho laranja em cada pose (fração da largura e da altura), medido nas imagens. Grade 3x3: linha = cima/centro/baixo, coluna = esquerda/centro/direita. */
-const CORE={'centro':[.493,.439],'cima':[.473,.242],'baixo':[.497,.526],'esquerda':[.383,.406],'direita':[.617,.406],'cima-esquerda':[.41,.271],'cima-direita':[.589,.271],'baixo-esquerda':[.4,.48],'baixo-direita':[.599,.48]};
+const CORE={'centro':[0.492,0.438],'cima':[0.468,0.282],'baixo':[0.498,0.520],'esquerda':[0.378,0.457],'direita':[0.625,0.457],'cima-esquerda':[0.410,0.298],'cima-direita':[0.594,0.298],'baixo-esquerda':[0.395,0.490],'baixo-direita':[0.609,0.490]};
 const GRID=[['cima-esquerda','cima','cima-direita'],['esquerda','centro','direita'],['baixo-esquerda','baixo','baixo-direita']];
 const ORDER=['cima-esquerda','cima','cima-direita','esquerda','centro','direita','baixo-esquerda','baixo','baixo-direita'];
 const TYW=2048,TXW=512,TXH=1024;var tY=null,tX=null,tI=null,TOT=new Float32Array(9),PW=900,PH=1117,PK=[4,4,4,4],PWT=[1,0,0,0],PF=[0,0],lookV={x:0,y:0},coreOff=[0,0],mouse={x:-9,y:-9,on:0},ripple={x:.5,y:.5,t:-99};
@@ -210,12 +210,10 @@ function readPoses(){
   const imgs={};document.querySelectorAll('img.pose').forEach(i=>{if(i.naturalWidth)imgs[i.dataset.k]=i;});const base=imgs.centro;PW=base.naturalWidth;PH=base.naturalHeight;IW=PW;IH=PH;
   const atlas=document.createElement('canvas');atlas.width=PW*3;atlas.height=PH*3;const ag=atlas.getContext('2d',{willReadFrequently:true});
   const dY=new Uint8Array(TYW*9*4),dX=new Uint8Array(TXW*3*TXH*3*4),put=(d,o,v)=>{const q=Math.max(0,Math.min(65535,Math.round(v*65535)));d[o]=q>>8;d[o+1]=q&255;d[o+3]=255;};
-  // Um corpo só: abaixo do pescoço vale sempre a imagem de frente; de cada pose entram apenas cabeça e pescoço.
-  const NECK=.685,rc=Math.round(NECK*TXH),tmp=document.createElement('canvas');tmp.width=PW;tmp.height=PH;const tg=tmp.getContext('2d');let UH=.5;
+  // Um corpo só: as imagens já vêm alinhadas ao corpo de frente e com a cabeça no mesmo tamanho; abaixo do pescoço vale sempre a imagem de frente.
+  const NECK=.685,rc=Math.round(NECK*TXH);let UH=.5;
   [4,0,1,2,3,5,6,7,8].forEach(k=>{const name=ORDER[k],img=imgs[name]||base,ox=(k%3)*PW,oy=((k/3)|0)*PH;ag.drawImage(base,ox,oy,PW,PH);
-    if(img!==base){tg.globalCompositeOperation='source-over';tg.clearRect(0,0,PW,PH);tg.drawImage(img,0,0,PW,PH);tg.globalCompositeOperation='destination-in';
-      // recorte oval em volta da cabeça e do pescoço, com borda suave: os ombros da pose ficam de fora
-      tg.save();tg.translate(.5*PW,.36*PH);tg.scale(.34*PW,.305*PH);const gr=tg.createRadialGradient(0,0,.86,0,0,1.04);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');tg.fillStyle=gr;tg.fillRect(-3,-3,6,6);tg.restore();ag.drawImage(tmp,ox,oy);}
+    if(img!==base){const hh=Math.round(NECK*PH),sh=Math.round(NECK*img.naturalHeight);ag.drawImage(img,0,0,img.naturalWidth,sh,ox,oy,PW,hh);}
     const px=ag.getImageData(ox,oy,PW,PH).data;
     if(name==='centro'){let r=0,g=0,b=0,n=0;for(let y=0;y<24;y++)for(let x=0;x<24;x++)for(const X of [x,PW-1-x]){const i=(y*PW+X)*4;r+=px[i];g+=px[i+1];b+=px[i+2];n++;}BG=[r/n,g/n,b/n];}
     // peso de cada pixel: só os pontos de luz nítidos
