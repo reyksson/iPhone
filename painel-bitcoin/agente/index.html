@@ -74,15 +74,48 @@ input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);bo
 .you:empty{display:none}
 .voz{font:inherit;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
 .note{font-size:12px;color:var(--muted);text-align:center;max-width:760px;margin:0}
+/* o app: menu de perguntas | o ser no centro | a resposta */
+.app{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 330px;gap:0}
+.app .scene{min-height:0;height:100%}
+.menu{display:flex;flex-direction:column;gap:6px;padding:8px 10px 8px 18px;overflow:auto}
+.mh,.ans .kick{margin:0 0 4px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.menu button{display:flex;gap:10px;align-items:baseline;text-align:left;border-radius:10px;padding:10px 12px;line-height:1.3}
+.menu button b{font-family:var(--mono);font-weight:500;font-size:11px;color:var(--cyan);min-width:18px}
+.menu button[aria-current="true"]{border-color:var(--cyan);background:rgba(79,195,255,.12)}
+.ans{padding:8px 18px 8px 10px;overflow:auto}
+.ans h2{margin:0 0 10px;font-family:var(--display);font-weight:600;font-size:21px;line-height:1.2}
+.ans p{margin:0 0 12px}.ans .lead{font-size:16px;color:#f2f5fb}
+.ans ul{margin:0 0 14px;padding-left:18px;color:#c9d4ec}.ans li{margin-bottom:6px}
+.ans .sm{font-size:12px;color:var(--muted)}.ans .ok{color:#3ddc97}
+.scene.chart{cursor:default}.scene.chart .caption,.scene.chart .you{display:none}
+@media (max-width:1000px){
+  html,body{height:auto}body{min-height:100vh}
+  .app{display:flex;flex-direction:column;flex:none}
+  .menu{flex-direction:row;overflow-x:auto;padding:4px 12px 8px;flex:none}
+  .menu .mh{display:none}.menu button{flex:none;max-width:240px}
+  .app .scene{flex:none;height:min(78vh,720px)}
+  .ans{padding:12px 16px}}
 @media (max-width:600px){.hint{font-size:11px}.dock{padding:10px 12px 14px}}
 </style>
 </head>
 <body>
 <header>
-<h1>Agente <span>Holograma</span></h1>
+<h1>Central <span>Bitcoin</span></h1>
 <div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="st">Pronto</span><select class="voz" id="voz" aria-label="Voz do agente" hidden><option value="airy">Voz 1</option><option value="glassy">Voz 2</option><option value="buttery">Voz 3</option><option value="rounded">Voz 4</option></select></div>
 </header>
 
+<main class="app">
+<nav class="menu" id="menu" aria-label="Perguntas">
+<p class="mh">Pergunte ao agente</p>
+<button type="button" data-s="-1" aria-current="true"><b>◉</b>O agente</button>
+<button type="button" data-s="0"><b>01</b>Até onde o preço pode ir amanhã?</button>
+<button type="button" data-s="1"><b>02</b>Onde estão compradores e vendedores?</button>
+<button type="button" data-s="2"><b>03</b>Quem está mais forte agora?</button>
+<button type="button" data-s="3"><b>04</b>Quanto posso perder?</button>
+<button type="button" data-s="4"><b>05</b>Quais moedas evitar?</button>
+<button type="button" data-s="5"><b>06</b>Como está a NEAR?</button>
+<button type="button" data-s="6"><b>07</b>O que é comprovado?</button>
+</nav>
 <div class="scene" id="scene" aria-label="Agente de inteligência artificial feito de partículas. Ele vira a cabeça para acompanhar o cursor.">
 <div class="fig" id="fig">
 <img id="src" class="pose" alt="" data-k="centro" src="img/centro.webp">
@@ -102,6 +135,8 @@ input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);bo
 <div class="you" id="you"></div>
 <div class="caption" id="cap" aria-live="polite"></div>
 </div>
+<aside class="ans" id="ans" aria-live="polite"></aside>
+</main>
 
 <div class="dock">
 <div class="chips" role="group" aria-label="Perguntas sugeridas">
@@ -109,7 +144,6 @@ input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);bo
 <button type="button" data-ask="Como está o Bitcoin hoje?" data-say="btc">Como está o Bitcoin?</button>
 <button type="button" data-ask="Qual é o maior risco agora?" data-say="risco">Qual o risco agora?</button>
 <button type="button" data-ask="Me dá um plano de entrada equilibrado." data-say="plano">Plano de entrada</button>
-<button type="button" id="chartBtn">Ver gráficos</button>
 <button type="button" id="replay">Ver o surgimento</button>
 </div>
 <form id="f">
@@ -132,7 +166,7 @@ const FALAS={
 };
 const scene=document.getElementById('scene'),fig=document.getElementById('fig'),cv=document.getElementById('fx'),cx=cv.getContext('2d'),glc=document.getElementById('gl'),im=document.getElementById('src');
 const cap=document.getElementById('cap'),hint=document.getElementById('hint'),dot=document.getElementById('dot'),st=document.getElementById('st'),stopBtn=document.getElementById('stop');
-const clab=document.getElementById('clab'),chartBtn=document.getElementById('chartBtn'),pinfo=document.getElementById('pinfo');
+const clab=document.getElementById('clab'),pinfo=document.getElementById('pinfo');
 
 /* ---------- Corpo: milhões de partículas na placa de vídeo, cada uma com um lugar no ser e um lugar no gráfico ---------- */
 const gl=glc.getContext('webgl',{alpha:false,antialias:false});
@@ -150,7 +184,7 @@ function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShade
 function program(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};p.u=n=>U[n]||(U[n]=gl.getUniformLocation(p,n));return p;}
 const QV='attribute vec2 q;varying vec2 uv;void main(){uv=q*.5+.5;gl_Position=vec4(q,0.,1.);}';
-const VS=`attribute vec4 a;attribute vec4 e;attribute vec4 f;attribute vec2 gp;attribute vec3 gc;
+const VS=`attribute vec4 a;attribute vec4 e;attribute vec2 p0;attribute vec3 c0;attribute vec2 p1;attribute vec3 c1;
 uniform float t,s,m,uE,uC,lvl,asp,mon,rt,au,uS;uniform vec2 lk,chest,corep,coff,ms,rp;uniform vec4 pk;uniform vec2 pf;uniform sampler2D tY,tX,tI;varying vec3 vc;
 float u16(vec4 c){return (c.r*65280.+c.g*255.)/65535.;}
 /* onde esta partícula fica na pose k, e que cor a imagem tem ali */
@@ -198,8 +232,8 @@ void main(){
   vec2 rd=(P-rp)*vec2(1.,asp);float rl=length(rd);float rw=exp(-pow((rl-rt*.55)*14.,2.))*max(0.,1.-rt*.8);
   P+=normalize(rd+.0001)*rw*.016/vec2(1.,asp);bright*=1.+rw*1.4;
   vec2 T=P;float k;
-  // gráficos: cena 1 (gp) e cena 2 (a.zw); entre elas cada partícula voa em arco no seu tempo e troca de cor
-  if(uC>0.){float ks=smoothstep(r1*.45,.55+r1*.45,uS);T=mix(gp,a.zw,ks);T.y-=sin(ks*3.1416)*(.03+.08*r2);col=mix(gc,f.rgb,ks)*3.;k=clamp(uC*1.75-(r1*.3+(T.x)*.4),0.,1.);bright=1.;}
+  // gráficos: duas vagas (p0 e p1) com a cena atual e a próxima; entre elas cada partícula voa em arco no seu tempo e troca de cor
+  if(uC>0.){float ks=smoothstep(r1*.45,.55+r1*.45,uS);T=mix(p0,p1,ks);T.y-=sin(ks*3.1416)*(.03+.08*r2);col=mix(c0,c1,ks)*3.;k=clamp(uC*1.75-(r1*.3+(T.x)*.4),0.,1.);bright=1.;}
   // surgimento: cada partícula deixa o orbe na sua vez, as mais próximas do peito primeiro, e voa até o seu lugar
   else k=clamp((uE*1.4-(r1*.45+distance(P0*vec2(1.,asp),chest*vec2(1.,asp))*.55))/.32,0.,1.);
   float ke=ez(k);
@@ -269,13 +303,13 @@ const G1={x:.5,y:.405,R:.28},G2={x:.5,y:.675,R:.2},PLO=39000,PHI=50000;
 const g2a=p=>Math.PI*(1-(p-PLO)/(PHI-PLO));           // preço -> ângulo no velocímetro 2
 const LIQ=[{n:'Barreira de vendas · 48 a 50 mil',v:.92,c:RD},{n:'Primeiras vendas · 46,9 mil',v:.48,c:RD},{n:'Mínima recente · 41,7 mil',v:.34,c:BL},{n:'Bolsão de compradores · 39,4 a 40 mil',v:.8,c:BL}];
 const LY=k=>.785+k*.05,LX0=.06,LX1=.72;
-let CITEMS=[];const SCN=[[],[]];
+let CITEMS=[];const SCN=[[],[],[],[],[],[],[]];
 const ITEM=(b,c,area,f)=>CITEMS.push({b,c,area,f});
 const arcP=(g,r0,r1,a0,a1)=>()=>{const a=a0+Math.random()*(a1-a0),r=Math.sqrt(r0*r0+Math.random()*(r1*r1-r0*r0));return [g.x+Math.cos(a)*r,g.y-Math.sin(a)*r/ASP];};
 const arcA=(r0,r1,a0,a1)=>.5*(a1-a0)*(r1*r1-r0*r0)/ASP;
 const segP=(x0,y0,x1,y1,th)=>()=>{const k=Math.random();return [x0+(x1-x0)*k+(Math.random()-.5)*th,y0+(y1-y0)*k+(Math.random()-.5)*th/ASP];};
 const segA=(x0,y0,x1,y1,th)=>Math.hypot(x1-x0,(y1-y0))*th;
-(function(){const T=.0035;CITEMS=SCN[1];
+(function(){const T=.0035;CITEMS=SCN[2];
   // placar: barra dividida
   ITEM(1.1,BL,(BUY*.88)*.007,()=>[.06+Math.random()*BUY*.88,.128+(Math.random()-.5)*.007]);
   ITEM(1.1,RD,(SELL*.88)*.007,()=>[.06+BUY*.88+Math.random()*SELL*.88,.128+(Math.random()-.5)*.007]);
@@ -315,24 +349,94 @@ const DOTS=(function(){let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647,g
   const mix=[[39700,350,.3],[41700,250,.12],[null,[40300,43600],.18],[49000,600,.27],[46900,260,.12],[null,[44000,48000],.16]];const D=[];
   for(let i=0;i<2600;i++){let u=r(),m=mix[mix.length-1];for(const c of mix){if(u<c[2]){m=c;break;}u-=c[2];}
     const p=m[0]===null?m[1][0]+r()*(m[1][1]-m[1][0]):m[0]+gs()*m[1];if(p<SP0||p>SP1)continue;D.push([.55+r()*.38,py(p),p<NOW?BL:RD]);}return D;})();
-(function(){const T=.0028;CITEMS=SCN[0];
+(function(){const T=.0028;CITEMS=SCN[1];
   for(const p of [40000,42000,44000,46000,48000,50000])ITEM(.25,GR,segA(.1,0,.95,0,.002),segP(.1,py(p),.95,py(p),.002));
   ITEM(.9,GR,segA(.1,0,.1,.62,T),segP(.1,py(SP1),.1,py(SP0),T));
   ITEM(1.1,WH,(.85*.5)*.003,()=>{let x;do{x=.1+Math.random()*.85;}while(((x-.1)*90|0)%2);return [x,py(NOW)+(Math.random()-.5)*.003];});
   for(const [p,x,r,c] of BUB)ITEM(.75,c,Math.PI*r*r/ASP,()=>{const a=Math.random()*6.2832,q=Math.sqrt(Math.random())*r;return [x+Math.cos(a)*q,py(p)+Math.sin(a)*q/ASP];});
   for(const c of [BL,RD]){const L=DOTS.filter(d=>d[2]===c),rr=.0026;ITEM(1.1,c,L.length*Math.PI*rr*rr/ASP,()=>{const d=L[(Math.random()*L.length)|0],a=Math.random()*6.2832,q=Math.sqrt(Math.random())*rr;return [d[0]+Math.cos(a)*q,d[1]+Math.sin(a)*q/ASP];});}
   ITEM(.02,[60,90,150],.9*.9,()=>[.05+Math.random()*.9,.05+Math.random()*.9]);})();
+/* ---- cenas novas ---- */
+const fill=(x0,y0,x1,y1)=>()=>[x0+Math.random()*(x1-x0),y0+Math.random()*(y1-y0)];
+const disk=(x,y,r0,r1)=>()=>{const a=Math.random()*6.2832,q=Math.sqrt(r0*r0+Math.random()*(r1*r1-r0*r0));return [x+Math.cos(a)*q,y+Math.sin(a)*q/ASP];};
+const dash=(x0,x1,y,th,n)=>()=>{let x;do{x=x0+Math.random()*(x1-x0);}while(((x-x0)*n|0)%2);return [x,y+(Math.random()-.5)*th];};
+const CY=[70,200,255],TL=[60,225,195],AM=[255,170,60];
+/* faixa de oscilação: um leque que nasce no preço de hoje e abre até amanhã (o tamanho, não o lado) */
+function fan(F,bands,cols){const {x0,x1,y,s,mx}=F,ys=v=>y-v/mx*s;
+  bands.forEach((b,i)=>{ITEM([.1,.18,.38][i],cols[i],(x1-x0)*(4/3)*b/mx*s,()=>{const t=Math.random(),w=b*Math.sqrt(t);return [x0+t*(x1-x0),ys((Math.random()*2-1)*w)];});
+    ITEM(.75,cols[i],(x1-x0)*.004,()=>{const t=Math.random(),sg=Math.random()<.5?-1:1;return [x0+t*(x1-x0),ys(sg*b*Math.sqrt(t))+(Math.random()-.5)*.003];});
+    ITEM(.9,cols[i],2*b/mx*s*.004,()=>[x1+(Math.random()-.5)*.004,ys((Math.random()*2-1)*b)]);});
+  ITEM(.8,WH,(x1-x0)*.5*.003,dash(x0,x1,y,.003,60));ITEM(1.4,WH,Math.PI*.012*.012/ASP,disk(x0,y,0,.012));
+  ITEM(.6,GR,2*s*.003,()=>[x0-.05+(Math.random()-.5)*.003,y-s+Math.random()*2*s]);}
+function calRows(y0,dy,pairs,col){pairs.forEach(([pr,en],i)=>{const y=y0+i*dy,X=.3,W=.6;
+  ITEM(.3,GR,W*.003,()=>[X+Math.random()*W,y+(Math.random()-.5)*.003]);
+  ITEM(1,col,W*en*.012,()=>[X+Math.random()*W*en,y+(Math.random()-.5)*.012]);
+  ITEM(1.3,WH,.004*.03,()=>[X+W*pr+(Math.random()-.5)*.004,y+(Math.random()-.5)*.03]);});}
+const F0={x0:.16,x1:.66,y:.45,s:.25,mx:8},F5={x0:.16,x1:.66,y:.4,s:.22,mx:10};
+(function(){CITEMS=SCN[0];fan(F0,[7.3,4.2,2.1],[[50,110,220],[70,160,255],[130,210,255]]);calRows(.74,.06,[[.5,.499],[.8,.814],[.95,.963]],CY);
+  ITEM(.02,[60,90,150],.81,fill(.05,.05,.95,.95));})();
+const BY=.3,yd=d=>BY+d/100*.5,DDC=[[.22,53,'Segurar tudo','−21,6% ao ano'],[.5,29,'Segurar 48%','−8,9% ao ano'],[.78,23,'Seguir tendência','−0,6% ao ano']];
+(function(){CITEMS=SCN[3];ITEM(.9,GR,.84*.003,fill(.08,BY-.0015,.92,BY+.0015));
+  for(const [x,d] of DDC){ITEM(.4,RD,.15*(yd(d)-BY),fill(x-.075,BY,x+.075,yd(d)));ITEM(1.2,RD,.15*.005,fill(x-.075,yd(d)-.0025,x+.075,yd(d)+.0025));}
+  ITEM(.8,RD,.84*.5*.003,dash(.08,.92,yd(83),.003,70));ITEM(.8,AM,.84*.5*.003,dash(.08,.92,yd(61),.003,70));
+  ITEM(.02,[60,90,150],.81,fill(.05,.05,.95,.95));})();
+const GXY=k=>[.14+((k-1)%8)*.103,.21+((k-1)/8|0)*.072],QB=[['Melhor quinto',16.2,BL],['Média das 40',57.6,GR],['Pior quinto',90,RD],['Bitcoin',1.6,CY]];
+(function(){CITEMS=SCN[4];for(let k=1;k<=40;k++){const [x,y]=GXY(k),c=k===23?AM:k<=8?BL:k>=33?RD:GR;ITEM(k===23?1.2:c===GR?.28:.75,c,Math.PI*.024*.024/ASP,disk(x,y,0,.024));}
+  {const [x,y]=GXY(23);ITEM(1.2,AM,Math.PI*(.036*.036-.032*.032)/ASP,disk(x,y,.032,.036));}
+  QB.forEach(([n,v,c],i)=>{const y=.635+i*.06,X=.4,W=.5*v/100;ITEM(.3,GR,.5*.003,fill(X,y-.0015,X+.5,y+.0015));ITEM(1,c,Math.max(W,.004)*.014,fill(X,y-.007,X+Math.max(W,.004),y+.007));});
+  ITEM(.02,[60,90,150],.81,fill(.05,.05,.95,.95));})();
+(function(){CITEMS=SCN[5];fan(F5,[9.5,5.5,2.7],[[30,120,110],[50,190,170],[110,240,220]]);
+  ITEM(.25,RD,.8*.84*.016,fill(.1+.8*.16,.665-.008,.9,.665+.008));ITEM(1.1,TL,.8*.16*.016,fill(.1,.665-.008,.1+.8*.16,.665+.008));
+  ITEM(1.3,WH,.004*.035,fill(.1+.8*.05-.002,.665-.0175,.1+.8*.05+.002,.665+.0175));
+  calRows(.78,.055,[[.5,.475],[.8,.796],[.95,.932]],TL);ITEM(.02,[60,90,150],.81,fill(.05,.05,.95,.95));})();
+const FUN=[[14367,'estudos baixados'],[10991,'sobre mercado financeiro'],[2205,'empíricos, sobre rentabilidade'],[1170,'testam se dá dinheiro']],RES=[['Tamanho do movimento (BTC e NEAR)','funciona','p'],['Direção do BTC em dias','não passou','f'],['Direção do BTC em minutos','menor que o custo','h'],['Quais moedas rendem pior','lista do que evitar','p']];
+(function(){CITEMS=SCN[6];FUN.forEach(([v,n],i)=>{const y=.23+i*.07,w=Math.max(.012,.8*v/14367);ITEM(.7,i===3?CY:[90,130,200],w*.026,fill(.5-w/2,y-.013,.5+w/2,y+.013));});
+  RES.forEach(([n,s,t],i)=>{const y=.6+i*.075;if(t==='p')ITEM(1,BL,Math.PI*.018*.018/ASP,disk(.1,y,0,.018));else if(t==='f')ITEM(1.2,RD,Math.PI*(.018*.018-.014*.014)/ASP,disk(.1,y,.014,.018));else{ITEM(1.2,AM,Math.PI*(.018*.018-.014*.014)/ASP,disk(.1,y,.014,.018));ITEM(.5,AM,Math.PI*.01*.01/ASP,disk(.1,y,0,.01));}
+    ITEM(.25,GR,.8*.002,fill(.08,y+.03,.92,y+.032));});
+  ITEM(.02,[60,90,150],.81,fill(.05,.05,.95,.95));})();
 /* cada item recebe partículas na proporção do seu brilho total; linhas ganham um mínimo para ficarem contínuas */
 for(const L of SCN){let tw=0;for(const it of L){it.w=it.b*it.area+.0009;tw+=it.w;}let acc=0,mx=0;
   for(const it of L){it.s=it.b*it.area/(it.w/tw);mx=Math.max(mx,it.s);}
   for(const it of L){it.s/=mx;acc+=it.w/tw;it.cum=acc;}}
-function chartPoint(o,sc){const L=SCN[sc===undefined?1:sc],u=Math.random();let it=L[L.length-1];for(const c of L){if(u<=c.cum){it=c;break;}}
+function sceneItems(si){return SCN[si];}
+function scenePoint(L,o){const u=Math.random();let lo=0,hi=L.length-1;while(lo<hi){const m=(lo+hi)>>1;if(L[m].cum<u)lo=m+1;else hi=m;}const it=L[lo];
   const [x,y]=it.f();o.x=Math.max(0,Math.min(1,x));o.y=Math.max(0,Math.min(1,y));const mx=Math.max(...it.c),k=CHART_G*it.s/mx;o.r=Math.min(255,it.c[0]*k);o.g=Math.min(255,it.c[1]*k);o.b=Math.min(255,it.c[2]*k);}
 var CHART_G=85;
-var SCENE=0;
-function buildLabels(sc){if(sc===undefined)sc=SCENE;const L=[],add=(x,y,txt,cls,col)=>{const d=document.createElement('div');d.textContent=txt;d.className=cls||'';d.style.left=(x*100)+'%';d.style.top=(y*100)+'%';if(col)d.style.color=col;L.push(d);};
+const LABELS={
+ 0:(add,hd)=>{const F=F0,ys=v=>F.y-v/F.mx*F.s;hd('BITCOIN · FAIXA DE OSCILAÇÃO','Até onde vai <i>amanhã</i>','Calibrada em 695 dias nunca vistos · mostra o tamanho, não o lado');
+   add(F.x0,F.y+.035,'Hoje','c');add(F.x0,F.y-.035,'43,7 mil','c','#e8efff');
+   for(const v of [-6,-4,-2,2,4,6])add(F.x0-.065,ys(v),(v>0?'+':'−')+Math.abs(v)+'%','nm sm r');
+   [[7.3,'95% · 40,5–46,9 mil'],[4.2,'80% · 41,9–45,5 mil'],[2.1,'50% · 42,8–44,6 mil']].forEach(([b,t])=>add(F.x1+.015,ys(b),t,'nm sm','#bfe4ff'));
+   add(F.x1+.015,F.y,'sem lado','nm sm');
+   add(.06,.685,'Prometido × entregue','nm hd');[['50%','49,9%'],['80%','81,4%'],['95%','96,3%']].forEach(([a,b],i)=>{add(.06,.74+i*.06,'Faixa de '+a,'nm sm');add(.94,.74+i*.06,b,'nm r','#8fd8ff');});
+   add(.5,.955,'Ela diz até onde o preço costuma ir, não para que lado.','c cap');},
+ 3:(add,hd)=>{hd('BITCOIN · QUEDA MÁXIMA','Quanto posso <i>perder</i>','Período reservado (2025–2026), já descontados os custos');
+   for(const [x,d,n,r] of DDC){add(x,BY-.055,n,'c','#e8efff');add(x,BY-.028,r,'c sm');add(x,yd(d)-.035,'−'+d+'%','c big','#ffffff');}
+   add(.92,yd(83)-.02,'Pior queda histórica do Bitcoin: −83%','nm sm r','#ff8a8a');add(.92,yd(61)-.02,'Seguindo a tendência: −61%','nm sm r','#ffc070');
+   add(.5,.955,'Decida quanto aguenta ver cair antes de pensar em quanto ganhar.','c cap');},
+ 4:(add,hd,B,Rr)=>{hd('711 MOEDAS · AS 40 MAIS NEGOCIADAS','Quais moedas <i>evitar</i>','Ordenadas pela nota: melhores no alto, piores embaixo');
+   let [x,y]=GXY(1);add(x-.04,y,'1º','nm sm r');[x,y]=GXY(40);add(x+.04,y,'40º','nm sm');
+   [x,y]=GXY(23);add(x,y+.05,'NEAR · 23º','c','#ffc070');add(.06,GXY(1)[1]-.045,'Melhor quinto','nm sm',B);add(.94,GXY(40)[1]+.045,'Pior quinto','nm sm r',Rr);
+   add(.06,.585,'Retorno ao ano · 125 semanas reservadas','nm hd');
+   QB.forEach(([n,v,c],i)=>{add(.06,.635+i*.06,n,'nm sm');add(.94,.635+i*.06,'−'+String(v).replace('.',',')+'%','nm r',c===BL?B:c===RD?Rr:c===CY?'#8fd8ff':'#c9d1e0');});
+   add(.5,.955,'Uma lista do que evitar: nem o melhor grupo ganhou do Bitcoin.','c cap');},
+ 5:(add,hd)=>{const F=F5,ys=v=>F.y-v/F.mx*F.s;hd('NEAR PROTOCOL','NEAR <i>em destaque</i>','Oscila 1,3× o Bitcoin · volatilidade de 121% ao ano · 23ª de 40 na nota');
+   add(F.x0,F.y+.035,'Hoje','c');for(const v of [-8,-4,4,8])add(F.x0-.065,ys(v),(v>0?'+':'−')+Math.abs(v)+'%','nm sm r');
+   [[9.5,'95% dos dias · ±9,5%'],[5.5,'80% · ±5,5%'],[2.7,'50% · ±2,7%']].forEach(([b,t])=>add(F.x1+.015,ys(b),t,'nm sm','#9ff5e6'));
+   add(.1,.628,'Hoje vale 16% do topo · já chegou a cair 95%','nm sm','#e8efff');add(.9,.7,'84% abaixo do topo','nm sm r','#ff8a8a');
+   add(.06,.735,'Prometido × entregue','nm hd');[['50%','47,5%'],['80%','79,6%'],['95%','93,2%']].forEach(([a,b],i)=>{add(.06,.78+i*.055,'Faixa de '+a,'nm sm');add(.94,.78+i*.055,b,'nm r','#9ff5e6');});
+   add(.5,.955,'O mesmo valor balança quase o dobro: posições menores que no Bitcoin.','c cap');},
+ 6:(add,hd,B,Rr)=>{hd('A CONTAGEM E OS NOSSOS TESTES','O que é <i>comprovado</i>','Quanto mais rigoroso o estudo, menos resultado positivo');
+   FUN.forEach(([v,n],i)=>add(.5,.23+i*.07-.03,v.toLocaleString('pt-BR')+' '+n,'c',i===3?'#8fd8ff':'#c9d1e0'));
+   add(.06,.545,'Nossos testes · 57 teorias, 256 testes no BTC, 711 moedas','nm hd');
+   RES.forEach(([n,s,t],i)=>{add(.15,.6+i*.075,n,'nm','#e8efff');add(.94,.6+i*.075,s,'nm r',t==='p'?B:t==='f'?Rr:'#ffc070');});
+   add(.5,.955,'Ninguém acerta a direção com consistência. O que se sustenta é disciplina.','c cap');}};
+var SCENE=-1;
+function buildLabels(sc){if(sc===undefined)sc=SCENE;if(sc<0){clab.replaceChildren();return;}const L=[],add=(x,y,txt,cls,col)=>{const d=document.createElement('div');d.textContent=txt;d.className=cls||'';d.style.left=(x*100)+'%';d.style.top=(y*100)+'%';if(col)d.style.color=col;L.push(d);};
   const B='#6fb0ff',Rr='#ff6b6b';
-  if(sc===0){add(.06,.05,'BITCOIN · LIQUIDEZ POR PREÇO','nm sm kk');add(.06,.092,'','hl');L[L.length-1].innerHTML='Compradores × <i>vendedores</i>';
+  const hd=(k,t,s)=>{add(.06,.05,k,'nm sm kk');add(.06,.092,'','hl');L[L.length-1].innerHTML=t;add(.06,.135,s,'nm sm');};
+  if(sc!==1&&sc!==2){LABELS[sc](add,hd,B,Rr);clab.replaceChildren(...L);return;}
+  if(sc===1){add(.06,.05,'BITCOIN · LIQUIDEZ POR PREÇO','nm sm kk');add(.06,.092,'','hl');L[L.length-1].innerHTML='Compradores × <i>vendedores</i>';
     add(.06,.135,'Ordens abertas por faixa de preço, em mil dólares','nm sm');
     for(const p of [40000,42000,46000,48000,50000])add(.085,py(p),(p/1000)+'','nm sm r');
     add(.085,py(NOW),'Agora','nm sm r','#e8efff');add(.95,py(NOW)-.018,'43,7 mil','nm sm r','#e8efff');
@@ -358,20 +462,30 @@ function buildLabels(sc){if(sc===undefined)sc=SCENE;const L=[],add=(x,y,txt,cls,
 var AUB_K=.8;const CH_N=1000000,AUR_N=160000,INTRO_N=200000,BIG=2.4;
 /* cada partícula guarda só a sua fatia da luz (2 números), o lugar no gráfico e sorteios: 16 bytes */
 function build(done){
-  const my=++job,o={},o2={};for(const c of chunks){gl.deleteBuffer(c.bp);gl.deleteBuffer(c.be);gl.deleteBuffer(c.bg);}chunks=[];count=0;let q=0;
+  const my=++job;for(const c of chunks){gl.deleteBuffer(c.bp);gl.deleteBuffer(c.be);gl.deleteBuffer(c.bs[0]);gl.deleteBuffer(c.bs[1]);}chunks=[];count=0;let q=0;SLOT=[-1,-1];
   (function step(){
-    if(my!==job)return;const n=Math.min(CH_N,N-q);if(n<=0){showInfo();done&&done();return;}
-    const P=new Uint16Array(n*4),E=new Uint8Array(n*8),GB=new ArrayBuffer(n*8),G16=new Uint16Array(GB),G8=new Uint8Array(GB);
-    for(let j=0;j<n;j++,q++){chartPoint(o,1);chartPoint(o2,0);G16[j*4]=o2.x*65535;G16[j*4+1]=o2.y*65535;G8[j*8+4]=o2.r;G8[j*8+5]=o2.g;G8[j*8+6]=o2.b;
+    if(my!==job)return;const n=Math.min(CH_N,N-q);if(n<=0){showInfo();refillSlots();done&&done();return;}
+    const P=new Uint16Array(n*4),E=new Uint8Array(n*8);
+    for(let j=0;j<n;j++,q++){
       // sequência de baixa discrepância: cobre a figura por igual, sem amontoados nem buracos
-      P[j*4]=((q*0.7548776662466927)%1)*65535;P[j*4+1]=((q*0.5698402909980532)%1)*65535;P[j*4+2]=o.x*65535;P[j*4+3]=o.y*65535;
-      E[j*8]=Math.random()*255;E[j*8+1]=Math.random()*255;E[j*8+2]=Math.random()*255;E[j*8+3]=Math.random()*255;E[j*8+4]=o.r;E[j*8+5]=o.g;E[j*8+6]=o.b;E[j*8+7]=0;}
+      P[j*4]=((q*0.7548776662466927)%1)*65535;P[j*4+1]=((q*0.5698402909980532)%1)*65535;
+      E[j*8]=Math.random()*255;E[j*8+1]=Math.random()*255;E[j*8+2]=Math.random()*255;E[j*8+3]=Math.random()*255;}
     const bp=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp);gl.bufferData(gl.ARRAY_BUFFER,P,gl.STATIC_DRAW);
     const be=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,be);gl.bufferData(gl.ARRAY_BUFFER,E,gl.STATIC_DRAW);
-    if(gl.getError()===gl.OUT_OF_MEMORY){N=count;calib();showInfo();done&&done();return;}
-    const bg=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bg);gl.bufferData(gl.ARRAY_BUFFER,GB,gl.STATIC_DRAW);chunks.push({bp,be,bg,n});count=q;calib();showInfo();setTimeout(step,0);
+    // duas vagas de gráfico por partícula: a cena que está na tela e a próxima
+    const bs=[0,1].map(()=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,n*8,gl.DYNAMIC_DRAW);return b;});
+    if(gl.getError()===gl.OUT_OF_MEMORY){N=count;calib();showInfo();refillSlots();done&&done();return;}
+    chunks.push({bp,be,bs,n});count=q;calib();showInfo();setTimeout(step,0);
   })();
 }
+/* escreve a cena si na vaga s de todas as partículas, um bloco por vez, sem travar a tela */
+let SLOT=[-1,-1],fillJob=[0,0];
+function fillSlot(s,si,cb){const my=++fillJob[s];SLOT[s]=-1;const L=sceneItems(si),o={};let k=0;
+  (function step(){if(my!==fillJob[s])return;const c=chunks[k];if(!c){SLOT[s]=si;cb&&cb();return;}
+    const B=new ArrayBuffer(c.n*8),U=new Uint16Array(B),C=new Uint8Array(B);
+    for(let j=0;j<c.n;j++){scenePoint(L,o);U[j*4]=o.x*65535;U[j*4+1]=o.y*65535;C[j*8+4]=o.r;C[j*8+5]=o.g;C[j*8+6]=o.b;}
+    gl.bindBuffer(gl.ARRAY_BUFFER,c.bs[s]);gl.bufferSubData(gl.ARRAY_BUFFER,0,B);k++;setTimeout(step,0);})();}
+function refillSlots(){for(const s of [0,1])if(SCENE>=0&&(MODE==='chart'||MODE==='move')&&(uS<.5?0:1)===s)fillSlot(s,SCENE);}
 function showInfo(){pinfo.textContent=count<N?'Montando '+count.toLocaleString('pt-BR')+' de '+N.toLocaleString('pt-BR')+' partículas.':'Corpo feito de '+count.toLocaleString('pt-BR')+' partículas.';}
 function size(){const r=fig.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cx.setTransform(DPR,0,0,DPR,0,0);
   if(!gl||!pP)return;const w=Math.max(2,Math.round(W*DPR)),h=Math.max(2,Math.round(H*DPR));if(w===CW&&h===CH)return;CW=w;CH=h;glc.width=CW;glc.height=CH;BW=Math.max(2,CW>>2);BH=Math.max(2,CH>>2);
@@ -384,7 +498,7 @@ function useQuad(p){gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,quad);const a
 function drawGL(t,motion){
   if(!count||!fbA)return;
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbA.f);gl.viewport(0,0,CW,CH);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.useProgram(pP);const aA=gl.getAttribLocation(pP,'a'),aE=gl.getAttribLocation(pP,'e'),aF=gl.getAttribLocation(pP,'f'),aG=gl.getAttribLocation(pP,'gp'),aH=gl.getAttribLocation(pP,'gc');gl.enableVertexAttribArray(aA);gl.enableVertexAttribArray(aE);gl.enableVertexAttribArray(aF);if(aG>=0)gl.enableVertexAttribArray(aG);if(aH>=0)gl.enableVertexAttribArray(aH);gl.uniform1f(pP.u('uS'),uS);
+  gl.useProgram(pP);const aA=gl.getAttribLocation(pP,'a'),aE=gl.getAttribLocation(pP,'e'),SA=['p0','c0','p1','c1'].map(n=>gl.getAttribLocation(pP,n));gl.enableVertexAttribArray(aA);gl.enableVertexAttribArray(aE);for(const l of SA)if(l>=0)gl.enableVertexAttribArray(l);gl.uniform1f(pP.u('uS'),uS);
   gl.uniform1f(pP.u('t'),t);gl.uniform1f(pP.u('s'),psize);gl.uniform1f(pP.u('g'),gain);gl.uniform1f(pP.u('m'),motion?1.3/Math.min(CW,CH):0);
   gl.uniform1f(pP.u('uE'),uE);gl.uniform1f(pP.u('uC'),uC);gl.uniform1f(pP.u('lvl'),level*talk);gl.uniform1f(pP.u('asp'),IH/IW);
   gl.uniform2f(pP.u('lk'),look.x,look.y);gl.uniform2f(pP.u('chest'),CHEST[0],CHEST[1]);gl.uniform2f(pP.u('corep'),COREP[0],COREP[1]);gl.uniform2f(pP.u('coff'),coreOff[0],coreOff[1]);
@@ -393,7 +507,7 @@ function drawGL(t,motion){
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tY);gl.uniform1i(pP.u('tY'),2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tX);gl.uniform1i(pP.u('tX'),3);
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tI);gl.uniform1i(pP.u('tI'),4);gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
-  const pass=(lim)=>{let left=lim;for(const c of chunks){if(left<=0)break;const n=Math.min(c.n,left);left-=n;gl.bindBuffer(gl.ARRAY_BUFFER,c.bp);gl.vertexAttribPointer(aA,4,gl.UNSIGNED_SHORT,true,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,c.be);gl.vertexAttribPointer(aE,4,gl.UNSIGNED_BYTE,true,8,0);gl.vertexAttribPointer(aF,4,gl.UNSIGNED_BYTE,true,8,4);gl.bindBuffer(gl.ARRAY_BUFFER,c.bg);if(aG>=0)gl.vertexAttribPointer(aG,2,gl.UNSIGNED_SHORT,true,8,0);if(aH>=0)gl.vertexAttribPointer(aH,3,gl.UNSIGNED_BYTE,true,8,4);gl.drawArrays(gl.POINTS,0,n);}};
+  const pass=(lim)=>{let left=lim;for(const c of chunks){if(left<=0)break;const n=Math.min(c.n,left);left-=n;gl.bindBuffer(gl.ARRAY_BUFFER,c.bp);gl.vertexAttribPointer(aA,4,gl.UNSIGNED_SHORT,true,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,c.be);gl.vertexAttribPointer(aE,4,gl.UNSIGNED_BYTE,true,8,0);for(let s=0;s<2;s++){gl.bindBuffer(gl.ARRAY_BUFFER,c.bs[s]);if(SA[s*2]>=0)gl.vertexAttribPointer(SA[s*2],2,gl.UNSIGNED_SHORT,true,8,0);if(SA[s*2+1]>=0)gl.vertexAttribPointer(SA[s*2+1],3,gl.UNSIGNED_BYTE,true,8,4);}gl.drawArrays(gl.POINTS,0,n);}};
   // surgimento com 200 mil partículas maiores (mesmo brilho total); depois o corpo completo assume aos poucos
   const IN=Math.min(INTRO_N,count);
   if(uX>0){gl.uniform1f(pP.u('uE'),uX<1?1:uE);gl.uniform1f(pP.u('g'),gain*uX);pass(count);}
@@ -402,7 +516,7 @@ function drawGL(t,motion){
   if(auA>.01&&uC<=0){const M=Math.min(AUR_N,count);gl.uniform1f(pP.u('s'),psize);
     gl.uniform1f(pP.u('au'),auA);gl.uniform1f(pP.u('g'),gain*count/M*AUB_K);pass(M);
     gl.uniform1f(pP.u('au'),0);}
-  gl.disable(gl.BLEND);gl.disableVertexAttribArray(aE);gl.disableVertexAttribArray(aF);if(aG>=0)gl.disableVertexAttribArray(aG);if(aH>=0)gl.disableVertexAttribArray(aH);
+  gl.disable(gl.BLEND);gl.disableVertexAttribArray(aE);for(const l of SA)if(l>=0)gl.disableVertexAttribArray(l);
   useQuad(pB);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(pB.u('x'),0);
   blur(fbA,fbB,2/CW,0);blur(fbB,fbC,0,1/BH);blur(fbC,fbB,1/BW,0);blur(fbB,fbC,0,2.2/BH);blur(fbC,fbB,2.2/BW,0);blur(fbB,fbC,0,4/BH);blur(fbC,fbB,4/BW,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,CW,CH);useQuad(pC);
@@ -413,22 +527,60 @@ function drawGL(t,motion){
 /* ---------- Estados: surgir do peito, viver, recolher para o peito e virar gráfico ---------- */
 function run(steps){const my=tween={};(function next(i){if(i>=steps.length||tween!==my)return;const s=steps[i];if(typeof s==='function'){s();next(i+1);return;}
   const t0=performance.now(),a=s.v==='E'?uE:s.v==='X'?uX:s.v==='S'?uS:uC;(function f(now){if(tween!==my)return;const k=Math.min(1,(now-t0)/s.ms),v=a+(s.to-a)*k;if(s.v==='E')uE=v;else if(s.v==='X')uX=v;else if(s.v==='S')uS=v;else uC=v;if(k<1)requestAnimationFrame(f);else next(i+1);})(t0);})(0);}
-function startIntro(){if(MODE==='load')return;stopTalk();clab.classList.remove('on');chartBtn.textContent='Ver gráficos';lookT.x=lookT.y=0;
+function startIntro(){if(MODE==='load')return;stopTalk();clab.classList.remove('on');scene.classList.remove('chart');SCENE=-1;markMenu(-1);renderAns(-1);lookT.x=lookT.y=0;
   if(RM.matches){tween=null;uC=0;uE=1;uX=1;MODE='agent';return;}MODE='intro';uC=0;uE=0;uX=0;run([{v:'E',to:1,ms:7500},{v:'X',to:1,ms:1600},()=>{MODE='agent';}]);}
-function showChart(){if(MODE!=='agent')return;stopTalk();hint.style.opacity=0;chartBtn.textContent='Voltar ao agente';lookT.x=lookT.y=0;
-  uS=0;SCENE=0;buildLabels(0);clearTimeout(sceneT);
-  if(RM.matches){uE=0;uC=1;MODE='chart';clab.classList.add('on');return;}uX=1;MODE='move';
-  hint.style.opacity=0;run([{v:'E',to:0,ms:1900},()=>{uC=.0002;},{v:'C',to:1,ms:2600},()=>{MODE='chart';clab.classList.add('on');sceneT=setTimeout(()=>goScene(1),8000);}]);}
-/* troca de cena: as partículas migram de um gráfico para o outro; clicar no gráfico também troca */
-function goScene(n){if(MODE!=='chart'||SCENE===n)return;clearTimeout(sceneT);SCENE=n;clab.classList.remove('on');
-  if(RM.matches){uS=n;buildLabels(n);clab.classList.add('on');return;}
-  MODE='move';run([{v:'S',to:n,ms:2600},()=>{MODE='chart';buildLabels(n);clab.classList.add('on');}]);}
-function showAgent(){if(MODE!=='chart')return;clearTimeout(sceneT);chartBtn.textContent='Ver gráficos';clab.classList.remove('on');
+/* o app: cada pergunta do menu transforma as partículas do ser no gráfico da resposta */
+const ANS=[
+ {q:'Até onde o preço pode ir amanhã?',tag:'Validado em dados nunca vistos',ok:1,
+  a:'Em metade dos dias, o Bitcoin fica entre 42,8 e 44,6 mil dólares. Em 95% dos dias, entre 40,5 e 46,9 mil.',
+  w:['A faixa foi testada em 695 dias que o modelo nunca tinha visto: prometeu 50%, 80% e 95% e entregou 49,9%, 81,4% e 96,3%.','Ela mede o tamanho do movimento, não o lado. Nenhum teste conseguiu prever se o preço sobe ou desce.','Os valores do Bitcoin aqui são estimados a partir da faixa da NEAR, que oscila 1,3 vez o Bitcoin.'],
+  u:'Use a faixa para escolher o tamanho da posição e onde pôr alertas, não para apostar na direção.'},
+ {q:'Onde estão compradores e vendedores?',tag:'Retrato do mercado · desenho ilustrativo',
+  a:'Os vendedores estão mais perto do preço: as primeiras vendas aparecem em 46,9 mil, e o grande bolsão de compras só entre 39,4 e 40 mil.',
+  w:['Bolhas grandes são lugares com muitas ordens esperando.','Azul, abaixo do preço, são compradores. Vermelho, acima, são vendedores.','Os níveis vêm do retrato de 05/12/2026; a posição de cada ponto é ilustrativa.'],
+  u:'Perto de uma barreira o preço pode travar. Dividir a compra em partes evita entrar tudo logo abaixo dela.'},
+ {q:'Quem está mais forte agora?',tag:'Ilustrativo',
+  a:'Os vendedores estão um pouco à frente, mas o placar segue em aberto.',
+  w:['O ponteiro grande mostra quem domina; o menor mostra o preço entre o suporte e a barreira.','As porcentagens são ilustrativas até o painel ser ligado aos dados reais.'],
+  u:'Placar em aberto quer dizer sem lado claro: hora de seguir o plano, não de apostar.'},
+ {q:'Quanto posso perder?',tag:'Validado no período reservado',ok:1,
+  a:'Quem segurou tudo chegou a ver 53% de queda. Seguindo a tendência, a pior queda foi de 23%.',
+  w:['A pior queda da história do Bitcoin foi de 83%. Seguir a tendência teria reduzido para 61%.','Seguir a tendência protegeu, mas não lucrou: −0,6% ao ano, contra −21,6% de quem segurou tudo, já descontados os custos.','Essa vantagem ainda pode ser sorte (p = 0,31).'],
+  u:'Antes de pensar em quanto ganhar, decida quanto aguenta ver cair. Se uma queda de 50% tira o seu sono, a posição está grande demais.'},
+ {q:'Quais moedas evitar?',tag:'Validado em 711 moedas',ok:1,
+  a:'Evite as moedas agitadas, recém-listadas e com alta súbita: elas renderam pior, e isso se confirmou em 33 de 39 testes.',
+  w:['Agitação: as mais voláteis do mês rendem menos depois.','Bilhete de loteria: um dia de alta enorme antecede retorno menor.','Idade: as antigas rendem mais que as recém-listadas, e andar junto com o Bitcoin também ajuda.','Melhor quinto: −16,2% ao ano. Média: −57,6%. Pior quinto: −90%. Bitcoin: −1,6%.'],
+  u:'É uma lista do que evitar, não uma lista de compras: nem o melhor grupo ganhou do Bitcoin.'},
+ {q:'Como está a NEAR?',tag:'Validado para a NEAR',ok:1,
+  a:'Em metade dos dias, a NEAR anda até 2,7%. Em 95% deles, até 9,5%.',
+  w:['Oscila cerca de 1,3 vez o Bitcoin, com volatilidade de 121% ao ano.','Já caiu 95% do topo e hoje está 84% abaixo dele.','Está em 23º de 40 na nota: no meio da tabela, e mais agitada que 65% das outras.','A nota não previu a NEAR sozinha. A faixa de oscilação, sim: prometeu 50%, 80% e 95% e entregou 47,5%, 79,6% e 93,2%.'],
+  u:'Na NEAR, use posições menores que no Bitcoin: o mesmo valor balança quase o dobro.'},
+ {q:'O que é comprovado?',tag:'Contagem e testes nossos',
+  a:'De 14.367 estudos, cerca de 1.170 testam se dá dinheiro. Nos nossos testes, prever o tamanho do movimento funciona. Prever a direção, não.',
+  w:['Quanto mais rigoroso o estudo, menos resultado positivo: 64% favoráveis na amostra e 1 de 8 entre os mais rigorosos.','Bitcoin: 57 teorias e 256 testes, com 1 confirmada (o tamanho do movimento).','Em 5 minutos a direção é previsível, mas o ganho é menor que o custo de operar.','Entre moedas, dá para saber quais evitar.'],
+  u:'Desconfie de quem promete acertar a direção. O que se sustenta é disciplina: tamanho de posição, prazo e uma lista do que evitar.'}];
+const menu=document.getElementById('menu'),ansEl=document.getElementById('ans');
+function renderAns(i){const t=[];
+  if(i<0){ansEl.innerHTML='<p class="kick">Como usar</p><h2>Pergunte, e o agente desenha a resposta</h2><p>Toque numa pergunta. As partículas do agente voltam para a luz do peito e saem formando o gráfico da resposta, e ele explica em voz.</p><p class="sm">Fale ou escreva embaixo para conversar. Tudo aqui é educativo, não é recomendação de investimento.</p>';return;}
+  const s=ANS[i];ansEl.innerHTML='<p class="kick">'+(s.ok?'<span class="ok">✓</span> ':'')+s.tag+'</p><h2>'+s.q+'</h2><p class="lead">'+s.a+'</p><p class="kick">Por quê</p><ul>'+s.w.map(x=>'<li>'+x+'</li>').join('')+'</ul><p class="kick">O que fazer com isso</p><p>'+s.u+'</p><p class="sm">Educativo, não é recomendação de investimento.</p>';}
+function markMenu(i){menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',+b.dataset.s===i?'true':'false'));}
+let pend=null,busy=false;
+function openScene(i){if(i<0){showAgent();return;}
+  if(busy||MODE==='move'||MODE==='intro'||MODE==='load'||MODE==='ready'){pend=i;return;}
+  if(MODE==='chart'&&SCENE===i)return;
+  stopTalk();busy=true;hint.style.opacity=0;lookT.x=lookT.y=0;markMenu(i);renderAns(i);scene.classList.add('chart');clab.classList.remove('on');
+  const done=()=>{SCENE=i;MODE='chart';busy=false;buildLabels(i);clab.classList.add('on');speak(ANS[i].a);if(pend!==null){const n=pend;pend=null;openScene(n);}};
+  if(MODE==='chart'){const s=uS<.5?1:0;MODE='move';fillSlot(s,i,()=>{if(RM.matches){uS=s;done();return;}run([{v:'S',to:s,ms:2600},done]);});return;}
+  // do agente para o gráfico: o ser volta para a luz do peito enquanto o gráfico é preparado
+  const s=uS<.5?0:1;let ready=0;MODE='move';uX=1;
+  const go=()=>{if(++ready<2)return;if(RM.matches){uE=0;uC=1;done();return;}uC=.0002;run([{v:'C',to:1,ms:2600},done]);};
+  fillSlot(s,i,go);if(RM.matches)go();else run([{v:'E',to:0,ms:1900},go]);}
+function showAgent(){pend=null;markMenu(-1);renderAns(-1);if(MODE!=='chart')return;stopTalk();scene.classList.remove('chart');clab.classList.remove('on');SCENE=-1;
   if(RM.matches){uC=0;uE=1;MODE='agent';return;}uX=1;MODE='move';
   run([{v:'C',to:.0002,ms:1900},()=>{uC=0;uE=0;},{v:'E',to:1,ms:3400},()=>{MODE='agent';}]);}
-chartBtn.addEventListener('click',()=>{if(MODE==='chart')showAgent();else showChart();});
-scene.addEventListener('click',()=>{if(MODE==='chart')goScene(SCENE?0:1);});
+menu.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)openScene(+b.dataset.s);});
 document.getElementById('replay').addEventListener('click',()=>{if(MODE==='chart'){showAgent();}else if(MODE==='agent')startIntro();});
+renderAns(-1);
 
 /* ---------- Olhar: a cabeça acompanha o cursor e o toque ---------- */
 function setPose(){lookT.x=0;lookT.y=0;lastMove=-1e9;}
@@ -533,7 +685,8 @@ function say(text){
 }
 
 /* ---------- Conversa: ouvir (ditado) → pensar (Claude) → falar (voz) ---------- */
-const SNAP=`Retrato do mercado em 05/12/2026: Bitcoin perto de 43.700 dólares. Primeiras vendas (resistência) em 46.900; barreira forte entre 48.000 e 50.000. Maior bolsão de compradores (suporte) entre 39.400 e 40.000. Mínima recente 41.700; se perder, a próxima liquidez fica perto de 40.000. Plano equilibrado sugerido no painel: compra em parcelas (uma agora, outra em 40.000, a última com confirmação acima de 48.000).`;
+const SNAP=`Retrato do mercado em 05/12/2026: Bitcoin perto de 43.700 dólares. Primeiras vendas (resistência) em 46.900; barreira forte entre 48.000 e 50.000. Maior bolsão de compradores (suporte) entre 39.400 e 40.000. Mínima recente 41.700; se perder, a próxima liquidez fica perto de 40.000. Plano equilibrado sugerido no painel: compra em parcelas (uma agora, outra em 40.000, a última com confirmação acima de 48.000).
+O que a pesquisa do app validou em dados nunca vistos: a faixa de oscilação do dia seguinte funciona (prometeu 50/80/95% e entregou 49,9/81,4/96,3% em 695 dias), mas nenhum teste previu a direção em dias; em 5 minutos a direção é previsível porém o ganho é menor que o custo. Seguir a tendência reduziu a pior queda (53% segurando tudo contra 23%) mas não lucrou (−0,6% ao ano contra −21,6%). Entre 711 moedas, as agitadas, recém-listadas e com alta súbita rendem pior (33 de 39 testes confirmados); o melhor quinto fez −16,2% ao ano, o Bitcoin −1,6%. NEAR: oscila 1,3 vez o Bitcoin, 121% de volatilidade ao ano, 84% abaixo do topo, 23ª de 40 na nota; faixa de um dia ±2,7% (50%), ±5,5% (80%), ±9,5% (95%).`;
 const PERSONA=`Você é o agente de inteligência de mercado que fica na tela central de um app de investimentos. Fale como homem, em português do Brasil, com energia: vibrante, animado e confiante, frases diretas e com ritmo, como uma conversa por voz, sem exagero nem gritaria. Regras: responda em no máximo 3 frases curtas (até 60 palavras); texto puro, sem markdown, listas, emojis ou links; escreva valores como "43 mil e 700 dólares" para soar bem em voz alta; use o retrato do mercado abaixo quando falar de preços; não invente cotações de outros ativos, diga que não tem esse dado; lembre com leveza, só quando pedirem compra ou venda, que é uma análise e não uma recomendação; se a pergunta não for sobre dinheiro ou mercado, responda breve e puxe de volta para investimentos.
 
 ${SNAP}`;
@@ -560,7 +713,7 @@ async function speak(text){
   catch(e){if(e&&e.code==='not_granted'){TTS=null;voz.hidden=true;}if(e&&e.code!=='viewer_stopped'&&speaking&&!TTS){setTalking(false);say(text);return;}}
   if(speaking)endSpeech();
 }
-async function ask(q){
+async function ask(q){if(MODE==='chart')showAgent();
   q=(q||'').trim();if(!q)return;
   if(!SAMPLE){const hit=[...document.querySelectorAll('[data-ask]')].find(b=>b.dataset.ask===q);say(hit?FALAS[hit.dataset.say]:'Para conversar comigo, abra esta página dentro do Claude.');return;}
   stopTalk();txt.value='';you.textContent='Você: '+q;cap.replaceChildren();setMode('think');
