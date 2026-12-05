@@ -151,10 +151,26 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
   .side.l{grid-row:2}.side.r{grid-row:2}
   .side.r .topic{border-right:1px solid var(--line);border-left:3px solid var(--accent)}
 }
+@media (max-width:900px){
+  /* filtros à direita do preço; gráfico e termômetro ocupam a largura toda embaixo */
+  .live{grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:start}
+  .cc{display:contents}.tb{grid-column:2;grid-row:1;justify-content:flex-end;align-self:center}
+  #spark{grid-column:1/-1;grid-row:2}
+  .agir{grid-column:1/-1;grid-row:3;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
+}
+@media (max-width:380px){.big{font-size:19px}.chg{font-size:11px}}
 @media (max-width:520px){
+  .live{grid-template-columns:minmax(0,1fr) auto}
+  .live .lv{min-width:0}.big{font-size:22px}.chg{font-size:12px}
+  .big{white-space:nowrap}
+  .tb{flex-direction:column;align-items:flex-end;gap:6px}
+  #c-tf{display:grid;grid-template-columns:repeat(3,1fr)}#c-tf button{justify-content:center;border-bottom:1px solid var(--line)}
+  #c-tf button:nth-child(3n){border-right:0}#c-tf button:nth-child(n+4){border-bottom:0}
+  .sel>span{display:none}.sel select{font-size:12px;padding:4px 6px;max-width:130px}
+  .seg button{padding:4px 6px;font-size:11px}
+  #c-ty button{font-size:0;gap:0;padding:4px 8px}#c-ty svg{width:16px;height:12px}
   .main{grid-template-columns:1fr}
   .side.l,.side.r{grid-row:auto}
-  .live{grid-template-columns:1fr}.agir{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
   .stage{min-height:400px}
   .cl{font-size:10px}.csub{font-size:12.5px;bottom:50px}
 }
