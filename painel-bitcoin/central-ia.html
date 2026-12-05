@@ -63,7 +63,32 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 #ag-list .tv{grid-column:1/-1;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 #ag-list .tw{grid-column:1/-1;font-size:12px;color:#aab6d3}
 #ag-list li.p .ts{color:var(--ok)}#ag-list li.n .ts{color:var(--bad)}#ag-list li.z .ts{color:var(--amber)}
-#ag-list li.w{opacity:.5}#ag-list li.w .ts{color:var(--muted);font-size:10.5px}
+#ag-list li.w{opacity:.5}
+/* modo anti-pânico */
+.ag-pan{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:12.5px;color:#ffe2b3;background:rgba(255,181,71,.1);border:1px solid rgba(255,181,71,.55);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
+.ag-pan:hover{background:rgba(255,181,71,.18)}.ag-pan b{color:var(--amber)}
+.ag-pan[hidden]{display:none}
+#panico{max-width:min(720px,94vw);max-height:88vh;width:100%;padding:0;border:1px solid rgba(255,181,71,.5);border-radius:14px;background:#0a1222;color:var(--fg);box-shadow:0 0 60px rgba(255,181,71,.15)}
+#panico::backdrop{background:rgba(2,5,12,.8)}
+.pz{padding:18px 20px 20px;outline:none}
+.pz .k{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.pz h2{margin:6px 0 4px;font-family:var(--display);font-size:clamp(20px,3.2vw,26px);line-height:1.2}
+.pz .hero{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:12px 0 4px}
+.pz .hero b{font-family:var(--display);font-size:clamp(52px,9vw,76px);line-height:.95;color:var(--ok);text-shadow:0 0 24px rgba(61,220,151,.35)}
+.pz .hero span{font-size:16px;color:#e6eeff;max-width:30ch}
+.pz .src{margin:0 0 14px;font-size:11.5px;color:var(--muted)}
+.pz h3{margin:16px 0 6px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pz table{width:100%;border-collapse:collapse;font-size:13px}
+.pz td,.pz th{padding:7px 6px;border-top:1px solid rgba(29,42,72,.7);text-align:left;vertical-align:top}
+.pz th{font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.pz td.n{font-family:var(--mono);text-align:right;white-space:nowrap}.pz th.n{text-align:right}
+.pz td.x{color:var(--ok);font-weight:600}.pz td.r{color:var(--bad)}
+.pz q{color:#ffe2b3}.pz small{display:block;color:var(--muted);font-size:11.5px}
+.pz ul{margin:4px 0 0;padding-left:18px;color:#d5def2}.pz li{margin-bottom:6px}
+.pz .warn{margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;color:#c9d4ec;background:rgba(255,93,108,.06)}
+.pz .act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.pz .act button{font:inherit;font-size:13px;color:var(--fg);background:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.pz .act button.p{background:var(--ok);border-color:var(--ok);color:#03140c;font-weight:600}#ag-list li.w .ts{color:var(--muted);font-size:10.5px}
 .live .lv{display:flex;flex-direction:column;gap:2px;min-width:150px}
 .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .big{font-family:var(--mono);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--fg)}
@@ -148,8 +173,42 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <div class="ag-bar" role="img" aria-label="Escala de 0 a 100: aguarde até 40, neutro de 40 a 60, compre acima de 60"><span class="ag-mk" id="ag-mk"></span></div>
 <div class="ag-sc"><span>0 · Aguarde</span><span>Neutro</span><span>Compre · 100</span></div>
 <div class="ag-ft"><span id="ag-c"></span><button type="button" id="ag-open">Ver os 100 indicadores</button></div>
+<button type="button" class="ag-pan" id="pan-open" hidden>🛟 <span><b>Medo extremo.</b> Antes de vender, abra o modo anti-pânico</span></button>
 </section>
 </div>
+<dialog id="panico" aria-labelledby="pz-t">
+<div class="pz" tabindex="-1" autofocus>
+<p class="k">Modo anti-pânico · medo e ganância em <span id="pz-fg">9</span> de 100</p>
+<h2 id="pz-t">Respire. Já disseram que o Bitcoin tinha morrido mais de 470 vezes.</h2>
+<div class="hero"><b>477</b><span>obituários do Bitcoin desde 2010. Ele continua aqui.</span></div>
+<p class="src">Contagem do 99Bitcoins, a mais citada (parou de ser atualizada em 2024). Outros contadores, que seguiram somando, já passam de 500.</p>
+<h3>Algumas "mortes" e o que aconteceu depois</h3>
+<table>
+<thead><tr><th>Quando e quem</th><th class="n">Preço na época</th><th class="n">Retrato de hoje</th></tr></thead>
+<tbody id="pz-ob"></tbody>
+</table>
+<h3>Quedas que pareciam o fim</h3>
+<table>
+<thead><tr><th>Ciclo</th><th class="n">Queda do topo ao fundo</th><th>Depois</th></tr></thead>
+<tbody>
+<tr><td>2011</td><td class="n r">−93%</td><td>Voltou a bater recorde em 2013</td></tr>
+<tr><td>2013–2015</td><td class="n r">−86%</td><td>Novo recorde em 2017</td></tr>
+<tr><td>2017–2018</td><td class="n r">−84%</td><td>Novo recorde em 2020</td></tr>
+<tr><td>2021–2022</td><td class="n r">−77%</td><td>Novo recorde em 2024</td></tr>
+<tr><td>Agora</td><td class="n r">−65%</td><td>Ainda não sabemos</td></tr>
+</tbody>
+</table>
+<h3>O que fazer em vez de vender no susto</h3>
+<ul>
+<li>Não decida no dia da queda. Espere 24 horas e releia o seu plano.</li>
+<li>Se a queda tira o seu sono, o problema é o tamanho da posição, não o Bitcoin: reduza para um valor que você aguentaria ver cair pela metade.</li>
+<li>Comprar em parcelas dilui o risco de errar o momento. Comprar tudo de uma vez no medo também é aposta.</li>
+<li>Desligue os alertas de preço por alguns dias se eles só aumentam a ansiedade.</li>
+</ul>
+<p class="warn">Sobreviver no passado não garante o futuro. A pior queda da história foi de 83%, e o termômetro ainda marca <b>Aguarde</b>. Este modo serve para evitar decisões por pânico, não para dizer que é hora de comprar. Não é recomendação de investimento.</p>
+<div class="act"><button type="button" id="pan-ind">Ver os indicadores</button><button type="button" class="p" id="pan-close">Entendi, vou com calma</button></div>
+</div>
+</dialog>
 <dialog id="agdlg" aria-labelledby="agdlg-t">
 <div class="dh"><div><h2 id="agdlg-t">Os 100 indicadores do termômetro</h2><p>Cada um vai de −100 (aguarde) a +100 (compre), com peso pela força da evidência: A = 3, B = 2, C = 1. A nota de 0 a 100 é a média ponderada dos que têm leitura no retrato de 05/12/2026. Os demais ficam esperando dado ao vivo e não recebem valor inventado. Nos nossos testes, nenhum indicador previu sozinho a direção do preço: use como termômetro, não como ordem. Não é recomendação de investimento.</p></div><button type="button" id="ag-close">Fechar</button></div>
 <div id="ag-list"></div>
@@ -748,6 +807,28 @@ const ZONE=SCORE<40?['Aguarde','#ff5d6c']:SCORE<=60?['Neutro','#f2c14e']:['Compr
   document.getElementById('ag-open').addEventListener('click',()=>{if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
   document.getElementById('ag-close').addEventListener('click',()=>dl.close?dl.close():dl.removeAttribute('open'));
   dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
+})();
+
+/* ---------- Modo anti-pânico: abre sozinho uma vez por visita quando o medo e ganância está em medo extremo (até 20) ---------- */
+(function(){const FG=9,NOW=43.7;
+  const OB=[['Dez/2010','O primeiro obituário, num fórum de tecnologia',0.23],['Dez/2013','Paul Krugman, Nobel de economia: "Bitcoin é do mal"',730],
+    ['Set/2017','Jamie Dimon, presidente do JPMorgan: "é uma fraude"',4200],['Mai/2018','Warren Buffett: "provavelmente veneno de rato ao quadrado"',9700],
+    ['Mar/2020','Pânico da covid: o preço caiu pela metade em dois dias',5000],['Nov/2022','Banco Central Europeu: "último suspiro antes da irrelevância"',17000]];
+  const tb=document.getElementById('pz-ob');
+  OB.forEach(o=>{const tr=document.createElement('tr');const m=NOW*1000/o[2];
+    tr.innerHTML='<td><b></b><small></small></td><td class="n"></td><td class="n x"></td>';
+    tr.querySelector('b').textContent=o[0];tr.querySelector('small').textContent=o[1];
+    tr.children[1].textContent='≈ US$ '+(o[2]<1?nf(o[2],2):nf(o[2]));
+    tr.children[2].textContent=(m>=1000?nf(Math.round(m/1000))+' mil':m>=10?nf(Math.round(m)):nf(m,1))+'× maior';tb.appendChild(tr);});
+  const dl=document.getElementById('panico'),btn=document.getElementById('pan-open');
+  const open=()=>{if(dl.open)return;if(dl.showModal)dl.showModal();else dl.setAttribute('open','');};
+  const close=()=>dl.close?dl.close():dl.removeAttribute('open');
+  document.getElementById('pz-fg').textContent=FG;
+  if(FG<=20){btn.hidden=false;let seen=false;try{seen=sessionStorage.getItem('anti-panico')==='1';sessionStorage.setItem('anti-panico','1');}catch(e){}
+    if(!seen)setTimeout(open,2500);}
+  btn.addEventListener('click',open);document.getElementById('pan-close').addEventListener('click',close);
+  document.getElementById('pan-ind').addEventListener('click',()=>{close();document.getElementById('ag-open').click();});
+  dl.addEventListener('click',e=>{if(e.target===dl)close();});
 })();
 </script>
 </body>
