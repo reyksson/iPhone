@@ -447,7 +447,7 @@ const T=[
  {id:'queda',side:'l',t:'Tamanho da queda',s:'Quanto o preço já caiu',title:'Quanto o preço caiu (%)',sub:'O Bitcoin caiu 17% em um dia, 24% na semana e 65% desde o recorde. Quedas rápidas assim costumam ter pequenas subidas no meio do caminho, mas isso não quer dizer que a queda acabou.'},
  {id:'liq',side:'l',t:'Long e short',s:'Quem foi forçado a sair do mercado',title:'Quem foi forçado a sair do mercado em 4/12',sub:'Em 4/12 o preço caiu rápido, e quem estava long com dinheiro emprestado foi o mais atingido: 85% do total. Depois dessas limpezas sobra menos gente obrigada a vender, e a pressão de venda costuma diminuir.',
   gl:[['Long','comprar esperando que o preço suba.','lo'],['Short','apostar que o preço vai cair. Também chamado de venda a descoberto.','sh'],['Alavancagem','usar dinheiro emprestado da corretora para apostar mais do que se tem. O ganho e a perda ficam maiores.'],['Liquidação','quando o preço vai contra quem usou dinheiro emprestado, a corretora fecha a posição à força e o dinheiro colocado se perde.']]},
- {id:'medo',side:'l',t:'Humor do mercado',s:'Índice de medo e ganância',title:'Humor do mercado: 9 de 100',sub:'Um índice de 0 a 100 que mede o humor de quem investe. 9 é medo extremo: muita gente vendendo por pânico. No passado, esses momentos ficaram perto de fundos, mas não mostram o dia exato da virada.'},
+ {id:'medo',side:'l',t:'Humor do mercado',s:'O que aconteceu em cada cor',title:'Humor do mercado: 9 de 100. O que veio depois, em cada cor?',sub:'O índice vai de 0 (medo) a 100 (euforia). A tabela mostra o que o Bitcoin fez depois de um dia em cada cor, de fev/2018 a dez/2026: o valor típico (mediana) e em quantas vezes subiu. Medo extremo não garantiu alta: 90 dias depois, o preço estava mais baixo em 54% das vezes. Um ano depois, subiu em 58% das vezes, mas também houve quedas de até 70%. É histórico, não previsão.'},
  {id:'juros',side:'r',t:'Juros e dólar',s:'Juros dos EUA devem subir em 9/12',title:'Juros nos EUA: o que o mercado espera (%)',sub:'Quando os juros sobem nos EUA, aplicações seguras passam a render mais e parte do dinheiro sai de investimentos arriscados, como o Bitcoin. O mercado espera alta em 9/12 e mais duas até junho de 2027.'},
  {id:'etf',side:'r',t:'Fundos de Bitcoin',s:'Grandes investidores tirando dinheiro',title:'Dinheiro entrando e saindo dos fundos de Bitcoin (US$ bilhões)',sub:'São fundos da bolsa americana (ETFs) por onde grandes investidores compram Bitcoin. Vermelho = dinheiro saindo. Novembro teve a maior saída da história desses fundos; em 2/12 entrou um pouco.'},
  {id:'geo',side:'r',t:'Notícias do mundo',s:'Guerra, petróleo e alerta de segurança',title:'O que mexeu nos preços nesta semana (%)',sub:'Ataques a navios no Oriente Médio encareceram o petróleo, o que pressiona a inflação. E o governo dos EUA alertou que futuros computadores quânticos podem quebrar a segurança das criptomoedas, o que assustou quem tem cripto.'},
@@ -494,10 +494,21 @@ function charts(id,B){
       rect(bx,y,bw*q[2]/100,th,q[3]);rect(bx+bw*q[2]/100,y,bw*(1-q[2]/100),th,'#1d2a48');});
   }
   if(id==='medo'){
-    const cx=bx+bw/2,cy=by+bh*0.82,R=Math.min(bw*0.45,bh*0.75);const cols=[BAD,'#f2c14e',MU,'#8fd694',OK];
-    for(let s=0;s<5;s++){const pts=[];for(let r=0;r<3;r++){}const a0=Math.PI*(1-s/5),a1=Math.PI*(1-(s+1)/5);for(let w=0;w<4;w++){const rr=R-w*7;const p=[];for(let a=a0;a>=a1-0.001;a-=0.02)p.push([cx+Math.cos(a)*rr,cy-Math.sin(a)*rr]);line(p,cols[s]);}}
-    const an=Math.PI*(1-9/100);line([[cx,cy],[cx+Math.cos(an)*R*0.85,cy-Math.sin(an)*R*0.85]],WH);
-    lab(cx,cy-R*0.35,'9','big','mid');lab(cx-R,cy+14,'0 · medo','r','mid');lab(cx+R,cy+14,'100 · euforia','g','mid');
+    /* Faixas oficiais do índice (Alternative.me) e o retorno do BTC depois de cada dia na faixa.
+       Calculado por nós: índice diário de 01/02/2018 a 05/12/2026 × fechamento diário BTC/USD da Bitstamp.
+       [mediana %, % das vezes em que subiu] para 30 dias, 90 dias e 1 ano. Dias se sobrepõem: não são eventos independentes. */
+    const FB=[['Medo extremo',0,25,BAD,[1.5,57],[-3.8,46],[30.6,58]],['Medo',26,46,'#f2994a',[-0.3,49],[4.4,53],[44.2,68]],['Neutro',47,54,MU,[2.5,52],[7.0,60],[96.6,71]],
+      ['Ganância',55,75,'#8fd694',[1.3,53],[3.7,57],[41.6,61]],['Ganância extrema',76,100,OK,[5.2,60],[9.9,60],[16.1,63]]],NOW=9;
+    const wide=bw>=420,fp=v=>(v>0?'+':v<0?'−':'')+nf(Math.abs(v),Math.abs(v)<1?1:0)+'%';
+    const cx=wide?bx+bw*0.2:bx+bw*0.5,cy=wide?by+bh*0.66:by+bh*0.34,R=wide?Math.min(bw*0.18,bh*0.55):Math.min(bw*0.42,bh*0.28);
+    FB.forEach(b=>{const a0=Math.PI*(1-b[1]/100),a1=Math.PI*(1-(b[2]+(b[2]<100?1:0))/100)+0.03;for(let w=0;w<3;w++){const rr=R-w*6,p=[];for(let a=a0;a>=a1-0.001;a-=0.02)p.push([cx+Math.cos(a)*rr,cy-Math.sin(a)*rr]);if(p.length>1)line(p,b[3]);}});
+    const an=Math.PI*(1-NOW/100);line([[cx,cy],[cx+Math.cos(an)*R*0.82,cy-Math.sin(an)*R*0.82]],WH);
+    lab(cx,cy-R*0.38,String(NOW),'big','mid');lab(cx,cy+14,'hoje: medo extremo','r','mid');lab(cx-R,cy+14,'0','m','mid');lab(cx+R,cy+14,'100','m','mid');
+    const tx=wide?bx+bw*0.44:bx,tw=wide?bw*0.56:bw*1.2,ty=wide?by:by+bh*0.47,th2=wide?bh:bh*0.53,rh=th2/6,C=[0.58,0.79,1];
+    lab(tx,ty+rh*0.5,'Dia em…','m','left');['30 dias','90 dias','1 ano'].forEach((h,k)=>lab(tx+tw*C[k],ty+rh*0.5,h,'m','right'));
+    FB.forEach((b,i)=>{const y=ty+rh*(i+1);if(b[2]>=NOW&&b[1]<=NOW)rect(tx-6,y+2,tw+10,rh-4,'#1d2a48');
+      rect(tx,y+rh*0.5-4,8,8,b[3]);lab(tx+14,y+rh*0.5,b[0],'','left');
+      [b[4],b[5],b[6]].forEach((r,k)=>{lab(tx+tw*C[k],y+rh*0.33,fp(r[0]),r[0]>=0?'g':'r','right');lab(tx+tw*C[k],y+rh*0.72,'subiu '+r[1]+'%','m','right');});});
   }
   if(id==='juros'){
     const J=[['Antes de 9/12',4.00],['9/12/2026',4.25],['1º sem/27',4.50],['jun/27',4.75]];const lo=3.75,hi=5,Y=v=>by+(hi-v)/(hi-lo)*bh,cw=bw/J.length;
@@ -966,7 +977,7 @@ const IND=[
  ['Emissão de stablecoins','Fluxo','B',null],['Compras de tesourarias corporativas','Fluxo','C',null],['Volume à vista','Fluxo','C',null],['Profundidade do livro de ofertas','Fluxo','C',null],
  ['Prêmio na Coreia (Kimchi)','Fluxo','C',null],['Fluxo dos mineradores','Fluxo','C',null],['Fluxo do GBTC','Fluxo','C',null],
  // Sentimento
- ['Medo e ganância','Sentimento','B','9 de 100 · medo extremo',0.8,'Medo extremo costuma aparecer perto de fundos, mas não marca o dia da virada.'],
+ ['Medo e ganância','Sentimento','B','9 de 100 · medo extremo',0.3,'Nos dados desde 2018, medo extremo não marcou fundo com segurança: um ano depois o Bitcoin subiu em 58% das vezes (mediana +31%), quase o mesmo que nos outros humores.'],
  ['Alerta quântico (notícia)','Sentimento','C','NSA e CISA pedem migração',-0.5,'Notícia nova que assusta quem guarda moedas antigas.'],
  ['Buscas no Google','Sentimento','C',null],['Volume nas redes sociais','Sentimento','C',null],['Dominância do Bitcoin','Sentimento','B',null],
  ['Sentimento das notícias','Sentimento','C',null],['Índice de temporada das altcoins','Sentimento','C',null],['Posição do varejo','Sentimento','C',null],
