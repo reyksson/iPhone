@@ -124,7 +124,7 @@ summary{cursor:pointer;color:var(--muted)}
 .stage canvas{display:block}
 .stage .lbl{position:absolute;transform:translate(-50%,-50%);font-family:var(--mono);font-size:12px;white-space:nowrap;pointer-events:none;padding:1px 6px;border-radius:4px;background:rgba(7,11,22,.75)}
 .stage .lbl.g{color:var(--ok)} .stage .lbl.r{color:var(--bad)} .stage .lbl.n{color:var(--fg);font-family:var(--body);background:transparent;text-shadow:0 0 6px #000}
-@media (max-width:520px){.stage{height:320px}.ticks span:nth-child(2),.ticks span:nth-child(4){display:none}.stage .lbl{font-size:11px;padding:1px 4px}}
+@media (max-width:520px){.matrix{border-spacing:3px}.matrix button{font-size:12px;padding:8px 4px;white-space:nowrap}.matrix button span{font-size:10px}.matrix th{padding:4px 2px;font-size:12px}.stage{height:320px}.ticks span:nth-child(2),.ticks span:nth-child(4){display:none}.stage .lbl{font-size:11px;padding:1px 4px}}
 .stage .lbl.sel{box-shadow:0 0 0 1px currentColor}
 .stage-msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;padding:20px;text-align:center}
 .planpl{font-family:var(--mono);font-size:13px;display:flex;gap:12px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:10px}
@@ -153,6 +153,40 @@ summary{cursor:pointer;color:var(--muted)}
   @keyframes glow{50%{filter:brightness(1.35) drop-shadow(0 0 6px currentColor)}}
   .money.flash{animation:flash .5s ease-out}
   @keyframes flash{0%{filter:brightness(2.2)}100%{filter:none}}
+}
+/* ---- Cenários por prazo ---- */
+.hzcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.hzcard{border-top:3px solid var(--c)}
+.hzcard .price{font-family:var(--mono);font-size:14px;color:var(--muted)}
+.hzcard .final{font-family:var(--mono);font-size:clamp(22px,4.5vw,28px);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hzcard .pl{font-family:var(--mono);font-size:15px;font-weight:500}
+.hzcard .pl.gain{color:var(--ok);text-shadow:0 0 10px rgba(61,220,151,.5)} .hzcard .pl.loss{color:var(--bad);text-shadow:0 0 10px rgba(255,93,108,.5)}
+.scname{display:flex;align-items:center;gap:8px;font-weight:600}
+.scname i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.matrix{border-collapse:separate;border-spacing:4px;width:100%;font-size:14px}
+.matrix th{color:var(--muted);font-weight:500;text-align:left;padding:4px 6px;border:0}
+.matrix td{padding:0;border:0}
+.matrix button{width:100%;font:inherit;font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums;color:var(--fg);border:1px solid transparent;border-radius:6px;padding:10px 8px;cursor:pointer;text-align:center;background:var(--bgc);transition:box-shadow .2s,border-color .2s}
+.matrix button span{display:block;font-size:11px;color:var(--muted)}
+.matrix tr.on button{border-color:var(--accent);box-shadow:0 0 14px rgba(92,200,255,.35)}
+.matrix button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fan{position:relative;min-height:340px}
+.fan svg{display:block;max-width:100%}
+.fan .ln{fill:none;stroke-width:2.5;stroke-linejoin:round}
+.fan .flow{fill:none;stroke-width:2.5;stroke:#fff;opacity:.0;stroke-dasharray:6 34}
+.fan .band{fill:rgba(92,200,255,.07)}
+.fan .grid line{stroke:var(--line)}
+.fan .be line{stroke:var(--muted);stroke-dasharray:4 4}
+.fan .hl{fill:rgba(92,200,255,.08);stroke:rgba(92,200,255,.35)}
+.histo{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.histo dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-family:var(--mono);font-size:13px}
+.histo dt{color:var(--muted);font-family:var(--body)}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+@media (prefers-reduced-motion:no-preference){
+  .fan .flow{opacity:.55;animation:flow 2.6s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-80}}
+  .fan .pt{animation:ptpulse 2s ease-in-out infinite}
+  @keyframes ptpulse{50%{opacity:.5}}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
@@ -205,9 +239,37 @@ summary{cursor:pointer;color:var(--muted)}
 <p class="note">Valores no alvo e no ponto de saída. Não há garantia de que o preço chegue a qualquer um deles. Não inclui taxas, impostos nem variação do dólar.</p>
 </div>
 <div class="card hud">
-<div class="row"><p class="eyebrow">Cenários em 3D · todos os planos com o seu valor</p><span class="live note"><span class="dot"></span>arraste para girar</span></div>
+<div class="row"><p class="eyebrow">Cenários em 3D com o seu valor</p><span class="live note"><span class="dot"></span>arraste para girar</span></div>
+<div class="modes chips" role="radiogroup" aria-label="O que mostrar em 3D" id="modes"><button type="button" class="chip" role="radio" data-m="planos">Planos de entrada</button><button type="button" class="chip" role="radio" data-m="prazos">Prazos 1, 3 e 5 anos</button></div>
 <div class="stage" id="stage" aria-label="Gráfico 3D com o ganho possível acima e a perda possível abaixo de cada plano"><div class="stage-msg" id="stage-msg">Carregando cena 3D…</div></div>
 <div class="legend"><span class="key"><span class="sw" style="background:var(--ok)"></span>Ganho se atingir o alvo</span><span class="key"><span class="sw" style="background:var(--bad)"></span>Perda se bater no ponto de saída</span></div>
+</div>
+</section>
+
+<section class="sec" id="prazos">
+<h2>E se eu deixar o dinheiro por 1, 3 ou 5 anos?</h2>
+<p class="sub">Três cenários para cada prazo, usando o valor escolhido na barra acima e supondo compra hoje, sem vender no meio do caminho. São cenários montados pelo Claude a partir dos ciclos passados e das projeções de analistas, não previsões.</p>
+<div class="card hud">
+<div class="chips" role="radiogroup" aria-label="Prazo" id="hz-chips"></div>
+<p id="hz-desc">—</p>
+<div class="hzcards" id="hz-cards"></div>
+</div>
+<div class="card">
+<div class="row"><p class="eyebrow">Caminhos possíveis do preço até 2031</p><div class="legend" id="fan-legend"></div></div>
+<div class="fan" id="fan"></div>
+<p class="note">Acima da linha tracejada você está no lucro; abaixo, no prejuízo. Os pontos marcam o fim de cada prazo. O preço não anda em linha reta: no caminho haverá quedas e altas fortes.</p>
+</div>
+<div class="card">
+<p class="eyebrow">Resultado em reais com o seu valor · toque numa linha para ver o prazo</p>
+<div class="scroll"><table class="matrix" id="matrix"><thead><tr><th>Prazo</th><th>Pessimista</th><th>Base</th><th>Otimista</th></tr></thead><tbody></tbody></table></div>
+</div>
+<div class="card">
+<p class="eyebrow">Para comparar: quem comprou no fundo dos ciclos anteriores</p>
+<div class="histo">
+<div><p class="name">Comprou em dez/2018 a ~3,7 mil</p><dl><dt>1 ano</dt><dd class="pos">+92%</dd><dt>3 anos</dt><dd class="pos">+1.138%</dd><dt>5 anos</dt><dd class="pos">+1.030%</dd></dl></div>
+<div><p class="name">Comprou em dez/2022 a ~16,5 mil</p><dl><dt>1 ano</dt><dd class="pos">+155%</dd><dt>3 anos</dt><dd class="pos">cerca de +430%</dd><dt>5 anos</dt><dd>ainda não completou</dd></dl></div>
+</div>
+<p class="note">Fechamentos anuais aproximados. Os ganhos ficam menores a cada ciclo, e nada garante que o padrão se repita. Por isso os cenários deste painel são bem mais modestos que o histórico.</p>
 </div>
 </section>
 
@@ -307,7 +369,7 @@ summary{cursor:pointer;color:var(--muted)}
 <p class="foot">Fontes: CoinGlass, CoinGecko, Glassnode, CryptoSlate, Bitcoin Magazine, CoinPerps, LiqWall, Blockmetric, FXStreet, CNBC, crypto.news e outras, consultadas em 05/12/2026. As médias de 200 dias e 200 semanas são aproximadas. Notas dos sinais e faixas dos planos são avaliação do Claude.</p>
 </main>
 <script>
-const D={"mercado": [{"preco": 43700, "min24": 41700, "max24": 52900, "var24": -17.3, "var7": -24.1, "topo": 126198, "medo": 9, "rsi": 17, "liquidacoes_bi": 3.7, "etf_nov_bi": -6.2, "juros_10a": 5.08}], "niveis": [{"id": "z58", "min": 56000, "max": 58000, "lado": "acima", "forca": 2, "rotulo": "Vendidos acumulados", "motivo": "Muitas apostas na queda seriam encerradas à força aqui, o que empurra o preço para cima. Alvo de uma recuperação mais forte."}, {"id": "z53", "min": 52500, "max": 53800, "lado": "acima", "forca": 3, "rotulo": "Preço médio do mercado", "motivo": "Preço médio pago por todos os bitcoins (cerca de 52,5 mil) e maior grupo de vendidos antes da queda. Barreira mais importante."}, {"id": "z50", "min": 50000, "max": 51000, "lado": "acima", "forca": 3, "rotulo": "Barreira psicológica perdida", "motivo": "O número redondo de 50 mil foi rompido para baixo. Quem comprou ali tende a vender quando o preço voltar."}, {"id": "z48", "min": 47900, "max": 48000, "lado": "acima", "forca": 2, "rotulo": "Custo dos holders antigos", "motivo": "Preço médio de compra de quem guarda bitcoin há muito tempo. Voltar acima daqui é o primeiro sinal de força."}, {"id": "z47", "min": 46900, "max": 46900, "lado": "acima", "forca": 1, "rotulo": "Primeiros vendidos", "motivo": "Pequeno grupo de apostas na queda (cerca de US$ 7 milhões na Hyperliquid)."}, {"id": "z41", "min": 41700, "max": 41700, "lado": "abaixo", "forca": 2, "rotulo": "Mínima da queda", "motivo": "Ponto mais baixo da queda. Muitas ordens de proteção ficam logo abaixo, e o preço costuma ir buscá-las."}, {"id": "z40", "min": 39400, "max": 40000, "lado": "abaixo", "forca": 3, "rotulo": "Maior bolsão de comprados", "motivo": "Maior grupo de apostas na alta que seriam encerradas à força (cerca de US$ 36 milhões em 39,5 mil), número redondo e alvo de vários analistas."}, {"id": "z37", "min": 37000, "max": 38500, "lado": "abaixo", "forca": 3, "rotulo": "Base de 2024", "motivo": "Fundo de janeiro de 2024 e nível de equilíbrio on-chain (cerca de 37 mil). Último grande apoio."}, {"id": "z30", "min": 30000, "max": 33000, "lado": "abaixo", "forca": 1, "rotulo": "Capitulação final", "motivo": "Cenário extremo citado por analistas se a base de 2024 for perdida."}], "sinais": [{"id": "grafico", "pilar": "Gráfico", "leitura": -2, "rotulo": "Muito negativo"}, {"id": "macro", "pilar": "Juros e dólar", "leitura": -2, "rotulo": "Muito negativo"}, {"id": "fluxo", "pilar": "Fluxo dos ETFs", "leitura": -2, "rotulo": "Muito negativo"}, {"id": "geo", "pilar": "Geopolítica", "leitura": -1, "rotulo": "Negativo"}, {"id": "deriv", "pilar": "Derivativos", "leitura": -1, "rotulo": "Negativo"}, {"id": "onchain", "pilar": "On-chain", "leitura": 1, "rotulo": "Positivo"}, {"id": "sentimento", "pilar": "Sentimento", "leitura": 1, "rotulo": "Positivo"}], "custos": [{"id": "lth", "grupo": "Holders de longo prazo", "valor": 47926, "nota": "Preço médio de compra de quem guarda bitcoin há mais de 5 meses."}, {"id": "mercado", "grupo": "Média de todo o mercado", "valor": 52462, "nota": "Preço médio pelo qual cada bitcoin foi movimentado pela última vez (preço realizado)."}, {"id": "ma200s", "grupo": "Média de 200 semanas", "valor": 66000, "nota": "Preço médio dos últimos 4 anos. Valor aproximado: as fontes variam entre 64 e 68 mil."}, {"id": "sth", "grupo": "Compradores recentes", "valor": 69742, "nota": "Preço médio de compra de quem entrou nos últimos 5 meses."}, {"id": "ma200d", "grupo": "Média de 200 dias", "valor": 72000, "nota": "Linha que separa tendência de alta e de baixa. Valor aproximado: as fontes variam entre 71 e 73 mil."}, {"id": "mstr", "grupo": "Strategy (maior empresa detentora)", "valor": 75424, "nota": "Preço médio pago pela Strategy por seus 852,5 mil bitcoins."}], "cenarios": [{"id": "a", "nome": "Compras parceladas", "entrada_min": 37000, "entrada_max": 43000, "alvo": 52500, "invalida": 37000}, {"id": "b", "nome": "Esperar a confirmação", "entrada_min": 48000, "entrada_max": 50000, "alvo": 53800, "invalida": 45900}, {"id": "c", "nome": "Vender o repique", "entrada_min": 50000, "entrada_max": 53000, "alvo": 44000, "invalida": 54000}], "parcelas": [{"id": "p1", "min": 41700, "max": 43000}, {"id": "p2", "min": 39400, "max": 40000}, {"id": "p3", "min": 37000, "max": 38500}], "checklist": [{"id": "etf", "estado": "Ainda não", "ok": 0}, {"id": "rsi", "estado": "Ainda não", "ok": 0}, {"id": "funding", "estado": "Ainda não", "ok": 0}, {"id": "realizado", "estado": "Ainda não", "ok": 0}]};
+const D={"horizontes": [{"id": "1a", "nome": "Curto prazo", "prazo": "1 ano", "anos": 1, "data": "dez/2027", "pess": 30000, "base": 60000, "otim": 95000, "contexto": "Juros ainda altos nos EUA e mercado saindo de uma queda forte. Historicamente, o ano seguinte a um fundo foi de recuperação, mas o fundo pode não ter chegado.", "pess_nota": "Capitulação final: o preço perde a base de 2024 e vai à faixa de 30 mil.", "base_nota": "Recuperação parcial até perto da média de 200 semanas, com o banco central dos EUA parando de subir juros.", "otim_nota": "ETFs voltam a comprar forte e o preço supera o custo dos compradores recentes (cerca de 70 mil)."}, {"id": "3a", "nome": "Médio prazo", "prazo": "3 anos", "anos": 3, "data": "dez/2029", "pess": 35000, "base": 110000, "otim": 200000, "contexto": "Inclui o halving de abril de 2028, quando a emissão de novos bitcoins cai pela metade. Nos ciclos anteriores, os maiores ganhos vieram 12 a 18 meses depois do halving.", "pess_nota": "Risco quântico e juros altos mantêm o mercado travado perto do preço atual.", "base_nota": "O ciclo do halving de 2028 leva o preço de volta para perto do topo antigo de 126 mil.", "otim_nota": "Novo ciclo de alta forte, como os anteriores, só que menor em porcentagem."}, {"id": "5a", "nome": "Longo prazo", "prazo": "5 anos", "anos": 5, "data": "dez/2031", "pess": 20000, "base": 150000, "otim": 300000, "contexto": "Prazo longo o suficiente para passar por um ciclo completo de alta e de queda. O maior risco é a migração do Bitcoin para criptografia resistente a computadores quânticos.", "pess_nota": "A migração pós-quântica falha ou a regulação aperta, e o mercado perde confiança.", "base_nota": "A adoção por instituições continua em ritmo moderado, com ganhos menores a cada ciclo.", "otim_nota": "O Bitcoin se firma como reserva de valor global, ao lado do ouro."}], "mercado": [{"preco": 43700, "min24": 41700, "max24": 52900, "var24": -17.3, "var7": -24.1, "topo": 126198, "medo": 9, "rsi": 17, "liquidacoes_bi": 3.7, "etf_nov_bi": -6.2, "juros_10a": 5.08}], "niveis": [{"id": "z58", "min": 56000, "max": 58000, "lado": "acima", "forca": 2, "rotulo": "Vendidos acumulados", "motivo": "Muitas apostas na queda seriam encerradas à força aqui, o que empurra o preço para cima. Alvo de uma recuperação mais forte."}, {"id": "z53", "min": 52500, "max": 53800, "lado": "acima", "forca": 3, "rotulo": "Preço médio do mercado", "motivo": "Preço médio pago por todos os bitcoins (cerca de 52,5 mil) e maior grupo de vendidos antes da queda. Barreira mais importante."}, {"id": "z50", "min": 50000, "max": 51000, "lado": "acima", "forca": 3, "rotulo": "Barreira psicológica perdida", "motivo": "O número redondo de 50 mil foi rompido para baixo. Quem comprou ali tende a vender quando o preço voltar."}, {"id": "z48", "min": 47900, "max": 48000, "lado": "acima", "forca": 2, "rotulo": "Custo dos holders antigos", "motivo": "Preço médio de compra de quem guarda bitcoin há muito tempo. Voltar acima daqui é o primeiro sinal de força."}, {"id": "z47", "min": 46900, "max": 46900, "lado": "acima", "forca": 1, "rotulo": "Primeiros vendidos", "motivo": "Pequeno grupo de apostas na queda (cerca de US$ 7 milhões na Hyperliquid)."}, {"id": "z41", "min": 41700, "max": 41700, "lado": "abaixo", "forca": 2, "rotulo": "Mínima da queda", "motivo": "Ponto mais baixo da queda. Muitas ordens de proteção ficam logo abaixo, e o preço costuma ir buscá-las."}, {"id": "z40", "min": 39400, "max": 40000, "lado": "abaixo", "forca": 3, "rotulo": "Maior bolsão de comprados", "motivo": "Maior grupo de apostas na alta que seriam encerradas à força (cerca de US$ 36 milhões em 39,5 mil), número redondo e alvo de vários analistas."}, {"id": "z37", "min": 37000, "max": 38500, "lado": "abaixo", "forca": 3, "rotulo": "Base de 2024", "motivo": "Fundo de janeiro de 2024 e nível de equilíbrio on-chain (cerca de 37 mil). Último grande apoio."}, {"id": "z30", "min": 30000, "max": 33000, "lado": "abaixo", "forca": 1, "rotulo": "Capitulação final", "motivo": "Cenário extremo citado por analistas se a base de 2024 for perdida."}], "sinais": [{"id": "grafico", "pilar": "Gráfico", "leitura": -2, "rotulo": "Muito negativo"}, {"id": "macro", "pilar": "Juros e dólar", "leitura": -2, "rotulo": "Muito negativo"}, {"id": "fluxo", "pilar": "Fluxo dos ETFs", "leitura": -2, "rotulo": "Muito negativo"}, {"id": "geo", "pilar": "Geopolítica", "leitura": -1, "rotulo": "Negativo"}, {"id": "deriv", "pilar": "Derivativos", "leitura": -1, "rotulo": "Negativo"}, {"id": "onchain", "pilar": "On-chain", "leitura": 1, "rotulo": "Positivo"}, {"id": "sentimento", "pilar": "Sentimento", "leitura": 1, "rotulo": "Positivo"}], "custos": [{"id": "lth", "grupo": "Holders de longo prazo", "valor": 47926, "nota": "Preço médio de compra de quem guarda bitcoin há mais de 5 meses."}, {"id": "mercado", "grupo": "Média de todo o mercado", "valor": 52462, "nota": "Preço médio pelo qual cada bitcoin foi movimentado pela última vez (preço realizado)."}, {"id": "ma200s", "grupo": "Média de 200 semanas", "valor": 66000, "nota": "Preço médio dos últimos 4 anos. Valor aproximado: as fontes variam entre 64 e 68 mil."}, {"id": "sth", "grupo": "Compradores recentes", "valor": 69742, "nota": "Preço médio de compra de quem entrou nos últimos 5 meses."}, {"id": "ma200d", "grupo": "Média de 200 dias", "valor": 72000, "nota": "Linha que separa tendência de alta e de baixa. Valor aproximado: as fontes variam entre 71 e 73 mil."}, {"id": "mstr", "grupo": "Strategy (maior empresa detentora)", "valor": 75424, "nota": "Preço médio pago pela Strategy por seus 852,5 mil bitcoins."}], "cenarios": [{"id": "a", "nome": "Compras parceladas", "entrada_min": 37000, "entrada_max": 43000, "alvo": 52500, "invalida": 37000}, {"id": "b", "nome": "Esperar a confirmação", "entrada_min": 48000, "entrada_max": 50000, "alvo": 53800, "invalida": 45900}, {"id": "c", "nome": "Vender o repique", "entrada_min": 50000, "entrada_max": 53000, "alvo": 44000, "invalida": 54000}], "parcelas": [{"id": "p1", "min": 41700, "max": 43000}, {"id": "p2", "min": 39400, "max": 40000}, {"id": "p3", "min": 37000, "max": 38500}], "checklist": [{"id": "etf", "estado": "Ainda não", "ok": 0}, {"id": "rsi", "estado": "Ainda não", "ok": 0}, {"id": "funding", "estado": "Ainda não", "ok": 0}, {"id": "realizado", "estado": "Ainda não", "ok": 0}]};
 const nf=(v,d=0)=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sg=v=>v>0?'+':v<0?'−':'';
 const pct=v=>sg(v)+nf(Math.abs(v),1)+'%';
@@ -457,10 +519,67 @@ function updInvest(changedPlan){
   document.getElementById('rr-txt').textContent='Para cada R$ 1 que você arrisca, pode ganhar R$ '+nf(o.rr,2)+'.';
   document.querySelectorAll('[data-pl]').forEach(el=>{const p=OPS.find(x=>x.id===el.dataset.pl);const gs=el.querySelector('.g'),rs=el.querySelector('.r');gs.textContent='ganho até '+brlS(valor*p.gp/100);rs.textContent='perda até '+brlS(valor*p.lp/100);el.querySelector('.v').textContent='Com '+brl(valor)+':';});
   simTexts();
+  if(typeof updHz==='function'&&document.getElementById('hz-cards'))updHz();
   if(window.scene3d)window.scene3d.update();
 }
 let rafE=0;
 sl.addEventListener('input',()=>{valor=+sl.value;updInvest(false);cancelAnimationFrame(rafE);rafE=requestAnimationFrame(()=>{drawEscada();});});
+
+/* ---- Cenários por prazo ---- */
+const SC=[{k:'pess',nome:'Pessimista',c:'var(--bad)'},{k:'base',nome:'Base',c:'var(--accent)'},{k:'otim',nome:'Otimista',c:'var(--ok)'}];
+let hz='1a';
+const HZ=D.horizontes;
+const plHz=(h,k)=>valor*(h[k]/P-1);
+const anual=(h,k)=>(Math.pow(h[k]/P,1/h.anos)-1)*100;
+const hzChips=document.getElementById('hz-chips');
+HZ.forEach(h=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('role','radio');b.dataset.id=h.id;b.textContent=h.nome+' · '+h.prazo;hzChips.appendChild(b);});
+function setHz(id){hz=id;updHz();if(window.scene3d)window.scene3d.update();}
+hzChips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setHz(b.dataset.id);});
+hzChips.addEventListener('keydown',e=>{if(!['ArrowRight','ArrowLeft'].includes(e.key))return;e.preventDefault();const i=HZ.findIndex(h=>h.id===hz);const n=(i+(e.key==='ArrowRight'?1:HZ.length-1))%HZ.length;setHz(HZ[n].id);hzChips.querySelector('[data-id="'+hz+'"]').focus();});
+const legend=document.getElementById('fan-legend');SC.forEach(s=>{const k=document.createElement('span');k.className='key';const w=document.createElement('span');w.className='sw';w.style.background=s.c;const t=document.createElement('span');t.textContent=s.nome;k.append(w,t);legend.appendChild(k);});
+const mtb=document.querySelector('#matrix tbody');
+HZ.forEach(h=>{const tr=document.createElement('tr');tr.dataset.id=h.id;const th=document.createElement('th');th.textContent=h.prazo;tr.appendChild(th);SC.forEach(s=>{const td=document.createElement('td');const b=document.createElement('button');b.type='button';b.dataset.id=h.id;b.dataset.k=s.k;td.appendChild(b);tr.appendChild(td);});mtb.appendChild(tr);});
+mtb.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setHz(b.dataset.id);});
+function updHz(){
+  const h=HZ.find(x=>x.id===hz);
+  hzChips.querySelectorAll('.chip').forEach(b=>{const on=b.dataset.id===hz;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;});
+  document.getElementById('hz-desc').textContent='Até '+h.data+'. '+h.contexto;
+  const box=document.getElementById('hz-cards');box.replaceChildren();
+  SC.forEach(s=>{const pl=plHz(h,s.k),fin=valor+pl;const c=document.createElement('div');c.className='card hzcard';c.style.setProperty('--c',s.c);
+    const n=document.createElement('span');n.className='scname';n.append(document.createElement('i'),document.createTextNode(s.nome));
+    const pr=document.createElement('span');pr.className='price';pr.textContent='Bitcoin a '+usd(h[s.k])+' ('+pct((h[s.k]/P-1)*100)+')';
+    const f=document.createElement('span');f.className='final boot';f.textContent=brl(fin);
+    const p=document.createElement('span');p.className='pl '+(pl>=0?'gain':'loss');p.textContent=brlS(pl)+(h.anos>1?' · '+pct(anual(h,s.k))+' ao ano':'');
+    const why=document.createElement('p');why.className='note';why.textContent=h[s.k+'_nota'];
+    const beam=document.createElement('i');beam.className='beam';beam.setAttribute('aria-hidden','true');
+    c.append(beam,n,pr,f,p,why);box.appendChild(c);});
+  const maxAbs=Math.max(1,...HZ.flatMap(x=>SC.map(s=>Math.abs(plHz(x,s.k)))));
+  mtb.querySelectorAll('tr').forEach(tr=>tr.classList.toggle('on',tr.dataset.id===hz));
+  mtb.querySelectorAll('button').forEach(b=>{const x=HZ.find(q=>q.id===b.dataset.id);const pl=plHz(x,b.dataset.k);const a=Math.min(.55,.08+Math.abs(pl)/maxAbs*.5);b.style.setProperty('--bgc',pl>=0?'rgba(61,220,151,'+a+')':'rgba(255,93,108,'+a+')');const nar=document.getElementById('matrix').clientWidth<480;b.replaceChildren(document.createTextNode(nar?(pl>0?'+':pl<0?'−':'')+nf(Math.abs(pl)/1000,1)+' mil':brlS(pl)));const sp=document.createElement('span');sp.textContent=nar?'total '+nf((valor+pl)/1000,1)+' mil':brl(valor+pl)+' no total';b.appendChild(sp);b.setAttribute('aria-label',x.prazo+', '+SC.find(s=>s.k===b.dataset.k).nome+': '+brlS(pl));});
+  drawFan();
+}
+function drawFan(){
+  const el=document.getElementById('fan');el.replaceChildren();
+  const W=el.clientWidth||600,H=340,ml=58,mr=W<520?12:150,mt=16,mb=30;
+  const xs=t=>ml+t/5*(W-ml-mr);const ymax=320000;const ys=v=>mt+(1-v/ymax)*(H-mt-mb);
+  const svg=S('svg',{width:W,height:H,role:'img','aria-label':'Caminhos do preço do Bitcoin em três cenários até 5 anos'},el);
+  const tip=tipFor(el);
+  const gg=S('g',{class:'grid'},svg);[0,100000,200000,300000].forEach(v=>{S('line',{x1:ml,x2:W-mr,y1:ys(v),y2:ys(v)},gg);const t=S('text',{class:'t tm tn',x:ml-8,y:ys(v),dy:'0.35em','text-anchor':'end'},gg);t.textContent=v?k(v)+' mil':'0';});
+  [{t:0,l:'Hoje'},{t:1,l:'1 ano'},{t:3,l:'3 anos'},{t:5,l:'5 anos'}].forEach(a=>{const t=S('text',{class:'t tm',x:xs(a.t),y:H-8,'text-anchor':a.t===0?'start':a.t===5?'end':'middle'},svg);t.textContent=a.l;});
+  const h=HZ.find(x=>x.id===hz);S('rect',{class:'hl',x:xs(h.anos)-14,y:mt,width:28,height:H-mt-mb,rx:6},svg);
+  const pts=s=>[[0,P]].concat(HZ.map(x=>[x.anos,x[s]]));
+  const band=pts('otim').map(p=>xs(p[0])+','+ys(p[1])).concat(pts('pess').reverse().map(p=>xs(p[0])+','+ys(p[1])));S('polygon',{class:'band',points:band.join(' ')},svg);
+  const be=S('g',{class:'be'},svg);S('line',{x1:ml,x2:W-mr,y1:ys(P),y2:ys(P)},be);
+  SC.forEach(s=>{const d=pts(s.k).map((p,i)=>(i?'L':'M')+xs(p[0])+','+ys(p[1])).join('');
+    const ln=S('path',{class:'ln',d},svg);ln.style.stroke=s.c;ln.style.filter='drop-shadow(0 0 5px '+s.c+')';S('path',{class:'flow',d},svg);
+    HZ.forEach((x,i)=>{const c=S('circle',{class:'pt',cx:xs(x.anos),cy:ys(x[s.k]),r:x.id===hz?6:4},svg);c.style.fill=s.c;c.style.animationDelay=(i*0.3)+'s';
+      const hit=S('circle',{cx:xs(x.anos),cy:ys(x[s.k]),r:16,fill:'transparent'},svg);const pl=plHz(x,s.k);
+      hit.addEventListener('pointermove',ev=>tip.show(ev,s.nome+' · '+x.prazo,['Bitcoin a '+usd(x[s.k])+' ('+pct((x[s.k]/P-1)*100)+')','Seus '+brl(valor)+' viram '+brl(valor+pl)+' ('+brlS(pl)+')']));
+      hit.addEventListener('pointerleave',tip.hide);hit.addEventListener('click',()=>setHz(x.id));});
+    if(mr>60){const last=HZ[HZ.length-1];const t=S('text',{class:'t tn',x:xs(5)+10,y:ys(last[s.k]),dy:'0.35em'},svg);t.style.fill=s.c;t.textContent=s.nome+' · '+k(last[s.k])+' mil';}
+  });
+  const bt=S('text',{class:'t halo tm',x:W-mr-4,y:ys(P)+16,'text-anchor':'end'},svg);bt.textContent=(W<520?'Compra · ':'Preço de compra · ')+nf(P);
+}
 
 /* ---- Cena 3D ---- */
 function init3D(){
@@ -483,28 +602,44 @@ function init3D(){
     g.add(m,e,h);g.userData={m,e,h,cur:0.001};return g;}
   const lblLayer=document.createElement('div');st.appendChild(lblLayer);
   const mkL=c=>{const d=document.createElement('div');d.className='lbl '+c;lblLayer.appendChild(d);return d;};
-  const items=OPS.map((o,i)=>{const x=(i-(OPS.length-1)/2)*2.5;const up=bar(GREEN),dn=bar(RED);up.position.x=dn.position.x=x;world.add(up,dn);
-    const ring=new THREE.Mesh(new THREE.RingGeometry(.85,.95,48),new THREE.MeshBasicMaterial({color:0x5cc8ff,transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(x,0.01,0);world.add(ring);
-    return {o,x,up,dn,ring,lg:mkL('g'),lr:mkL('r'),ln:mkL('n')};});
+  let mode='planos';
+  function mkItem(m,x,z,name,pl,on,pick,scale){const up=bar(GREEN),dn=bar(RED);up.position.set(x,0,z);dn.position.set(x,0,z);world.add(up,dn);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.85,.95,48),new THREE.MeshBasicMaterial({color:0x5cc8ff,transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(x,0.01,z);world.add(ring);
+    return {m,x,z,up,dn,ring,name,pl,on,pick,scale,lg:mkL('g'),lr:mkL('r'),ln:name?mkL('n'):null};}
+  const HZMAX=Math.max(...HZ.flatMap(h=>SC.map(q=>Math.abs(h[q.k]/P-1))))*100000;
+  const items=OPS.map((o,i)=>mkItem('planos',(i-(OPS.length-1)/2)*2.5,0,o.curto,()=>[valor*o.gp/100,valor*o.lp/100],()=>o.id===sel,()=>{sel=o.id;updInvest(true);},100000*MAXP/100))
+   .concat(HZ.flatMap((h,i)=>SC.map((q,j)=>mkItem('prazos',(j-1)*2.6,1.6-i*2.4,null,()=>{const v=plHz(h,q.k);return [Math.max(0,v),Math.min(0,v)];},()=>h.id===hz,()=>setHz(h.id),null))));
+  const tags=SC.map((q,j)=>({x:(j-1)*2.6,y:0,z:3.1,el:mkL('n'),t:q.nome})).concat(HZ.map((h,i)=>({x:-4.3,y:0,z:1.6-i*2.4,el:mkL('n'),t:h.prazo})));
+  tags.forEach(g=>g.el.textContent=g.t);
+  const modes=document.getElementById('modes');
+  function setMode(m){mode=m;modes.querySelectorAll('.chip').forEach(b=>{const on=b.dataset.m===m;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;});size();update();}
+  modes.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setMode(b.dataset.m);});
   function setH(b,target,sign){b.userData.target=Math.max(0.001,target);b.userData.sign=sign;}
-  function update(){items.forEach(it=>{const g=valor*it.o.gp/100,l=valor*it.o.lp/100;setH(it.up,Math.abs(g)/(100000*MAXP/100)*UNIT,1);setH(it.dn,Math.abs(l)/(100000*MAXP/100)*UNIT,-1);const nar=st.clientWidth<520,fm=v=>nar?(v>0?'+':v<0?'−':'')+nf(Math.abs(v)/1000,1)+' mil':brlS(v);it.lg.textContent=fm(g);it.lr.textContent=fm(l);it.ln.textContent=it.o.curto;const on=it.o.id===sel;[it.lg,it.lr,it.ln].forEach(e=>e.classList.toggle('sel',on));});kick();}
+  function update(){const nar=st.clientWidth<520,fm=v=>nar?(v>0?'+':v<0?'−':'')+nf(Math.abs(v)/1000,1)+' mil':brlS(v);
+    items.forEach(it=>{const [g,l]=it.pl(),vis=it.m===mode,on=it.on();const sc=it.scale||Math.max(1,HZMAX*valor/100000),U=it.scale?UNIT:4.4;setH(it.up,Math.abs(g)/sc*U,1);setH(it.dn,Math.abs(l)/sc*U,-1);it.up.visible=it.dn.visible=it.ring.visible=vis;
+      it.lg.textContent=fm(g);it.lr.textContent=fm(l);if(it.ln)it.ln.textContent=it.name;
+      const showV=vis&&(it.m==='planos'||on);it.lg.style.display=showV&&g>0.5?'':'none';it.lr.style.display=showV&&(l<-0.5||it.m==='planos')?'':'none';if(it.ln)it.ln.style.display=vis?'':'none';
+      [it.lg,it.lr,it.ln].forEach(e=>e&&e.classList.toggle('sel',on&&it.m==='planos'));});
+    tags.forEach(g=>{g.el.style.display=mode==='prazos'?'':'none';g.el.classList.toggle('sel',mode==='prazos'&&g.t===HZ.find(h=>h.id===hz).prazo);});
+    scan.scale.z=mode==='prazos'?2.6:1;scan.position.z=mode==='prazos'?-0.8:0;kick();}
   let rotOff=0,drag=null,t0=performance.now(),running=false,visible=true;
   st.addEventListener('pointerdown',e=>{drag={x:e.clientX,r:rotOff};st.setPointerCapture(e.pointerId);st.style.cursor='grabbing';});
   st.addEventListener('pointermove',e=>{if(!drag)return;rotOff=drag.r+(e.clientX-drag.x)*0.008;kick();});
   const end=()=>{drag=null;st.style.cursor='';};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
-  st.addEventListener('click',e=>{/* clique escolhe o plano mais próximo do cursor */const b=st.getBoundingClientRect();let best=null,bd=1e9;items.forEach(it=>{const v=new THREE.Vector3(it.x,0,0).applyMatrix4(world.matrixWorld).project(cam);const px=(v.x*.5+.5)*b.width;const d=Math.abs(px-(e.clientX-b.left));if(d<bd){bd=d;best=it;}});if(best&&bd<60&&!drag){sel=best.o.id;updInvest(true);}});
-  function size(){const w=st.clientWidth,h=st.clientHeight;ren.setSize(w,h);cam.aspect=w/h;const hf=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);const far=Math.max(11,(10.5/2)/Math.tan(hf/2)+1.5);cam.position.set(0,far*0.2,far);cam.lookAt(0,0.3,0);cam.updateProjectionMatrix();kick();}
+  st.addEventListener('click',e=>{/* clique escolhe o plano mais próximo do cursor */const b=st.getBoundingClientRect();let best=null,bd=1e9;items.filter(it=>it.m===mode).forEach(it=>{const v=new THREE.Vector3(it.x,it.up.userData.cur,it.z).applyMatrix4(world.matrixWorld).project(cam);const px=(v.x*.5+.5)*b.width,py=(-v.y*.5+.5)*b.height;const d=Math.hypot(px-(e.clientX-b.left),(py-(e.clientY-b.top))*0.5);if(d<bd){bd=d;best=it;}});if(best&&bd<45&&!drag){best.pick();}});
+  function size(){const w=st.clientWidth,h=st.clientHeight;ren.setSize(w,h);cam.aspect=w/h;const hf=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);const far=Math.max(11,(10.5/2)/Math.tan(hf/2)+1.5);if(mode==='prazos'){cam.position.set(0,far*0.3,far+1.5);cam.lookAt(0,0.9,-0.6);}else{cam.position.set(0,far*0.2,far);cam.lookAt(0,0.3,0);}cam.updateProjectionMatrix();kick();}
   const v3=new THREE.Vector3();
   function place(el,x,y,z){v3.set(x,y,z).applyMatrix4(world.matrixWorld).project(cam);el.style.left=((v3.x*.5+.5)*st.clientWidth)+'px';el.style.top=((-v3.y*.5+.5)*st.clientHeight)+'px';}
   function frame(now){
     const t=(now-t0)/1000,motion=!RM.matches;
     world.rotation.y=rotOff+(motion?Math.sin(t*0.25)*0.38:0);
     let moving=false;
-    items.forEach(it=>{const on=it.o.id===sel;
+    items.forEach(it=>{if(it.m!==mode)return;const on=it.on();
       [it.up,it.dn].forEach(b=>{const u=b.userData;const d=u.target-u.cur;u.cur+=motion?d*0.12:d;if(Math.abs(d)>0.002)moving=true;b.scale.set(1,u.cur,1);b.position.y=u.sign*u.cur/2;
         const pulse=motion?(0.75+0.25*Math.sin(t*3+it.x)):1;u.e.material.opacity=(on?1:0.45)*pulse;u.m.material.opacity=on?0.5:0.18;u.h.material.opacity=on?0.14+(motion?0.06*Math.sin(t*2.4):0):0.04;});
       it.ring.material.opacity=on?0.55+(motion?0.35*Math.sin(t*4):0):0;
-      place(it.lg,it.x,it.up.userData.cur+0.35,0);place(it.lr,it.x,-it.dn.userData.cur-0.35,0);place(it.ln,it.x,it.up.userData.cur+0.95,0);});
+      place(it.lg,it.x,it.up.userData.cur+0.35,it.z);place(it.lr,it.x,-it.dn.userData.cur-0.35,it.z);if(it.ln)place(it.ln,it.x,it.up.userData.cur+0.95,it.z);});
+    if(mode==='prazos')tags.forEach(g=>place(g.el,g.x,g.y,g.z));
     scan.position.y=motion?Math.sin(t*0.9)*UNIT*0.95:0;scanLine.opacity=motion?0.35+0.35*Math.abs(Math.cos(t*0.9)):0;
     world.updateMatrixWorld();ren.render(scene,cam);
     if(visible&&(motion||moving||drag)){requestAnimationFrame(frame);}else running=false;
@@ -512,11 +647,11 @@ function init3D(){
   function kick(){if(!running&&visible){running=true;requestAnimationFrame(frame);}}
   new IntersectionObserver(es=>{visible=es[0].isIntersecting;kick();}).observe(st);
   new ResizeObserver(()=>{size();update();}).observe(st);
-  window.scene3d={update};size();update();
+  window.scene3d={update};setMode('planos');
 }
 
-sim();drawCustos();updInvest(false);
-let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{drawEscada();drawCustos();},80);}).observe(document.querySelector('.wrap'));
+sim();drawCustos();updInvest(false);updHz();
+let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{drawEscada();drawCustos();updHz();},80);}).observe(document.querySelector('.wrap'));
 if(document.readyState==='complete')init3D();else addEventListener('load',init3D);
 </script>
 </body></html>
