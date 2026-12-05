@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agente Holograma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Agente de IA em partículas: olha para onde se clica e o núcleo laranja pulsa como uma rede de luz quando ele fala. Tema escuro único, por escolha. */
+:root{
+  --bg:#010a19; --panel:rgba(10,18,36,.78); --line:#1d2a48; --fg:#e8efff; --muted:#8fa0c4;
+  --cyan:#4fc3ff; --amber:#ffa23a;
+  --display:'Chakra Petch',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+body{display:flex;flex-direction:column;min-height:100vh;background:var(--bg)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px}
+h1{margin:0;font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
+h1 span{color:var(--cyan)}
+.status{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#3ddc97;box-shadow:0 0 8px #3ddc97}
+.dot.talk{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.scene{position:relative;flex:1;min-height:420px;cursor:crosshair;overflow:hidden;touch-action:manipulation}
+.fig{position:absolute;left:50%;top:0;height:100%;aspect-ratio:900/1117;transform:translateX(-50%);max-width:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 6%);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 6%);-webkit-mask-composite:source-in;mask-composite:intersect}
+.fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .45s ease;user-select:none;-webkit-user-drag:none}
+.fig img.on{opacity:1}
+.fig:not(.ready) img{opacity:0!important;transition:none}
+.fig.reveal img.on{transition:opacity 1s ease}
+#intro{transition:opacity .9s ease}
+#intro.off{opacity:0}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
+.ping{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid var(--cyan);border-radius:50%;pointer-events:none;animation:ping .7s ease-out forwards}
+@keyframes ping{from{transform:scale(.3);opacity:1}to{transform:scale(2.2);opacity:0}}
+.caption{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(760px,92%);text-align:center;font-family:var(--display);font-weight:600;font-size:clamp(18px,2.6vw,26px);line-height:1.25;text-shadow:0 2px 12px rgba(0,0,0,.9);pointer-events:none;min-height:1.3em}
+.caption .w{opacity:.45;transition:opacity .15s}
+.caption .w.said{opacity:1}
+.caption .w.now{opacity:1;color:var(--amber)}
+.hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.dock{padding:12px 18px 18px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;transition:border-color .2s,background .2s}
+button:hover{border-color:var(--cyan)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+form{display:flex;gap:8px;width:min(760px,100%)}
+input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 16px}
+.go{background:linear-gradient(90deg,#1f6fd6,#4fc3ff);border-color:transparent;color:#03101f;font-weight:600}
+.stop[hidden]{display:none}
+.note{font-size:12px;color:var(--muted);text-align:center;max-width:760px;margin:0}
+@media (max-width:600px){.hint{font-size:11px}.dock{padding:10px 12px 14px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Agente <span>Holograma</span></h1>
+<div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="st">Ouvindo</span></div>
+</header>
+
+<div class="scene" id="scene" aria-label="Agente de inteligência artificial feito de partículas. Clique em qualquer ponto e ele vira a cabeça para olhar.">
+<div class="fig" id="fig">
+<img alt="" data-k="centro" src="img/centro.webp" class="on">
+<img alt="" data-k="cima" src="img/cima.webp">
+<img alt="" data-k="baixo" src="img/baixo.webp">
+<img alt="" data-k="esquerda" src="img/esquerda.webp">
+<img alt="" data-k="direita" src="img/direita.webp">
+<img alt="" data-k="cima-esquerda" src="img/cima-esquerda.webp">
+<img alt="" data-k="cima-direita" src="img/cima-direita.webp">
+<img alt="" data-k="baixo-esquerda" src="img/baixo-esquerda.webp">
+<img alt="" data-k="baixo-direita" src="img/baixo-direita.webp">
+<canvas id="fx"></canvas>
+<canvas id="intro"></canvas>
+</div>
+<div class="hint" id="hint">Clique em qualquer lugar: ele olha para lá</div>
+<div class="caption" id="cap" aria-live="polite"></div>
+</div>
+
+<div class="dock">
+<div class="chips" role="group" aria-label="Falas prontas">
+<button type="button" data-say="ola">Apresentação</button>
+<button type="button" data-say="btc">Resumo do Bitcoin</button>
+<button type="button" data-say="risco">Alerta de risco</button>
+<button type="button" data-say="plano">Plano de entrada</button>
+<button type="button" id="replay">Ver o surgimento</button>
+</div>
+<form id="f">
+<input id="txt" type="text" placeholder="Escreva o que o agente deve falar" aria-label="Texto para o agente falar" maxlength="400">
+<button class="go" type="submit">Falar</button>
+<button class="stop" id="stop" type="button" hidden>Parar</button>
+</form>
+<p class="note">A voz é a do seu navegador. As falas prontas usam o retrato do mercado de 05/12/2026 e não são recomendação de investimento.</p>
+</div>
+
+<script>
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+/* Centro do brilho laranja em cada imagem (fração da largura e da altura), medido nas próprias imagens. */
+const CORE={'centro':[.493,.439],'cima':[.473,.242],'baixo':[.497,.526],'esquerda':[.383,.406],'direita':[.617,.406],
+ 'cima-esquerda':[.41,.271],'cima-direita':[.589,.271],'baixo-esquerda':[.4,.48],'baixo-direita':[.599,.48]};
+const FALAS={
+ ola:'Olá. Eu sou o seu agente de inteligência de mercado. Clique em qualquer ponto da tela e eu olho para lá. Escolha um tema e eu explico o que os números estão dizendo.',
+ btc:'Retrato de hoje: o Bitcoin está perto de quarenta e três mil e setecentos dólares. Acima, as primeiras vendas aparecem em quarenta e seis mil e novecentos, e a barreira forte fica entre quarenta e oito e cinquenta mil. Abaixo, o maior bolsão de compradores está entre trinta e nove mil e quatrocentos e quarenta mil.',
+ risco:'Atenção. Se o preço perder a mínima de quarenta e um mil e setecentos, a próxima região de liquidez fica perto dos quarenta mil. Nunca invista o que você não pode perder, e defina a saída antes de entrar.',
+ plano:'Plano mais equilibrado: comprar em parcelas. Uma parte agora, outra se o preço tocar quarenta mil, e a última com confirmação acima de quarenta e oito mil. Assim o risco fica distribuído.'
+};
+
+const scene=document.getElementById('scene'),fig=document.getElementById('fig'),cv=document.getElementById('fx'),cx=cv.getContext('2d');
+const imgs={};fig.querySelectorAll('img').forEach(i=>imgs[i.dataset.k]=i);
+const cap=document.getElementById('cap'),hint=document.getElementById('hint'),dot=document.getElementById('dot'),st=document.getElementById('st'),stopBtn=document.getElementById('stop');
+let pose='centro',lastClick=0;
+let core={x:CORE.centro[0],y:CORE.centro[1]},coreT={...core};
+
+/* ---------- Olhar: escolhe a imagem pela direção do clique ---------- */
+function setPose(k){if(k===pose)return;imgs[pose].classList.remove('on');imgs[k].classList.add('on');pose=k;coreT={x:CORE[k][0],y:CORE[k][1]};if(RM.matches)core={...coreT};}
+function lookAt(clientX,clientY){
+  const r=fig.getBoundingClientRect();const hx=r.left+r.width*CORE.centro[0],hy=r.top+r.height*CORE.centro[1];
+  const dx=clientX-hx,dy=clientY-hy,dist=Math.hypot(dx,dy);
+  if(dist<r.width*0.12){setPose('centro');return;}
+  const a=Math.atan2(dy,dx)*180/Math.PI; // 0 = direita, 90 = baixo
+  const S=[['direita',0],['baixo-direita',45],['baixo',90],['baixo-esquerda',135],['esquerda',180],['cima-esquerda',-135],['cima',-90],['cima-direita',-45]];
+  let best=S[0],bd=999;for(const s of S){let d=Math.abs(((a-s[1])%360+540)%360-180);if(d<bd){bd=d;best=s;}}
+  setPose(best[0]);
+}
+scene.addEventListener('pointerdown',e=>{
+  if(e.button>0)return;lookAt(e.clientX,e.clientY);lastClick=performance.now();hint.style.opacity=0;
+  const b=scene.getBoundingClientRect(),p=document.createElement('div');p.className='ping';p.style.left=(e.clientX-b.left)+'px';p.style.top=(e.clientY-b.top)+'px';scene.appendChild(p);setTimeout(()=>p.remove(),700);
+});
+
+/* ---------- Rede de partículas do núcleo (pulsa com a fala) ---------- */
+const N=150,P=[];
+for(let i=0;i<N;i++){const u=Math.random()*2-1,t=Math.random()*Math.PI*2,r=Math.cbrt(Math.random());const s=Math.sqrt(1-u*u);P.push({x:s*Math.cos(t)*r,y:u*r,z:s*Math.sin(t)*r,ph:Math.random()*6.28,sp:.6+Math.random()*1.4});}
+let W=0,H=0,DPR=1;
+function size(){const r=fig.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cx.setTransform(DPR,0,0,DPR,0,0);if(typeof sizeIntro==='function'&&introT>=0)sizeIntro();}
+new ResizeObserver(size).observe(fig);size();
+
+let level=0,target=0,speaking=false,pulse=0,appear=0,rings=[],lastRing=0;
+const proj=new Float32Array(N*3);
+const t0=performance.now();let prev=t0;
+function frame(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;const t=(now-t0)/1000,motion=!RM.matches;
+  // nível de "voz": respiração calma em silêncio, picos por sílaba ao falar
+  let base=speaking?0.35+0.35*Math.abs(Math.sin(t*9.3))*Math.abs(Math.sin(t*5.1+1)):0.08+0.05*Math.sin(t*1.6);
+  target=Math.max(base,pulse);pulse*=Math.pow(0.02,dt);
+  level+=(target-level)*Math.min(1,dt*(target>level?18:6));
+  if(motion){const k=Math.min(1,dt*5);core.x+=(coreT.x-core.x)*k;core.y+=(coreT.y-core.y)*k;}
+  if(!speaking&&pose!=='centro'&&now-lastClick>6000)setPose('centro');
+  appear+=((fig.classList.contains('ready')?1:0)-appear)*Math.min(1,dt*2);
+  cx.clearRect(0,0,W,H);
+  const cxp=core.x*W,cyp=core.y*H,R=W*(0.105+0.045*level);
+  const rot=motion?t*0.35:0,cr=Math.cos(rot),sr=Math.sin(rot),tl=Math.cos(.35),sl=Math.sin(.35);
+  for(let i=0;i<N;i++){const p=P[i];const wob=1+(motion?0.06*Math.sin(t*p.sp+p.ph):0)+level*0.25*Math.sin(p.ph+t*3);
+    let x=p.x*wob,y=p.y*wob,z=p.z*wob;const x1=x*cr+z*sr,z1=-x*sr+z*cr;const y1=y*tl-z1*sl,z2=y*sl+z1*tl;
+    const f=2.6/(2.6-z2);proj[i*3]=cxp+x1*R*f;proj[i*3+1]=cyp+y1*R*f*0.92;proj[i*3+2]=(z2+1)/2;}
+  cx.globalCompositeOperation='lighter';cx.globalAlpha=appear;
+  // ondas que saem da cabeça enquanto ele fala
+  if(speaking&&motion&&t-lastRing>0.55){rings.push(t);lastRing=t;}
+  rings=rings.filter(r0=>t-r0<1.8);
+  for(const r0 of rings){const k=(t-r0)/1.8,rr=W*(0.2+0.38*k);cx.strokeStyle=`rgba(90,190,255,${(0.6*(1-k)*(1-k)).toFixed(3)})`;cx.lineWidth=1.4;cx.beginPath();cx.ellipse(core.x*W,(core.y-0.03)*H,rr,rr*1.08,0,0,Math.PI*2);cx.stroke();}
+  // brilho do núcleo, cresce com a voz
+  const gr=R*(0.55+1.1*level);const g=cx.createRadialGradient(cxp,cyp,0,cxp,cyp,gr);
+  g.addColorStop(0,`rgba(255,244,220,${(0.35+0.55*level).toFixed(3)})`);g.addColorStop(.25,`rgba(255,170,70,${(0.25+0.4*level).toFixed(3)})`);g.addColorStop(.6,`rgba(255,110,20,${(0.08+0.15*level).toFixed(3)})`);g.addColorStop(1,'rgba(255,90,10,0)');
+  cx.fillStyle=g;cx.beginPath();cx.arc(cxp,cyp,gr,0,Math.PI*2);cx.fill();
+  // linhas da rede
+  const lim=R*0.42,lim2=lim*lim;cx.lineWidth=0.7;
+  for(let i=0;i<N;i++){const ax=proj[i*3],ay=proj[i*3+1],az=proj[i*3+2];
+    for(let j=i+1;j<N;j++){const dx=proj[j*3]-ax,dy=proj[j*3+1]-ay,d2=dx*dx+dy*dy;if(d2>lim2)continue;
+      const a=(1-d2/lim2)*(0.18+0.5*level)*(0.4+0.6*(az+proj[j*3+2])/2);
+      cx.strokeStyle=`rgba(255,${(170+60*level)|0},${(90+80*level)|0},${a.toFixed(3)})`;cx.beginPath();cx.moveTo(ax,ay);cx.lineTo(proj[j*3],dy+ay);cx.stroke();}}
+  // nós
+  for(let i=0;i<N;i++){const z=proj[i*3+2],s=0.8+1.8*z+level*1.2;const tw=motion?0.6+0.4*Math.sin(t*4+P[i].ph):1;
+    cx.fillStyle=`rgba(255,${(200+50*z)|0},${(140+100*level)|0},${Math.min(1,(0.35+0.6*z)*tw+level*0.3).toFixed(3)})`;cx.beginPath();cx.arc(proj[i*3],proj[i*3+1],s,0,Math.PI*2);cx.fill();}
+  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- Fala: voz do navegador, legenda palavra a palavra ---------- */
+let voice=null;
+function pickVoice(){const vs=speechSynthesis.getVoices();voice=vs.find(v=>/pt-BR/i.test(v.lang)&&/google|natural|neural|luciana|francisca|antonio/i.test(v.name))||vs.find(v=>/pt-BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null;}
+const hasTTS='speechSynthesis' in window;
+if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+let fakeTimer=null;
+function setTalking(on){speaking=on;dot.classList.toggle('talk',on);st.textContent=on?'Falando':'Ouvindo';stopBtn.hidden=!on;}
+/* A legenda mostra só a frase que está sendo dita, com a palavra atual em destaque. */
+function renderCaption(text){cap.replaceChildren();const spans=[];let pos=0,sent=0;
+  text.split(/(\s+)/).forEach(tok=>{if(/^\s+$/.test(tok)){pos+=tok.length;return;}if(!tok)return;
+    const s=document.createElement('span');s.className='w';s.textContent=tok+' ';s.dataset.i=pos;s.dataset.s=sent;pos+=tok.length;spans.push(s);if(/[.!?:]$/.test(tok))sent++;});
+  spans.shown=-1;return spans;}
+function mark(spans,charIndex){let cur=null;for(const s of spans){if(+s.dataset.i<=charIndex)cur=s;}if(!cur)return;
+  const sn=+cur.dataset.s;if(spans.shown!==sn){spans.shown=sn;cap.replaceChildren(...spans.filter(s=>+s.dataset.s===sn));}
+  spans.forEach(s=>{s.classList.toggle('said',+s.dataset.i<=charIndex);s.classList.remove('now');});cur.classList.add('now');}
+function stopTalk(){if(hasTTS)speechSynthesis.cancel();clearInterval(fakeTimer);setTalking(false);}
+function say(text){
+  text=text.trim();if(!text)return;stopTalk();hint.style.opacity=0;setPose('centro');
+  const spans=renderCaption(text);setTalking(true);
+  const done=()=>{clearInterval(fakeTimer);setTalking(false);spans.forEach(s=>{s.classList.add('said');s.classList.remove('now');});setTimeout(()=>{if(!speaking)cap.replaceChildren();},2500);};
+  const fake=()=>{let k=0;clearInterval(fakeTimer);setTalking(true);fakeTimer=setInterval(()=>{if(k>=spans.length){done();return;}mark(spans,+spans[k].dataset.i);pulse=0.85;k++;},330);};
+  if(hasTTS&&voice!==undefined){
+    const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';if(voice)u.voice=voice;u.rate=1;u.pitch=0.85;
+    let gotBoundary=false;
+    u.onboundary=e=>{gotBoundary=true;pulse=0.85+Math.random()*0.15;mark(spans,e.charIndex);};
+    const t0s=performance.now();
+    u.onend=()=>{if(performance.now()-t0s<400&&!gotBoundary)fake();else done();};
+    u.onerror=e=>{if(e.error==='interrupted'||e.error==='canceled')return;fake();};
+    // se o navegador não avisa cada palavra, a legenda avança pelo tempo estimado
+    let k=0;fakeTimer=setInterval(()=>{if(gotBoundary){clearInterval(fakeTimer);return;}if(k<spans.length){mark(spans,+spans[k].dataset.i);pulse=0.8;k++;}},330);
+    mark(spans,0);
+    speechSynthesis.speak(u);
+  }else fake();
+}
+
+/* ---------- Surgimento: um ponto de luz no peito solta um fluxo de partículas que desenha o ser ---------- */
+const ic=document.getElementById('intro'),ix=ic.getContext('2d');
+const CHEST=[.502,.913],INTRO=4.4;
+var IP=null,introT=-1;
+function sizeIntro(){ic.width=Math.round(W*DPR);ic.height=Math.round(H*DPR);ix.setTransform(DPR,0,0,DPR,0,0);}
+function buildIntro(){
+  const im=imgs.centro,w=240,h=Math.round(w*im.naturalHeight/im.naturalWidth);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,w,h);
+  let d;try{d=g.getImageData(0,0,w,h).data;}catch(e){return null;}
+  const out=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4,l=d[k]+d[k+1]+d[k+2];if(l<150||Math.random()>Math.min(1,(l-150)/380))continue;
+    const tx=(x+Math.random())/w,ty=(y+Math.random())/h;
+    const a=Math.atan2(ty-0.58,tx-0.5);const ord=((a+Math.PI*0.25)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)/(Math.PI*2);
+    const dx=tx-CHEST[0],dy=ty-CHEST[1],len=Math.hypot(dx,dy)||1;const bend=0.18+Math.random()*0.22;
+    out.push({tx,ty,mx:CHEST[0]+dx*0.5+(-dy/len)*bend*len,my:CHEST[1]+dy*0.5+(dx/len)*bend*len*0.6,
+      d:0.5+ord*2.0+Math.random()*0.45,du:0.8+Math.random()*0.6,c:`rgb(${d[k]},${d[k+1]},${d[k+2]})`,s:0.7+Math.random()*1.1});}
+  for(let i=out.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[out[i],out[j]]=[out[j],out[i]];}
+  return out.slice(0,9000);
+}
+function startIntro(){
+  if(RM.matches){fig.classList.add('ready');return;}
+  if(!IP)IP=buildIntro();
+  if(!IP){fig.classList.add('ready');return;}
+  stopTalk();setPose('centro');fig.classList.remove('ready','reveal');ic.classList.remove('off');sizeIntro();ix.clearRect(0,0,W,H);introT=performance.now();requestAnimationFrame(introFrame);
+}
+function introFrame(now){
+  const t=(now-introT)/1000;if(introT<0)return;
+  ix.globalCompositeOperation='destination-out';ix.fillStyle='rgba(0,0,0,0.22)';ix.fillRect(0,0,W,H);
+  ix.globalCompositeOperation='lighter';
+  const cxp=CHEST[0]*W,cyp=CHEST[1]*H,cr=W*(0.012+0.022*Math.min(1,t/0.5))*(1+0.15*Math.sin(t*6));
+  const g=ix.createRadialGradient(cxp,cyp,0,cxp,cyp,cr*3);g.addColorStop(0,'rgba(235,250,255,.95)');g.addColorStop(.2,'rgba(80,180,255,.55)');g.addColorStop(1,'rgba(30,110,255,0)');
+  ix.fillStyle=g;ix.beginPath();ix.arc(cxp,cyp,cr*3,0,Math.PI*2);ix.fill();
+  for(const p of IP){let k=(t-p.d)/p.du;if(k<=0)continue;if(k>1)k=1;const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,u=1-e;
+    const x=(u*u*CHEST[0]+2*u*e*p.mx+e*e*p.tx)*W,y=(u*u*CHEST[1]+2*u*e*p.my+e*e*p.ty)*H;
+    ix.fillStyle=k<1?'rgba(150,215,255,.9)':p.c;ix.globalAlpha=k<1?1:0.55;const sz=k<1?p.s*1.4:p.s;ix.fillRect(x-sz/2,y-sz/2,sz,sz);}
+  ix.globalAlpha=1;
+  if(t>INTRO-1.1&&!fig.classList.contains('ready')){fig.classList.add('ready','reveal');}
+  if(t>INTRO-0.3)ic.classList.add('off');
+  if(t<INTRO+0.8)requestAnimationFrame(introFrame);else{introT=-1;ix.clearRect(0,0,W,H);}
+}
+document.getElementById('replay').addEventListener('click',startIntro);
+if(imgs.centro.complete&&imgs.centro.naturalWidth)startIntro();else imgs.centro.addEventListener('load',startIntro,{once:true});
+
+document.querySelectorAll('[data-say]').forEach(b=>b.addEventListener('click',()=>say(FALAS[b.dataset.say])));
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();say(document.getElementById('txt').value);});
+stopBtn.addEventListener('click',stopTalk);
+addEventListener('keydown',e=>{if(e.key==='Escape')stopTalk();});
+</script>
+</body>
+</html>
