@@ -40,7 +40,15 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ct .kp .kb em{display:block;margin-top:4px;font-style:normal;font-size:12px;font-weight:600;color:var(--ok)}
 .ct .kp .kb[aria-expanded=true]{background:#13213d}
 .ct .tw[hidden]{display:none}.ct .kp b{display:block;font-family:var(--mono);font-size:20px}.ct .kp span{font-size:11.5px;color:var(--muted)}
-.ct .fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.ct .fl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px}
+.ct .fh{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:7.5em}
+.ct .chips{display:flex;flex-wrap:wrap;gap:6px}
+.ct .chips button{font:500 13px var(--body);color:var(--fg);background:#0f1830;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.ct .chips button small{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:5px}
+.ct .chips button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#03140c}.ct .chips button[aria-pressed=true] small{color:#03140c}
+.ct .chips button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.ct .chips .none{font-size:12.5px;color:var(--muted)}
+@media (max-width:600px){.ct .fh{min-width:0;width:100%}}
 .ct table{width:100%;border-collapse:collapse;font-size:13px}.ct th,.ct td{padding:7px 6px;border-top:1px solid rgba(29,42,72,.8);text-align:left;white-space:nowrap}
 .ct th{font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--muted)}.ct td.n,.ct th.n{text-align:right;font-family:var(--mono)}
 .ct td.g{color:var(--ok)}.ct td.r{color:var(--bad)}.ct td .op{font-size:11px;color:var(--amber);border:1px solid rgba(255,181,71,.5);border-radius:999px;padding:0 6px}
@@ -325,8 +333,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <h2 id="ct-t">Se você seguisse cada sinal do app, como estaria?</h2>
 <p class="lead">Cada vez que uma vela fecha, o app lê o gráfico de cada ativo e tempo gráfico. Quando diz <b>bom momento para compra</b>, a carteira compra; quando diz <b>momento ruim para compra</b>, ela vende. Aqui fica o histórico: quando foi, a que preço, quanto tempo durou e o resultado.</p>
 <div class="kp"><div><b id="ct-n">—</b><span>operações encerradas</span></div><div><b id="ct-w">—</b><span>com lucro</span></div><button type="button" class="kb" id="ct-mb" aria-expanded="false" aria-controls="ct-tw"><b id="ct-m">—</b><span>resultado médio por operação</span><em id="ct-mh">Ver histórico ▾</em></button><div><b id="ct-d">—</b><span>tempo típico na posição</span></div></div>
-<div class="fl"><label class="sel"><span>Ativo</span><select id="ct-as"><option value="">Todos</option><option value="BTC">Bitcoin</option><option value="ETH">Ethereum</option><option value="NEAR">NEAR</option><option value="OURO">Ouro</option></select></label>
-<label class="sel"><span>Tempo gráfico</span><select id="ct-tf"><option value="">Todos</option><option value="1">1m</option><option value="5">5m</option><option value="15">15m</option><option value="60">1h</option><option value="240">4h</option><option value="1440">1D</option></select></label></div>
+<div class="fl"><span class="fh" id="ct-ah">Ativo</span><div class="chips" id="ct-ca" role="group" aria-labelledby="ct-ah"></div></div>
+<div class="fl"><span class="fh" id="ct-th">Tempo gráfico</span><div class="chips" id="ct-ct" role="group" aria-labelledby="ct-th"></div></div>
 <div class="tw" id="ct-tw" hidden><table class="stack"><thead><tr><th>Compra (bom momento)</th><th>Ativo</th><th class="n">Preço de compra</th><th>Venda (momento ruim)</th><th class="n">Preço de venda</th><th class="n">Tempo na posição</th><th class="n">Resultado</th></tr></thead><tbody id="ct-b"></tbody></table></div>
 <p class="warn">Os preços são simulados e o histórico recomeça a cada visita: a carteira só vira um registro real quando a cotação ao vivo for ligada. A simulação puxa o preço de volta para o valor de referência, o que favorece esta regra de comprar barato e vender caro; no mercado real o resultado seria diferente. Não inclui taxas. Não é recomendação de investimento.</p>
 <div class="act"><button type="button" id="ct-close">Fechar</button></div>
@@ -708,7 +716,8 @@ function charts(id,B){
 }
 
 /* ---------- Carteira de resultados: tela ---------- */
-(function(){const dl=document.getElementById('cart'),tb=document.getElementById('ct-b'),fa=document.getElementById('ct-as'),ft=document.getElementById('ct-tf'),sum=document.getElementById('cart-sum');
+(function(){const dl=document.getElementById('cart'),tb=document.getElementById('ct-b'),ca=document.getElementById('ct-ca'),ct=document.getElementById('ct-ct'),sum=document.getElementById('cart-sum');
+  let selA='',selT=new Set();const NAMES={BTC:'Bitcoin',ETH:'Ethereum',NEAR:'NEAR',OURO:'Ouro'},TFO=[1,5,15,60,240,1440];
   const TFN={1:'1m',5:'5m',15:'15m',60:'1h',240:'4h',1440:'1D'};
   /* o gráfico simulado anda mais rápido que o relógio: a data de cada vela é contada para trás a partir de agora, uma vela por tempo gráfico */
   const when=(t,n)=>{const d=new Date(Date.now()-(t.S.N-n)*t.tf*60000),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(t.tf>=1440?'/'+d.getFullYear():' '+z(d.getHours())+':'+z(d.getMinutes()));};
@@ -716,7 +725,15 @@ function charts(id,B){
   const pf=v=>(v>=0?'+':'−')+nf(Math.abs(v)*100,2)+'%';
   const ret=t=>(t.px||t.S.c[t.S.c.length-1].c)/t.pe-1;
   function stats(L){const done=L.filter(t=>t.px),w=done.filter(t=>t.px>t.pe).length,m=done.length?done.reduce((s,t)=>s+ret(t),0)/done.length:0,ds=done.map(t=>(t.nx-t.ne)*t.tf).sort((a,b)=>a-b);return {done,w,m,dm:ds.length?ds[ds.length>>1]:0};}
-  function render(){const L=CART.filter(t=>(!fa.value||t.as===fa.value)&&(!ft.value||t.tf==ft.value)),st=stats(L);
+  /* filtros: só aparecem ativos e tempos gráficos com pelo menos uma operação aberta e encerrada */
+  function chip(box,label,n,on,fn){const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',on);b.textContent=label;if(n!=null){const s=document.createElement('small');s.textContent=n;b.appendChild(s);}b.addEventListener('click',fn);box.appendChild(b);}
+  function chips(){const done=CART.filter(t=>t.px),as=[...new Set(done.map(t=>t.as))].sort((a,b)=>Object.keys(ASSETS).indexOf(a)-Object.keys(ASSETS).indexOf(b));
+    if(selA&&!as.includes(selA))selA='';ca.textContent='';
+    if(!as.length){const s=document.createElement('span');s.className='none';s.textContent='Nenhuma operação encerrada ainda';ca.appendChild(s);}
+    else{chip(ca,'Todos',done.length,!selA,()=>{selA='';selT.clear();render();});as.forEach(a=>chip(ca,NAMES[a],done.filter(t=>t.as===a).length,selA===a,()=>{selA=a;selT.clear();render();}));}
+    const inA=done.filter(t=>!selA||t.as===selA),tfs=TFO.filter(f=>inA.some(t=>t.tf===f));[...selT].forEach(f=>{if(!tfs.includes(f))selT.delete(f);});ct.textContent='';
+    if(tfs.length){chip(ct,'Todos',null,!selT.size,()=>{selT.clear();render();});tfs.forEach(f=>chip(ct,TFN[f],inA.filter(t=>t.tf===f).length,selT.has(f),()=>{selT.has(f)?selT.delete(f):selT.add(f);render();}));}}
+  function render(){chips();const L=CART.filter(t=>(!selA||t.as===selA)&&(!selT.size||selT.has(t.tf))),st=stats(L);
     document.getElementById('ct-n').textContent=st.done.length;document.getElementById('ct-w').textContent=st.done.length?st.w+' de '+st.done.length:'—';
     const m=document.getElementById('ct-m');m.textContent=st.done.length?pf(st.m):'—';m.style.color=st.m>=0?'var(--ok)':'var(--bad)';document.getElementById('ct-d').textContent=st.done.length?dur(st.dm):'—';
     tb.textContent='';if(!L.length){tb.innerHTML='<tr><td colspan="7" class="empty">Nenhum sinal ainda neste filtro.</td></tr>';return;}
@@ -727,11 +744,10 @@ function charts(id,B){
   function head(){const st=stats(CART);sum.innerHTML='';const a=document.createElement('span');a.className=st.m>=0?'g':'r';a.textContent=pf(st.m);
     sum.append(st.done.length+' feitas · ',a);sum.title=st.done.length+' operações encerradas, resultado médio '+pf(st.m)+', '+CART.filter(t=>!t.px).length+' em aberto';}
   head();setInterval(()=>{head();if(dl.open)render();},2000);
-  fa.addEventListener('change',render);ft.addEventListener('change',render);
-  const mb=document.getElementById('ct-mb'),tw=document.getElementById('ct-tw'),mh=document.getElementById('ct-mh');
+    const mb=document.getElementById('ct-mb'),tw=document.getElementById('ct-tw'),mh=document.getElementById('ct-mh');
   const showH=o=>{tw.hidden=!o;mb.setAttribute('aria-expanded',o);mh.textContent=o?'Esconder histórico ▴':'Ver histórico ▾';if(o)tw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'nearest'});};
   mb.addEventListener('click',()=>showH(tw.hidden));
-  document.getElementById('cart-open').addEventListener('click',()=>{fa.value=AS;ft.value='';showH(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
+  document.getElementById('cart-open').addEventListener('click',()=>{selA=CART.some(t=>t.px&&t.as===AS)?AS:'';selT.clear();showH(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
   document.getElementById('ct-close').addEventListener('click',()=>dl.close());dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
 })();
 
