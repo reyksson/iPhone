@@ -36,6 +36,27 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ni span{color:#ffe2b3}
 .live{border:1px solid var(--line);border-radius:10px;background:rgba(12,20,38,.85);padding:10px 14px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;position:relative;overflow:hidden}
 .live{grid-template-columns:auto minmax(0,1fr) minmax(280px,340px)}
+/* carrossel: a janela da cotação vira o primeiro slide; cada tema ganha o seu, do mesmo tamanho */
+.deck{border:1px solid var(--line);border-radius:10px;background:rgba(12,20,38,.85);overflow:hidden;position:relative}
+.deck .live{border:0;border-radius:0;background:none}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.slides::-webkit-scrollbar{display:none}.slides:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.cs{display:flex;flex-direction:column;gap:4px;padding:10px 14px 12px}
+.cs h3{margin:0;font-family:var(--display);font-weight:600;font-size:16px;color:var(--fg);text-shadow:0 0 12px rgba(79,195,255,.45)}
+.cs .k{font-family:var(--mono);font-size:10.5px;color:var(--accent)}
+.cs p{margin:0;font-size:12.5px;color:var(--muted);max-width:90ch}
+.cs .fg{position:relative;flex:1;min-height:200px}.cs .fg canvas,.cs .fg .lb{position:absolute;inset:0;width:100%;height:100%}
+.dk-bar{display:flex;align-items:center;gap:10px;padding:8px 14px 0}
+.dk-prog{flex:1;display:flex;gap:3px}.dk-prog i{flex:1;height:3px;border-radius:2px;background:rgba(140,160,200,.22);overflow:hidden;cursor:pointer}
+.dk-prog i b{display:block;height:100%;width:0;background:var(--accent)}.dk-prog i.d b{width:100%;background:rgba(79,195,255,.55)}
+.dk-ctl{display:flex;align-items:center;gap:6px}.dk-n{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.dk-b{font:500 13px var(--mono);color:var(--fg);background:#0a1222;border:1px solid var(--line);border-radius:8px;min-width:32px;height:28px;padding:0 8px;cursor:pointer;white-space:nowrap}
+.dk-b:hover{border-color:var(--accent)}.dk-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dk-fz[aria-pressed="true"]{color:#03101f;background:var(--accent);border-color:var(--accent)}
+@media (min-width:901px){.cs{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);grid-template-rows:1fr auto auto 1fr;column-gap:22px}
+  .cs .fg{grid-column:1;grid-row:1/5;min-height:280px}.cs .k{grid-column:2;grid-row:2}.cs h3{grid-column:2;grid-row:3;font-size:18px;line-height:1.2}.cs p{grid-column:2;grid-row:4;align-self:start;font-size:13px;margin-top:6px}}
+@media (max-width:520px){.dk-bar{flex-wrap:wrap;padding:8px 10px 0}.dk-prog{flex-basis:100%;order:2}.dk-ctl{width:100%}.dk-n{margin-right:auto}.dk-b{min-width:40px;height:34px}.cs{padding:8px 10px 10px}.cs .fg{min-height:260px}}
 .agir{border-left:1px solid var(--line);padding-left:16px;display:flex;flex-direction:column;gap:6px}
 .agir h2{margin:0;font-family:var(--display);font-weight:600;font-size:15px;color:var(--fg)}
 .ag-top{display:flex;align-items:center;gap:10px}
@@ -191,7 +212,14 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 
 <div class="tape q" aria-label="Cotações de 05/12/2026"><div class="track" id="quotes"></div></div>
 
-<div class="live">
+<section class="deck" id="deck" aria-roledescription="carrossel" aria-label="Cotação e gráficos dos temas">
+<div class="dk-bar"><div class="dk-prog" id="dk-prog" aria-hidden="true"></div>
+<div class="dk-ctl"><span class="dk-n" id="dk-n" aria-live="polite"></span>
+<button type="button" class="dk-b" id="dk-prev" aria-label="Slide anterior">‹</button>
+<button type="button" class="dk-b dk-fz" id="dk-fz" aria-pressed="false"></button>
+<button type="button" class="dk-b" id="dk-next" aria-label="Próximo slide">›</button></div></div>
+<div class="slides" id="slides" tabindex="0">
+<div class="live slide" aria-roledescription="slide" aria-label="Cotação e devo agir agora">
 <div class="lv">
 <span class="lbl" id="lpair">BTC / USD</span>
 <span class="big" id="lp">—</span>
@@ -217,6 +245,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <button type="button" class="ag-pan" id="pan-open" hidden>🛟 <span><b>Medo extremo.</b> Antes de vender, abra o modo anti-pânico</span></button>
 </section>
 </div>
+</div>
+</section>
 <dialog id="panico" aria-labelledby="pz-t">
 <div class="pz" tabindex="-1" autofocus>
 <p class="k">Modo anti-pânico · medo e ganância em <span id="pz-fg">9</span> de 100</p>
@@ -492,6 +522,43 @@ function charts(id,B){
   return {S,L};
 }
 
+/* ---------- Carrossel: cotação + um slide por tema, desliza sozinho, congela com um toque ---------- */
+const deck=(function(){const sl=document.getElementById('slides'),prog=document.getElementById('dk-prog'),nEl=document.getElementById('dk-n'),fz=document.getElementById('dk-fz');
+  const CS=[];T.forEach((t,i)=>{const d=document.createElement('div');d.className='slide cs';d.setAttribute('aria-roledescription','slide');d.setAttribute('aria-label',t.title);
+    d.innerHTML='<span class="k"></span><h3></h3><div class="fg"><canvas role="img"></canvas><div class="lb"></div></div><p></p>';
+    d.querySelector('.k').textContent=t.t;d.querySelector('h3').textContent=t.title;d.querySelector('p').textContent=t.sub;d.querySelector('canvas').setAttribute('aria-label',t.title+'. '+t.sub);
+    sl.appendChild(d);CS.push({t,d,fg:d.querySelector('.fg'),cv:d.querySelector('canvas'),lb:d.querySelector('.lb'),k:1,w:0,h:0});});
+  const N=CS.length+1,DUR=[12000].concat(CS.map(()=>8000));
+  for(let i=0;i<N;i++){const s=document.createElement('i');s.innerHTML='<b></b>';s.title=i?CS[i-1].t.t:'Cotação';s.addEventListener('click',()=>go(i));prog.appendChild(s);}
+  const segs=[...prog.children];let idx=0,el=0,frozen=RM.matches,hold=false,last=performance.now();
+  function draw(c){const W=c.fg.clientWidth,H=c.fg.clientHeight;if(!W||!H)return;const dpr=Math.min(2,devicePixelRatio||1);
+    if(W!==c.w||H!==c.h){c.w=W;c.h=H;c.cv.width=W*dpr;c.cv.height=H*dpr;}
+    const B=W<520?{x:W*.05,y:26,w:W*.74,h:H-56}:{x:W*.06,y:26,w:W*.8,h:H-56},{S,L}=charts(c.t.id,B),g=c.cv.getContext('2d'),k=c.k;
+    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);g.save();g.beginPath();g.rect(0,0,W*k,H);g.clip();g.shadowBlur=10;
+    S.forEach(s=>{g.shadowColor=s.c;if(s.k==='r'){g.globalAlpha=.85;g.fillStyle=s.c;g.fillRect(s.x,s.y,s.w,s.h);}
+      else{g.globalAlpha=1;g.strokeStyle=s.c;g.lineWidth=2;g.lineJoin='round';g.beginPath();s.pts.forEach((p,j)=>j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();}});
+    g.restore();c.lb.style.opacity=k;
+    if(c.lw!==W||c.lh!==H){c.lw=W;c.lh=H;c.lb.replaceChildren();L.forEach(l=>{const d=document.createElement('div');d.className='cl '+l.cls+' '+l.al;d.textContent=l.t;d.style.left=l.x+'px';d.style.top=l.y+'px';if(l.al==='mid')d.style.transform='translate(-50%,-50%)';c.lb.appendChild(d);});}}
+  const ro=new ResizeObserver(()=>CS.forEach(draw));CS.forEach(c=>ro.observe(c.fg));
+  function reveal(i){const c=CS[i-1];if(!c)return;if(RM.matches){c.k=1;draw(c);return;}const t0=performance.now();(function f(t){c.k=Math.min(1,(t-t0)/900);c.k=1-(1-c.k)**3;draw(c);if(c.k<1)requestAnimationFrame(f);})(t0);}
+  function setActive(i){if(i===idx)return;idx=i;el=0;reveal(i);paint();}
+  function paint(){segs.forEach((s,j)=>{s.className=j<idx?'d':'';s.firstChild.style.width=j<idx?'100%':j===idx?(frozen?100:Math.min(100,el/DUR[j]*100))+'%':'0';});
+    nEl.textContent=(idx+1)+' / '+N;nEl.setAttribute('aria-label','Slide '+(idx+1)+' de '+N+': '+(idx?CS[idx-1].t.t:'Cotação'));
+    fz.textContent=frozen?'▶ Deslizar':'❚❚ Congelar';fz.setAttribute('aria-pressed',frozen);fz.setAttribute('aria-label',frozen?'Voltar a deslizar sozinho':'Congelar neste slide');}
+  function go(i,smooth=true){i=(i+N)%N;sl.scrollTo({left:i*sl.clientWidth,behavior:smooth&&!RM.matches?'smooth':'auto'});setActive(i);el=0;paint();}
+  let st;sl.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>setActive(Math.round(sl.scrollLeft/sl.clientWidth)),90);},{passive:true});
+  addEventListener('resize',()=>sl.scrollTo({left:idx*sl.clientWidth}));
+  sl.addEventListener('pointerdown',()=>{hold=true;});addEventListener('pointerup',()=>{hold=false;});addEventListener('pointercancel',()=>{hold=false;});
+  sl.addEventListener('mouseenter',()=>{hold=true;});sl.addEventListener('mouseleave',()=>{hold=false;});
+  document.getElementById('dk-prev').addEventListener('click',()=>go(idx-1));document.getElementById('dk-next').addEventListener('click',()=>go(idx+1));
+  fz.addEventListener('click',()=>{frozen=!frozen;el=0;paint();});
+  sl.addEventListener('keydown',e=>{if(e.target.closest('select,button,input'))return;if(e.key==='ArrowRight'){e.preventDefault();go(idx+1);}if(e.key==='ArrowLeft'){e.preventDefault();go(idx-1);}});
+  (function loop(t){const dt=Math.min(100,t-last);last=t;
+    if(!frozen&&!hold&&!document.hidden&&!document.querySelector('dialog[open]')){el+=dt;if(el>=DUR[idx])go(idx+1);else segs[idx].firstChild.style.width=(el/DUR[idx]*100)+'%';}
+    requestAnimationFrame(loop);})(last);
+  paint();CS.forEach(draw);
+  return {show:id=>go(1+T.findIndex(x=>x.id===id))};})();
+
 /* ---------- Cabeça de IA feita de números ---------- */
 const cv=document.getElementById('head'),cx=cv.getContext('2d'),stage=document.getElementById('stage');
 const GLY='0123456789₿Σλπ∆∫√≈∞µ01';
@@ -582,7 +649,7 @@ function openTopic(id){
   backBtn.hidden=false;stage.setAttribute('aria-label','Gráfico: '+t.title+'. '+t.sub);
 }
 function closeTopic(){mdir=-1;cur=null;ser.contentWindow.postMessage({t:'agent'},'*');overlay.classList.remove('on');document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed','false'));backBtn.hidden=true;if(RM.matches){morph=0;cur=null;}}
-document.querySelectorAll('.topic').forEach(b=>b.addEventListener('click',()=>{if(cur===b.dataset.id&&mdir===1){closeTopic();return;}if(innerWidth<900)stage.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});openTopic(b.dataset.id);}));
+document.querySelectorAll('.topic').forEach(b=>b.addEventListener('click',()=>{if(cur===b.dataset.id&&mdir===1){closeTopic();return;}deck.show(b.dataset.id);if(innerWidth<900)document.getElementById('deck').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});openTopic(b.dataset.id);}));
 backBtn.addEventListener('click',closeTopic);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeTopic();});
 
