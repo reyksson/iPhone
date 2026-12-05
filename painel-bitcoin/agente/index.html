@@ -138,6 +138,11 @@ input::placeholder{color:var(--dim)}
 .voz{font:500 11px var(--mono);color:var(--muted);background:var(--panel2);border:1px solid var(--line2);border-radius:3px;padding:3px 6px}
 .note{flex-basis:100%;font:400 10.5px var(--mono);letter-spacing:.03em;color:var(--muted);margin:0}
 @media (prefers-reduced-motion:reduce){.mqi{animation:none}}
+/* modo embutido: só o ser, para ocupar o palco de outro painel */
+html.embed,html.embed body{height:100%;background:#000;padding:0;gap:0;overflow:hidden}
+html.embed .top,html.embed .feed,html.embed .menu,html.embed #net,html.embed .ans,html.embed .dock,html.embed .shell>.ph,html.embed .hint,html.embed .caption,html.embed .you{display:none!important}
+html.embed .app{display:block;height:100%}html.embed .shell{border:0;background:none;height:100%}
+html.embed .sb{display:block;height:100%}html.embed .scene{height:100%;cursor:default}
 @media (max-width:1180px){.kpis div:nth-child(n+3){display:none}.app{grid-template-columns:minmax(0,1fr) 300px}.sb{grid-template-columns:210px 96px minmax(0,1fr)}}
 @media (max-width:1000px){
   html,body{height:auto}body{min-height:100vh}
@@ -231,6 +236,7 @@ input::placeholder{color:var(--dim)}
 <script>
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const QS=new URLSearchParams(location.search),qn=(k,d)=>QS.has(k)?+QS.get(k):d;
+const EMBED=QS.has('embed');if(EMBED)document.documentElement.classList.add('embed');
 const FALAS={
  ola:'Olá. Eu sou o seu agente de inteligência de mercado. Mova o cursor e eu acompanho. Escolha um tema e eu explico o que os números estão dizendo.',
  btc:'Retrato de hoje: o Bitcoin está perto de quarenta e três mil e setecentos dólares. Acima, as primeiras vendas aparecem em quarenta e seis mil e novecentos, e a barreira forte fica entre quarenta e oito e cinquenta mil. Abaixo, o maior bolsão de compradores está entre trinta e nove mil e quatrocentos e quarenta mil.',
@@ -376,7 +382,7 @@ const G1={x:.5,y:.405,R:.28},G2={x:.5,y:.675,R:.2},PLO=39000,PHI=50000;
 const g2a=p=>Math.PI*(1-(p-PLO)/(PHI-PLO));           // preço -> ângulo no velocímetro 2
 const LIQ=[{n:'Barreira de vendas · 48 a 50 mil',v:.92,c:RD},{n:'Primeiras vendas · 46,9 mil',v:.48,c:RD},{n:'Mínima recente · 41,7 mil',v:.34,c:BL},{n:'Bolsão de compradores · 39,4 a 40 mil',v:.8,c:BL}];
 const LY=k=>.785+k*.05,LX0=.06,LX1=.72;
-let CITEMS=[];const SCN=[[],[],[],[],[],[],[]];
+let CITEMS=[];const SCN=[[],[],[],[],[],[],[],[],[]];
 const ITEM=(b,c,area,f)=>CITEMS.push({b,c,area,f});
 const arcP=(g,r0,r1,a0,a1)=>()=>{const a=a0+Math.random()*(a1-a0),r=Math.sqrt(r0*r0+Math.random()*(r1*r1-r0*r0));return [g.x+Math.cos(a)*r,g.y-Math.sin(a)*r/ASP];};
 const arcA=(r0,r1,a0,a1)=>.5*(a1-a0)*(r1*r1-r0*r0)/ASP;
@@ -468,12 +474,13 @@ const FUN=[[14367,'estudos baixados'],[10991,'sobre mercado financeiro'],[2205,'
     ITEM(.25,GR,.8*.002,fill(.08,y+.03,.92,y+.032));});
   ITEM(.02,[60,90,150],.81,fill(.05,.05,.95,.95));})();
 /* cada item recebe partículas na proporção do seu brilho total; linhas ganham um mínimo para ficarem contínuas */
-for(const L of SCN){let tw=0;for(const it of L){it.w=it.b*it.area+.0009;tw+=it.w;}let acc=0,mx=0;
+function normScene(L){let tw=0;for(const it of L){it.w=it.b*it.area+.0009;tw+=it.w;}let acc=0,mx=0;
   for(const it of L){it.s=it.b*it.area/(it.w/tw);mx=Math.max(mx,it.s);}
   for(const it of L){it.s/=mx;acc+=it.w/tw;it.cum=acc;}}
+SCN.forEach(normScene);
 function sceneItems(si){return SCN[si];}
 function scenePoint(L,o){const u=Math.random();let lo=0,hi=L.length-1;while(lo<hi){const m=(lo+hi)>>1;if(L[m].cum<u)lo=m+1;else hi=m;}const it=L[lo];
-  const [x,y]=it.f();o.x=Math.max(0,Math.min(1,x));o.y=Math.max(0,Math.min(1,y));const mx=Math.max(...it.c),k=CHART_G*it.s/mx;o.r=Math.min(255,it.c[0]*k);o.g=Math.min(255,it.c[1]*k);o.b=Math.min(255,it.c[2]*k);}
+  const [x,y]=it.f();o.x=Math.max(0,Math.min(1,x));o.y=Math.max(0,Math.min(1,y));const mx=Math.max(...it.c),k=(L.g||CHART_G)*it.s/mx;o.r=Math.min(255,it.c[0]*k);o.g=Math.min(255,it.c[1]*k);o.b=Math.min(255,it.c[2]*k);}
 var CHART_G=85;
 const LABELS={
  0:(add,hd)=>{const F=F0,ys=v=>F.y-v/F.mx*F.s;hd('BITCOIN · FAIXA DE OSCILAÇÃO','Até onde vai <i>amanhã</i>','Calibrada em 695 dias nunca vistos · mostra o tamanho, não o lado');
@@ -594,7 +601,7 @@ function drawGL(t,motion){
   blur(fbA,fbB,2/CW,0);blur(fbB,fbC,0,1/BH);blur(fbC,fbB,1/BW,0);blur(fbB,fbC,0,2.2/BH);blur(fbC,fbB,2.2/BW,0);blur(fbB,fbC,0,4/BH);blur(fbC,fbB,4/BW,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,CW,CH);useQuad(pC);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fbA.t);gl.uniform1i(pC.u('a'),0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fbB.t);gl.uniform1i(pC.u('b'),1);gl.activeTexture(gl.TEXTURE0);
-  gl.uniform1f(pC.u('k'),BLOOM);gl.uniform3f(pC.u('bg'),BG[0]/255,BG[1]/255,BG[2]/255);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.uniform1f(pC.u('k'),BLOOM);if(EMBED)gl.uniform3f(pC.u('bg'),0,0,0);else gl.uniform3f(pC.u('bg'),BG[0]/255,BG[1]/255,BG[2]/255);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 
 /* ---------- Estados: surgir do peito, viver, recolher para o peito e virar gráfico ---------- */
@@ -643,8 +650,8 @@ let pend=null,busy=false;
 function openScene(i){if(i<0){showAgent();return;}
   if(busy||MODE==='move'||MODE==='intro'||MODE==='load'||MODE==='ready'){pend=i;return;}
   if(MODE==='chart'&&SCENE===i)return;
-  stopTalk();busy=true;hint.style.opacity=0;lookT.x=lookT.y=0;markMenu(i);renderAns(i);scene.classList.add('chart');clab.classList.remove('on');
-  const done=()=>{SCENE=i;MODE='chart';busy=false;buildLabels(i);clab.classList.add('on');speak(ANS[i].a);if(pend!==null){const n=pend;pend=null;openScene(n);}};
+  stopTalk();busy=true;hint.style.opacity=0;lookT.x=lookT.y=0;markMenu(i);if(!EMBED)renderAns(i);scene.classList.add('chart');clab.classList.remove('on');
+  const done=()=>{SCENE=i;MODE='chart';busy=false;if(EMBED)parent.postMessage({t:'shown'},'*');else{buildLabels(i);clab.classList.add('on');speak(ANS[i].a);}if(pend!==null){const n=pend;pend=null;openScene(n);}};
   if(MODE==='chart'){const s=uS<.5?1:0;MODE='move';fillSlot(s,i,()=>{if(RM.matches){uS=s;done();return;}run([{v:'S',to:s,ms:2600},done]);});return;}
   // do agente para o gráfico: o ser volta para a luz do peito enquanto o gráfico é preparado
   const s=uS<.5?0:1;let ready=0;MODE='move';uX=1;
@@ -656,6 +663,17 @@ function showAgent(){pend=null;markMenu(-1);renderAns(-1);if(MODE!=='chart')retu
 menu.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)openScene(+b.dataset.s);});
 document.getElementById('replay').addEventListener('click',()=>{if(MODE==='chart'){showAgent();}else if(MODE==='agent')startIntro();});
 renderAns(-1);
+/* modo embutido: o painel de fora manda formas (retângulos e linhas em coordenadas 0–1 da figura) e o ser vira esse gráfico */
+let customK=7;
+function customScene(S){const k=customK=customK===7?8:7;CITEMS=SCN[k];CITEMS.length=0;
+  for(const s of S){const c=s.c;if(s.k==='r'){const x0=Math.min(s.x,s.x+s.w),y0=Math.min(s.y,s.y+s.h),w=Math.abs(s.w),h=Math.abs(s.h);ITEM(s.b||1,c,Math.max(1e-5,w*h),fill(x0,y0,x0+w,y0+h));}
+    else{const P=s.pts,th=s.th||.006,cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot(P[i][0]-P[i-1][0],(P[i][1]-P[i-1][1])));const T=cum[cum.length-1];if(!(T>0))continue;
+      ITEM(s.b||1.1,c,T*th,()=>{const d=Math.random()*T;let i=1;while(i<cum.length-1&&cum[i]<d)i++;const k=(d-cum[i-1])/((cum[i]-cum[i-1])||1),a=P[i-1],b=P[i];return [a[0]+(b[0]-a[0])*k+(Math.random()-.5)*th,a[1]+(b[1]-a[1])*k+(Math.random()-.5)*th/ASP];});}}
+  normScene(CITEMS);CITEMS.g=36;return k;}
+if(EMBED)addEventListener('message',e=>{const d=e.data||{};
+  if(d.t==='chart'){const k=customScene(d.S);if(MODE==='chart'&&SCENE===k)SCENE=-2;openScene(k);}
+  else if(d.t==='agent'){if(busy||MODE==='move')pend=-1;else showAgent();}
+  else if(d.t==='look'&&MODE==='agent'&&!RM.matches)lookAt(d.x,d.y);});
 
 /* ---------- Núcleo neural: fios de luz levam cada pergunta, por características, até o orbe do ser ---------- */
 const net=document.getElementById('net'),nx=net.getContext('2d'),sb=document.getElementById('sb');
@@ -734,7 +752,7 @@ function frame(now){
   const dt=Math.min(.05,(now-prev)/1000);prev=now;const t=(now-t0)/1000,motion=!RM.matches;
   let base=speaking?0.35+0.35*Math.abs(Math.sin(t*9.3))*Math.abs(Math.sin(t*5.1+1)):0;
   lvT=Math.max(base,pulse);pulse*=Math.pow(0.02,dt);level+=(lvT-level)*Math.min(1,dt*(lvT>level?18:6));
-  auA+=((MODE==='agent'?1:0)-auA)*Math.min(1,dt*(MODE==='agent'?.8:4));
+  auA+=((MODE==='agent'&&!EMBED?1:0)-auA)*Math.min(1,dt*(MODE==='agent'?.8:4));
   talk+=((speaking&&MODE==='agent'?1:0)-talk)*Math.min(1,dt*(speaking?6:2.5));
   // olhar: segue o cursor; parado, passeia devagar; falando, encara quem ouve
   if(motion){let tx=lookT.x,ty=lookT.y;if(speaking||MODE!=='agent'){tx=0;ty=0;}else if(now-lastMove>12000){const a=Math.sin(t*.31),b=Math.sin(t*.23+2);tx=a>.75?1:a<-.75?-1:0;ty=b>.85?1:b<-.85?-1:0;}

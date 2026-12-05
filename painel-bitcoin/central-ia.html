@@ -54,11 +54,12 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .stage::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:12px}
 .stage::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:12px}
 #head,#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ser{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;mix-blend-mode:screen;background:#000;z-index:1}
 #gl[hidden],#head[hidden]{display:none}
 .overlay{position:absolute;inset:0;pointer-events:none;z-index:2}
 .ctitle{position:absolute;left:0;right:0;top:12px;text-align:center;font-family:var(--display);font-weight:600;font-size:18px;color:var(--fg);text-shadow:0 0 12px rgba(79,195,255,.6);padding:0 12px;opacity:0;transition:opacity .4s}
 .csub{position:absolute;left:16px;right:16px;bottom:52px;text-align:center;font-size:13.5px;color:var(--muted);opacity:0;transition:opacity .4s;max-width:62ch;margin:0 auto}
-.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-family:var(--mono);font-size:12px;color:var(--muted);transition:opacity .4s}
+.hint{position:absolute;left:0;right:0;top:12px;text-align:center;font-family:var(--mono);font-size:12px;color:var(--muted);transition:opacity .4s}
 .clabels{position:absolute;inset:0;opacity:0;transition:opacity .5s}
 .on .ctitle,.on .csub,.on .clabels{opacity:1}
 .on .hint{opacity:0}
@@ -115,8 +116,9 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <div class="main">
 <ul class="side l" id="side-l" aria-label="Temas de mercado"></ul>
 <div class="stage" id="stage">
-<canvas id="head" aria-label="Cabeça de inteligência artificial formada por números. Ela olha na direção do cursor e se transforma no gráfico do tema escolhido."></canvas>
+<canvas id="head" hidden aria-hidden="true"></canvas>
 <canvas id="gl" hidden aria-hidden="true"></canvas>
+<iframe id="ser" src="agente/index.html?embed=1" title="Agente de inteligência artificial feito de partículas. Ele olha na direção do cursor e se transforma no gráfico do tema escolhido." allow="autoplay"></iframe>
 <div class="overlay" id="overlay">
 <div class="ctitle" id="ctitle"></div>
 <div class="clabels" id="clabels"></div>
@@ -258,7 +260,7 @@ function charts(id,B){
   if(id==='sinais'){
     const Sg=[['Gráfico',-2],['Juros e dólar',-2],['Fluxo dos ETFs',-2],['Geopolítica',-1],['Derivativos',-1],['On-chain',1],['Sentimento',1]];
     const cx=bx+bw*0.62,u=bw*0.17,rh=bh/Sg.length;
-    Sg.forEach((s,i)=>{const y=by+i*rh+rh*0.25,h=rh*0.5;rect(s[1]<0?cx+s[1]*u:cx,y,Math.abs(s[1])*u,h,s[1]<0?BAD:OK);lab(bx+bw*0.62-2.2*u,y+h/2,s[0],'','right');lab(s[1]<0?cx+s[1]*u-8:cx+s[1]*u+8,y+h/2,(s[1]>0?'+':'−')+Math.abs(s[1]),s[1]<0?'r':'g',s[1]<0?'right':'left');});
+    Sg.forEach((s,i)=>{const y=by+i*rh+rh*0.25,h=rh*0.5;rect(s[1]<0?cx+s[1]*u:cx,y,Math.abs(s[1])*u,h,s[1]<0?BAD:OK);lab(bx,y+h/2,s[0],'','left');lab(s[1]<0?cx+8:cx+s[1]*u+8,y+h/2,(s[1]>0?'+':'−')+Math.abs(s[1]),s[1]<0?'r':'g','left');});
     line([[cx,by],[cx,by+bh]],MU);
   }
   if(id==='planos'){
@@ -322,7 +324,7 @@ const pts=[],SYN=[],ORB=[];
   for(let i=0;i<700;i++){const u=Math.random()*2-1,th=Math.random()*Math.PI*2;ORB.push({u,th,r:1.18+Math.random()*0.22,sp:(0.05+Math.random()*0.12)*(Math.random()<.5?-1:1),ph:Math.random()*6.28});}
 })();
 let W=0,H=0,DPR=1,G=null;
-function resize(){if(G){W=stage.clientWidth;H=stage.clientHeight;if(cur)layoutChart(cur);return;}DPR=Math.min(2,devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);if(cur)layoutChart(cur);}
+function resize(){if(G){W=stage.clientWidth;H=stage.clientHeight;if(cur&&(Math.abs(W-lastW)>40||Math.abs(H-lastH)>40))layoutChart(cur);else if(cur)layoutChart(cur,false);return;}DPR=Math.min(2,devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);if(cur)layoutChart(cur);}
 let yaw=0,pitch=0,tyaw=0,tpitch=0,lastMove=0;
 function lookAt(clientX,clientY){const b=stage.getBoundingClientRect();const hx=b.left+W/2,hy=b.top+H*0.46;tyaw=Math.max(-1,Math.min(1,(clientX-hx)/(Math.max(W,400)*0.6)))*0.8;tpitch=Math.max(-1,Math.min(1,-(clientY-hy)/(Math.max(H,400)*0.6)))*0.55;lastMove=performance.now();}
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse')lookAt(e.clientX,e.clientY);});
@@ -331,10 +333,20 @@ stage.addEventListener('pointerdown',e=>{lookAt(e.clientX,e.clientY);});
 /* ---------- Transformação em gráfico ---------- */
 let cur=null,morph=0,mdir=0;
 const clabels=document.getElementById('clabels'),overlay=document.getElementById('overlay');
-function chartBox(){const narrow=W<520;return {x:W*(narrow?0.08:0.12),y:H*0.17,w:W*(narrow?0.84:0.74),h:H*0.58};}
-function layoutChart(id){
-  if(G){G.layout(id);return;}
-  const B=chartBox(),{S,L}=charts(id,B);
+const ser=document.getElementById('ser');
+function figBox(){const fw=Math.min(W,H*1126/1397);return {x:(W-fw)/2,w:fw};}
+function chartBox(){const f=figBox();return {x:f.x+f.w*0.05,y:H*0.17,w:f.w*0.9,h:H*0.6};}
+const hexRGB=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
+function sendChart(S){const f=figBox(),nx=x=>(x-f.x)/f.w,ny=y=>y/H;
+  const out=S.map(s=>s.k==='r'?{k:'r',x:nx(s.x),y:ny(s.y),w:s.w/f.w,h:s.h/H,c:hexRGB(s.c)}:{k:'l',pts:s.pts.map(p=>[nx(p[0]),ny(p[1])]),c:hexRGB(s.c),th:.007});
+  ser.contentWindow.postMessage({t:'chart',S:out},'*');}
+addEventListener('message',e=>{if(e.source!==ser.contentWindow)return;if(e.data&&e.data.t==='shown'&&cur)overlay.classList.add('on');});
+addEventListener('pointermove',e=>{const r=ser.getBoundingClientRect();ser.contentWindow.postMessage({t:'look',x:e.clientX-r.left,y:e.clientY-r.top},'*');});
+let lastW=0,lastH=0;
+function layoutChart(id,send){
+  const B=chartBox(),{S,L}=charts(id,B);if(send!==false)sendChart(S);lastW=W;lastH=H;
+  clabels.replaceChildren();L.forEach(l=>{const d=document.createElement('div');d.className='cl '+l.cls+' '+l.al;d.textContent=l.t;d.style.left=l.x+'px';d.style.top=l.y+'px';if(l.al==='mid')d.style.transform='translate(-50%,-50%)';clabels.appendChild(d);});
+  return;
   let area=0,len=0;S.forEach(s=>{if(s.k==='r')area+=Math.abs(s.w*s.h);else for(let i=1;i<s.pts.length;i++)len+=Math.hypot(s.pts[i][0]-s.pts[i-1][0],s.pts[i][1]-s.pts[i-1][1]);});
   const N=pts.length*0.88;let gap=Math.sqrt(Math.max(1,area)/Math.max(1,N-len/4));gap=Math.max(4.5,Math.min(11,gap));
   const tg=[];
@@ -349,12 +361,12 @@ function layoutChart(id){
 let gsize=10;
 const backBtn=document.getElementById('back');
 function openTopic(id){
-  const t=T.find(x=>x.id===id);cur=id;layoutChart(id);mdir=1;if(RM.matches)morph=1.4;
+  const t=T.find(x=>x.id===id);cur=id;overlay.classList.remove('on');layoutChart(id);mdir=1;if(RM.matches)morph=1.4;
   document.getElementById('ctitle').textContent=t.title;document.getElementById('csub').textContent=t.sub;
   document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
   backBtn.hidden=false;stage.setAttribute('aria-label','Gráfico: '+t.title+'. '+t.sub);
 }
-function closeTopic(){mdir=-1;overlay.classList.remove('on');document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed','false'));backBtn.hidden=true;if(RM.matches){morph=0;cur=null;}}
+function closeTopic(){mdir=-1;cur=null;ser.contentWindow.postMessage({t:'agent'},'*');overlay.classList.remove('on');document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed','false'));backBtn.hidden=true;if(RM.matches){morph=0;cur=null;}}
 document.querySelectorAll('.topic').forEach(b=>b.addEventListener('click',()=>{if(cur===b.dataset.id&&mdir===1){closeTopic();return;}if(innerWidth<900)stage.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});openTopic(b.dataset.id);}));
 backBtn.addEventListener('click',closeTopic);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeTopic();});
@@ -535,7 +547,7 @@ uniform sampler2D uAtlas;varying vec3 vColor;varying float vAlpha,vM,vGlyph;
 void main(){vec2 c=gl_PointCoord-0.5;float d=length(c);float dt=smoothstep(0.5,0.0,d);dt*=dt;
   vec2 uv=(vec2(mod(vGlyph,4.0),floor(vGlyph/4.0))+gl_PointCoord)/4.0;float g=texture2D(uAtlas,uv).a;
   float a=mix(dt,g,smoothstep(0.55,0.85,vM));if(a<0.01)discard;gl_FragColor=vec4(vColor,a*vAlpha);}`});
-  const figure=new THREE.Points(fg,fmat);figure.frustumCulled=false;scene.add(figure);
+  const figure=new THREE.Points(fg,fmat);figure.frustumCulled=false;
 
   /* ---- montanhas de partículas ---- */
   const M={p:[],c:[],b:[]};
@@ -561,7 +573,7 @@ float tw=0.7+0.3*sin(uTime*(1.0+aB.y*2.0)+aB.y*60.0)*uMotion;vC=aColor;vA=min(1.
   /* ---- brilho do núcleo ---- */
   const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d');const gr=gx.createRadialGradient(64,64,0,64,64,64);
   gr.addColorStop(0,'rgba(255,140,40,0.8)');gr.addColorStop(0.25,'rgba(255,100,20,0.4)');gr.addColorStop(0.6,'rgba(255,90,20,0.12)');gr.addColorStop(1,'rgba(255,80,20,0)');gx.fillStyle=gr;gx.fillRect(0,0,128,128);
-  const core=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));scene.add(core);
+  const core=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));
 
   /* ---- brilho (bloom) ---- */
   let composer=null,bloom=null;
@@ -600,7 +612,7 @@ float tw=0.7+0.3*sin(uTime*(1.0+aB.y*2.0)+aB.y*60.0)*uMotion;vC=aColor;vA=min(1.
     U.uIntro.value=motion?Math.min(1.4,t/2.6):1.4;MU2.uFade.value=motion?Math.max(0,Math.min(1,(t-1.6)/1.4)):1;
     if(motion&&now-lastMove>3500){tyaw=Math.sin(t*0.35)*0.3;tpitch=Math.sin(t*0.23)*0.1;}
     const k=motion?Math.min(1,dt*4):1;yaw+=(tyaw-yaw)*k;pitch+=(tpitch-pitch)*k;U.uYaw.value=yaw;U.uPitch.value=pitch;
-    if(mdir){morph+=mdir*dt*1.05;if(morph>=1.4){morph=1.4;mdir=0;overlay.classList.add('on');}if(morph<=0){morph=0;mdir=0;cur=null;}}
+    if(mdir){morph+=mdir*dt*1.05;if(morph>=1.4){morph=1.4;mdir=0;}if(morph<=0){morph=0;mdir=0;}}
     U.uMorph.value=morph;MU2.uDim.value=1-0.6*Math.min(1,morph);
     const q=new THREE.Vector3(0,0.88-0.35,0.45);q.applyAxisAngle(new THREE.Vector3(1,0,0),-pitch);q.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);core.position.set(q.x,q.y+0.35,q.z);
     const beat=motion?0.5+0.5*Math.sin(t*2.1):0.6;const intro=Math.min(1,U.uIntro.value);const cs=(0.75+0.12*beat)*intro;core.scale.set(cs,cs*1.1,1);core.material.opacity=(0.35+0.2*beat)*(1-Math.min(1,morph))*intro;
@@ -608,13 +620,13 @@ float tw=0.7+0.3*sin(uTime*(1.0+aB.y*2.0)+aB.y*60.0)*uMotion;vC=aColor;vA=min(1.
     if(composer)composer.render();else ren.render(scene,cam);
     requestAnimationFrame(tick);
   }
-  new ResizeObserver(()=>{size();if(cur)layout(cur);}).observe(stage);
+  new ResizeObserver(()=>{size();}).observe(stage);
   size();requestAnimationFrame(tick);
-  glc.hidden=false;document.getElementById('head').hidden=true;
-  return {layout};
+  glc.hidden=false;
+  return {};
 }
-try{G=init3DFigure();}catch(e){console.warn(e);G=null;document.getElementById('gl').hidden=true;document.getElementById('head').hidden=false;}
-resize();if(!G)requestAnimationFrame(frame);
+try{G=init3DFigure();}catch(e){console.warn(e);G=null;document.getElementById('gl').hidden=true;}
+resize();
 </script>
 </body>
 </html>
