@@ -23,6 +23,30 @@ h1{font-family:var(--display);font-weight:600;font-size:22px;margin:0;letter-spa
 h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .back{color:var(--accent);font-size:13px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px}
 .back:hover{border-color:var(--accent)}
+.top .tr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+.cart-b{display:flex;align-items:center;gap:8px;font:inherit;color:var(--fg);background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.5);border-radius:10px;padding:5px 12px;cursor:pointer;text-align:left;min-height:44px}
+.cart-b:hover{background:rgba(61,220,151,.14)}.cart-b:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.cart-b svg{width:20px;height:20px;fill:none;stroke:var(--ok);stroke-width:1.6;flex:none}
+.cart-b b{display:block;font-size:13px;font-weight:600}.cart-b small{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.cart-b small .g{color:var(--ok)}.cart-b small .r{color:var(--bad)}
+#cart{max-width:min(980px,96vw);max-height:90vh;width:100%;padding:0;border:1px solid rgba(61,220,151,.5);border-radius:14px;background:#0a1222;color:var(--fg);box-shadow:0 0 60px rgba(61,220,151,.12)}
+#cart::backdrop{background:rgba(2,5,12,.8)}
+.ct{padding:18px 20px 20px}.ct .k{margin:0;font-family:var(--mono);font-size:11px;color:var(--ok)}
+.ct h2{margin:6px 0 4px;font-family:var(--display);font-size:clamp(20px,3vw,26px);line-height:1.2}.ct .lead{margin:0;font-size:13.5px;color:#c9d4ec}
+.ct .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 12px}
+.ct .kp div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#0f1830}.ct .kp b{display:block;font-family:var(--mono);font-size:20px}.ct .kp span{font-size:11.5px;color:var(--muted)}
+.ct .fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.ct table{width:100%;border-collapse:collapse;font-size:13px}.ct th,.ct td{padding:7px 6px;border-top:1px solid rgba(29,42,72,.8);text-align:left;white-space:nowrap}
+.ct th{font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--muted)}.ct td.n,.ct th.n{text-align:right;font-family:var(--mono)}
+.ct td.g{color:var(--ok)}.ct td.r{color:var(--bad)}.ct td .op{font-size:11px;color:var(--amber);border:1px solid rgba(255,181,71,.5);border-radius:999px;padding:0 6px}
+.ct .tw{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.ct .tw thead th{position:sticky;top:0;background:#0a1222}
+.ct .warn{margin:12px 0 0;padding:10px 12px;border:1px solid rgba(255,181,71,.45);border-radius:8px;font-size:12.5px;color:#ffe2b3;background:rgba(255,181,71,.06)}
+.ct .act{display:flex;justify-content:flex-end;margin-top:12px}.ct .act button{font:inherit;font-size:13px;color:#03140c;background:var(--ok);border:0;border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:600}
+.ct .empty{padding:18px;text-align:center;color:var(--muted)}
+@media (max-width:600px){.top{align-items:flex-start}.top .tr{display:contents}.top h1{flex:1;align-self:center}.top .back{order:3}.cart-b{order:2;min-height:44px;padding:4px 10px}.cart-b .lg{display:none}.ct{padding:14px}.ct .kp{grid-template-columns:repeat(2,minmax(0,1fr))}.ct .kp b{font-size:17px}
+  .ct table.stack thead{display:none}.ct .stack tr{display:grid;grid-template-columns:1fr 1fr;padding:8px 4px;border-top:1px solid rgba(29,42,72,.8)}.ct .stack td{border:0;padding:2px 4px;white-space:normal}
+  .ct .stack td.n{text-align:left}.ct .stack td::before{content:attr(data-l);display:block;font-family:var(--mono);font-size:10px;color:var(--muted)}}
 .back:focus-visible,.topic:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tape{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:rgba(12,20,38,.85);white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .tape .track{display:inline-flex;gap:36px;padding:9px 0;animation:none}
@@ -247,7 +271,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <div class="app">
 <div class="top">
 <h1>Central <b>IA</b> Bitcoin</h1>
-<a class="back" href="https://claude.ai/artifact/5ucizF39gDsy6KNY1we1dV">Abrir o Painel de Decisão</a>
+<div class="tr"><a class="back" href="https://claude.ai/artifact/5ucizF39gDsy6KNY1we1dV">Abrir o Painel de Decisão</a>
+<button type="button" class="cart-b" id="cart-open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h5M3 9h18"/></svg><span><b>Carteira<span class="lg"> de resultados</span></b><small id="cart-sum">—</small></span></button></div>
 </div>
 
 <div class="tape q" aria-label="Cotações de 05/12/2026"><div class="track" id="quotes"></div></div>
@@ -289,6 +314,19 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 </div>
 </div>
 </section>
+<dialog id="cart" aria-labelledby="ct-t">
+<div class="ct" tabindex="-1" autofocus>
+<p class="k">Carteira de resultados · simulação</p>
+<h2 id="ct-t">Se você seguisse cada sinal do app, como estaria?</h2>
+<p class="lead">Cada vez que uma vela fecha, o app lê o gráfico de cada ativo e tempo gráfico. Quando diz <b>bom momento para compra</b>, a carteira compra; quando diz <b>momento ruim para compra</b>, ela vende. Aqui fica o histórico: quando foi, a que preço, quanto tempo durou e o resultado.</p>
+<div class="kp"><div><b id="ct-n">—</b><span>operações encerradas</span></div><div><b id="ct-w">—</b><span>com lucro</span></div><div><b id="ct-m">—</b><span>resultado médio por operação</span></div><div><b id="ct-d">—</b><span>tempo típico na posição</span></div></div>
+<div class="fl"><label class="sel"><span>Ativo</span><select id="ct-as"><option value="">Todos</option><option value="BTC">Bitcoin</option><option value="ETH">Ethereum</option><option value="NEAR">NEAR</option><option value="OURO">Ouro</option></select></label>
+<label class="sel"><span>Tempo gráfico</span><select id="ct-tf"><option value="">Todos</option><option value="1">1m</option><option value="5">5m</option><option value="15">15m</option><option value="60">1h</option><option value="240">4h</option><option value="1440">1D</option></select></label></div>
+<div class="tw"><table class="stack"><thead><tr><th>Compra (bom momento)</th><th>Ativo</th><th class="n">Preço de compra</th><th>Venda (momento ruim)</th><th class="n">Preço de venda</th><th class="n">Tempo na posição</th><th class="n">Resultado</th></tr></thead><tbody id="ct-b"></tbody></table></div>
+<p class="warn">Os preços são simulados e o histórico recomeça a cada visita: a carteira só vira um registro real quando a cotação ao vivo for ligada. A simulação puxa o preço de volta para o valor de referência, o que favorece esta regra de comprar barato e vender caro; no mercado real o resultado seria diferente. Não inclui taxas. Não é recomendação de investimento.</p>
+<div class="act"><button type="button" id="ct-close">Fechar</button></div>
+</div>
+</dialog>
 <dialog id="radar" aria-labelledby="rz-t">
 <div class="rz" tabindex="-1" autofocus>
 <p class="k">Radar de fundo e topo · leitura de 05/12/2026</p>
@@ -435,9 +473,20 @@ const fmtP=v=>nf(v,A.d);
 let hist=[],price=P0;
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 function tick(S){const a=ASSETS[S.as],sg=a.dv*Math.sqrt(S.tf/1440)/Math.sqrt(TICKS),k=Math.min(.05,.6/NC);
-  let c=S.c[S.c.length-1];if(!c||c.n>=TICKS){const o=c?c.c:a.p;c={o,h:o,l:o,c:o,n:0};S.c.push(c);if(S.c.length>NC)S.c.shift();}
+  let c=S.c[S.c.length-1];if(!c||c.n>=TICKS){if(c)cartClose(S,c.c);const o=c?c.c:a.p;c={o,h:o,l:o,c:o,n:0};S.c.push(c);if(S.c.length>NC)S.c.shift();}
   const v=c.c*(1+sg*gauss())+(a.p-c.c)*k/TICKS;c.c=v;c.h=Math.max(c.h,v);c.l=Math.min(c.l,v);c.n++;}
-function series(as,tf){const key=as+'|'+tf;if(!SERIES[key]){const S={as,tf,c:[]};for(let i=0;i<NC*TICKS;i++)tick(S);const f=ASSETS[as].p/S.c[S.c.length-1].c;S.c.forEach(c=>{c.o*=f;c.h*=f;c.l*=f;c.c*=f;});SERIES[key]=S;}return SERIES[key];}
+function series(as,tf){const key=as+'|'+tf;if(!SERIES[key]){const S={as,tf,c:[],cl:[],N:0,pos:null};for(let i=0;i<NC*TICKS;i++)tick(S);const f=ASSETS[as].p/S.c[S.c.length-1].c;S.c.forEach(c=>{c.o*=f;c.h*=f;c.l*=f;c.c*=f;});
+    S.cl=S.cl.map(v=>v*f);CART.forEach(t=>{if(t.S===S){t.pe*=f;if(t.px)t.px*=f;}});SERIES[key]=S;}return SERIES[key];}
+/* ---------- Carteira de resultados: cada vez que uma vela fecha, em cada ativo e tempo gráfico, o app lê o gráfico.
+   Regra (a mesma lógica do anti-FOMO: comprar quando está esticado para baixo, vender quando está esticado para cima):
+   nota = média de (50 − IFR14)/20 e da posição nas Bandas de Bollinger invertida, de −1 a +1.
+   Nota ≥ +0,6 → "bom momento para compra": abre uma compra no fechamento da vela.
+   Nota ≤ −0,6 → "momento ruim para compra": encerra a compra aberta no fechamento da vela. ---------- */
+const CART=[],CTH=.6;
+function cartScore(a){if(a.length<30)return 0;const r=rsi(a,14)[a.length-1],w=a.slice(-20),mu=w.reduce((s,v)=>s+v,0)/20,d=Math.sqrt(w.reduce((s,v)=>s+(v-mu)**2,0)/20)||1,b=(a[a.length-1]-mu)/(2*d),k=(v)=>Math.max(-1,Math.min(1,v));return (k((50-r)/20)+k(-b))/2;}
+function cartClose(S,close){S.N++;S.cl.push(close);if(S.cl.length>40)S.cl.shift();const sc=cartScore(S.cl);
+  if(!S.pos&&sc>=CTH){S.pos={S,as:S.as,tf:S.tf,ne:S.N,pe:close,se:sc};CART.push(S.pos);}
+  else if(S.pos&&sc<=-CTH){S.pos.nx=S.N;S.pos.px=close;S.pos=null;}}
 function useSeries(){A=ASSETS[AS];cur_s=series(AS,TF);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];
   document.getElementById('lpair').textContent=A.pair;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'.');}
 function step(){tick(cur_s);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];}
@@ -518,7 +567,9 @@ function drawSpark(now){now=now||performance.now();
   const c=(price/A.p-1)*100,lc=document.getElementById('lc');lc.textContent=(c>=0?'▲ +':'▼ −')+nf(Math.abs(c),2)+'% desde o retrato';lc.style.color=c>=0?'var(--ok)':'var(--bad)';
 }
 drawSpark();
-setInterval(()=>{if(!RM.matches)step();},1000);
+/* todas as combinações de ativo e tempo gráfico andam juntas, para a carteira registrar os sinais de todas */
+Object.keys(ASSETS).forEach(as=>[1,5,15,60,240,1440].forEach(tf=>series(as,tf)));
+setInterval(()=>{Object.values(SERIES).forEach(tick);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];},1000);
 (function sparkLoop(now){drawSpark(now);requestAnimationFrame(sparkLoop);})(performance.now());
 
 /* ---------- Temas e gráficos ---------- */
@@ -650,6 +701,31 @@ function charts(id,B){
   }
   return {S,L,HS};
 }
+
+/* ---------- Carteira de resultados: tela ---------- */
+(function(){const dl=document.getElementById('cart'),tb=document.getElementById('ct-b'),fa=document.getElementById('ct-as'),ft=document.getElementById('ct-tf'),sum=document.getElementById('cart-sum');
+  const TFN={1:'1m',5:'5m',15:'15m',60:'1h',240:'4h',1440:'1D'};
+  /* o gráfico simulado anda mais rápido que o relógio: a data de cada vela é contada para trás a partir de agora, uma vela por tempo gráfico */
+  const when=(t,n)=>{const d=new Date(Date.now()-(t.S.N-n)*t.tf*60000),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(t.tf>=1440?'/'+d.getFullYear():' '+z(d.getHours())+':'+z(d.getMinutes()));};
+  const dur=m=>m<60?Math.round(m)+' min':m<1440?nf(m/60,m<600?1:0)+' h':nf(m/1440,m<14400?1:0)+' dias';
+  const pf=v=>(v>=0?'+':'−')+nf(Math.abs(v)*100,2)+'%';
+  const ret=t=>(t.px||t.S.c[t.S.c.length-1].c)/t.pe-1;
+  function stats(L){const done=L.filter(t=>t.px),w=done.filter(t=>t.px>t.pe).length,m=done.length?done.reduce((s,t)=>s+ret(t),0)/done.length:0,ds=done.map(t=>(t.nx-t.ne)*t.tf).sort((a,b)=>a-b);return {done,w,m,dm:ds.length?ds[ds.length>>1]:0};}
+  function render(){const L=CART.filter(t=>(!fa.value||t.as===fa.value)&&(!ft.value||t.tf==ft.value)),st=stats(L);
+    document.getElementById('ct-n').textContent=st.done.length;document.getElementById('ct-w').textContent=st.done.length?st.w+' de '+st.done.length:'—';
+    const m=document.getElementById('ct-m');m.textContent=st.done.length?pf(st.m):'—';m.style.color=st.m>=0?'var(--ok)':'var(--bad)';document.getElementById('ct-d').textContent=st.done.length?dur(st.dm):'—';
+    tb.textContent='';if(!L.length){tb.innerHTML='<tr><td colspan="7" class="empty">Nenhum sinal ainda neste filtro.</td></tr>';return;}
+    L.slice().sort((a,b)=>(a.S.N-a.ne)*a.tf-(b.S.N-b.ne)*b.tf).forEach(t=>{const tr=document.createElement('tr'),r=ret(t),A=ASSETS[t.as],cells=[
+      ['Compra (bom momento)',when(t,t.ne)],['Ativo',t.as+' · '+TFN[t.tf]],['Preço de compra',nf(t.pe,A.d),'n'],['Venda (momento ruim)',t.px?when(t,t.nx):''],
+      ['Preço de venda',t.px?nf(t.px,A.d):'agora '+nf(t.S.c[t.S.c.length-1].c,A.d),'n'],['Tempo na posição',dur(((t.px?t.nx:t.S.N)-t.ne)*t.tf),'n'],['Resultado',pf(r),'n '+(r>=0?'g':'r')]];
+      cells.forEach(c=>{const td=document.createElement('td');td.dataset.l=c[0];if(c[2])td.className=c[2];if(c[0]==='Venda (momento ruim)'&&!t.px){const s=document.createElement('span');s.className='op';s.textContent='em aberto';td.appendChild(s);}else td.textContent=c[1];tr.appendChild(td);});tb.appendChild(tr);});}
+  function head(){const st=stats(CART);sum.innerHTML='';const a=document.createElement('span');a.className=st.m>=0?'g':'r';a.textContent=pf(st.m);
+    sum.append(st.done.length+' feitas · ',a);sum.title=st.done.length+' operações encerradas, resultado médio '+pf(st.m)+', '+CART.filter(t=>!t.px).length+' em aberto';}
+  head();setInterval(()=>{head();if(dl.open)render();},2000);
+  fa.addEventListener('change',render);ft.addEventListener('change',render);
+  document.getElementById('cart-open').addEventListener('click',()=>{fa.value=AS;ft.value='';render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
+  document.getElementById('ct-close').addEventListener('click',()=>dl.close());dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
+})();
 
 /* ---------- Radar de fundo e topo: os 4 sinais de fundo do Painel de Decisão e 4 sinais de topo, com o estado de 05/12/2026 ---------- */
 (function(){const FUNDO=[['ETFs voltam a receber dinheiro','Vários dias seguidos de entradas nos fundos de Bitcoin mostram que os grandes investidores voltaram a comprar.',0,'Ainda não'],
@@ -1148,7 +1224,7 @@ const LIVEP={
  'Custo dos compradores recentes':p=>[vsRef(p,REF.sth),cl(-(REF.sth-p)/REF.sth*1.35,-1,1)],
  'Preço vs custo médio da Strategy':p=>[vsRef(p,REF.mstr),p<REF.mstr?-0.3:0.2]};
 const LS=series('BTC',1);let LP=AS==='BTC'?price:LS.c[LS.c.length-1].c,SC=null,SCH=[],agT0=0,lastSnap=null;
-setInterval(()=>{if(cur_s!==LS)tick(LS);LP=AS==='BTC'?price:LS.c[LS.c.length-1].c;},1000);
+setInterval(()=>{LP=AS==='BTC'?price:LS.c[LS.c.length-1].c;},1000);
 function chartSignals(){const a=LS.c.map(c=>c.c),n=a.length,r=rsi(a,14)[n-1],last=a[n-1];
   const e=(k)=>{const m=2/(k+1);let v=a[0];return a.map(x=>v=x*m+v*(1-m));},m12=e(12),m26=e(26),mac=m12.map((v,i)=>v-m26[i]);
   let sg=mac[0];const sgl=mac.map(x=>sg=x*.2+sg*.8),hst=mac[n-1]-sgl[n-1];
