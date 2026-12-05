@@ -35,6 +35,35 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ni b{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--bg);background:var(--amber);border-radius:3px;padding:1px 6px;box-shadow:0 0 10px rgba(255,181,71,.6)}
 .ni span{color:#ffe2b3}
 .live{border:1px solid var(--line);border-radius:10px;background:rgba(12,20,38,.85);padding:10px 14px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;position:relative;overflow:hidden}
+.live{grid-template-columns:auto minmax(0,1fr) minmax(280px,340px)}
+.agir{border-left:1px solid var(--line);padding-left:16px;display:flex;flex-direction:column;gap:6px}
+.agir h2{margin:0;font-family:var(--display);font-weight:600;font-size:15px;color:var(--fg)}
+.ag-top{display:flex;align-items:center;gap:10px}
+.ag-dot{width:12px;height:12px;border-radius:50%;flex:none}
+.ag-z{font-family:var(--display);font-weight:600;font-size:24px;line-height:1}
+.ag-n{margin-left:auto;font-family:var(--mono);font-size:22px;color:var(--fg)}.ag-n small{font-size:11px;color:var(--muted)}
+.ag-t{margin:0;font-size:12.5px;color:#c9d4ec}.ag-t b{color:var(--fg)}
+.ag-bar{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,#ff5d6c 0 40%,#f2c14e 40% 60%,#3ddc97 60% 100%);margin-top:4px}
+.ag-mk{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px #050913}
+.ag-sc{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.ag-ft{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.ag-ft button{font:inherit;font-size:11.5px;color:var(--accent);background:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+.ag-ft button:hover{border-color:var(--accent)}
+#agdlg{max-width:min(760px,94vw);max-height:86vh;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;background:#0a1222;color:var(--fg)}
+#agdlg::backdrop{background:rgba(2,5,12,.75)}
+.dh{position:sticky;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 18px;background:#0a1222;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font-family:var(--display);font-size:18px}.dh p{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+.dh button{font:inherit;color:var(--fg);background:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+#ag-list{padding:6px 18px 18px}
+#ag-list h3{margin:14px 0 6px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+#ag-list ul{list-style:none;margin:0;padding:0}
+#ag-list li{display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;padding:7px 0;border-top:1px solid rgba(29,42,72,.6);font-size:13px}
+#ag-list .tn{color:var(--fg)}#ag-list .tr{grid-row:1;grid-column:2;font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;align-self:center}
+#ag-list .ts{grid-row:1;grid-column:3;font-family:var(--mono);font-size:12px;text-align:right}
+#ag-list .tv{grid-column:1/-1;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+#ag-list .tw{grid-column:1/-1;font-size:12px;color:#aab6d3}
+#ag-list li.p .ts{color:var(--ok)}#ag-list li.n .ts{color:var(--bad)}#ag-list li.z .ts{color:var(--amber)}
+#ag-list li.w{opacity:.5}#ag-list li.w .ts{color:var(--muted);font-size:10.5px}
 .live .lv{display:flex;flex-direction:column;gap:2px;min-width:150px}
 .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .big{font-family:var(--mono);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--fg)}
@@ -89,7 +118,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 @media (max-width:520px){
   .main{grid-template-columns:1fr}
   .side.l,.side.r{grid-row:auto}
-  .live{grid-template-columns:1fr}
+  .live{grid-template-columns:1fr}.agir{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
   .stage{min-height:400px}
   .cl{font-size:10px}.csub{font-size:12.5px;bottom:50px}
 }
@@ -112,7 +141,19 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <span class="sim" title="Esta página não tem acesso a cotações ao vivo">Simulação</span>
 </div>
 <canvas id="spark" role="img" aria-label="Gráfico simulado do preço do Bitcoin oscilando a partir de 43.700 dólares"></canvas>
+<section class="agir" id="agir" aria-label="Devo agir agora?">
+<h2>Devo agir agora?</h2>
+<div class="ag-top"><span class="ag-dot" id="ag-dot"></span><span class="ag-z" id="ag-z">—</span><span class="ag-n"><span id="ag-n">—</span><small> /100</small></span></div>
+<p class="ag-t" id="ag-t"></p>
+<div class="ag-bar" role="img" aria-label="Escala de 0 a 100: aguarde até 40, neutro de 40 a 60, compre acima de 60"><span class="ag-mk" id="ag-mk"></span></div>
+<div class="ag-sc"><span>0 · Aguarde</span><span>Neutro</span><span>Compre · 100</span></div>
+<div class="ag-ft"><span id="ag-c"></span><button type="button" id="ag-open">Ver os 100 indicadores</button></div>
+</section>
 </div>
+<dialog id="agdlg" aria-labelledby="agdlg-t">
+<div class="dh"><div><h2 id="agdlg-t">Os 100 indicadores do termômetro</h2><p>Cada um vai de −100 (aguarde) a +100 (compre), com peso pela força da evidência: A = 3, B = 2, C = 1. A nota de 0 a 100 é a média ponderada dos que têm leitura no retrato de 05/12/2026. Os demais ficam esperando dado ao vivo e não recebem valor inventado. Nos nossos testes, nenhum indicador previu sozinho a direção do preço: use como termômetro, não como ordem. Não é recomendação de investimento.</p></div><button type="button" id="ag-close">Fechar</button></div>
+<div id="ag-list"></div>
+</dialog>
 
 <div class="main">
 <ul class="side l" id="side-l" aria-label="Temas de mercado"></ul>
@@ -628,6 +669,86 @@ float tw=0.7+0.3*sin(uTime*(1.0+aB.y*2.0)+aB.y*60.0)*uMotion;vC=aColor;vA=min(1.
 }
 try{G=init3DFigure();}catch(e){console.warn(e);G=null;document.getElementById('gl').hidden=true;}
 resize();
+
+/* ---------- Devo agir agora? Termômetro de 0 a 100 cruzando os 100 indicadores mais promissores ----------
+   Cada indicador dá um sinal de −1 (aguarde) a +1 (compre) e tem peso pela força da evidência:
+   A = confirmado em teste fora da amostra ou na literatura mais rigorosa (3), B = evidência moderada (2), C = evidência fraca (1).
+   Só entram na nota os indicadores com leitura no retrato de 05/12/2026; os outros aguardam dado ao vivo e não recebem valor inventado. */
+const IND=[
+ // Tendência
+ ['Preço vs média de 200 dias','Tendência','A','43,7 mil vs 72 mil · abaixo',-1,'Abaixo da média longa, a tendência é de baixa. Seguir a tendência foi a regra que mais reduziu as quedas nos nossos testes.'],
+ ['Regra de tendência da pesquisa','Tendência','A','fora do mercado',-1,'A regra validada manda ficar de fora enquanto o preço estiver abaixo da média.'],
+ ['Preço vs média de 200 semanas','Tendência','A','43,7 mil vs 66 mil · abaixo',0.8,'Abaixo da média de 200 semanas é raro e, no histórico, coincidiu com fundos de ciclo.'],
+ ['Distância do topo histórico','Tendência','B','−65,4%',0.5,'Quedas acima de 60% já marcaram zonas de acumulação, mas podem se aprofundar.'],
+ ['Cruzamento das médias de 50 e 200 dias','Tendência','B',null],['Média de 20 semanas','Tendência','B',null],['Canal de Donchian de 20 dias','Tendência','B',null],
+ ['Máxima e mínima de 52 semanas','Tendência','B',null],['Inclinação da média de 200 dias','Tendência','B',null],['Retorno de 12 meses','Tendência','A',null],
+ ['ADX (força da tendência)','Tendência','C',null],['Nuvem de Ichimoku diária','Tendência','C',null],['Supertrend semanal','Tendência','C',null],['Média de 21 semanas exponencial','Tendência','C',null],
+ // Momento
+ ['Variação em 24 horas','Momento','B','−17,3%',-1,'Queda forte e recente: o mercado ainda está sendo vendido.'],
+ ['Variação em 7 dias','Momento','B','−24,1%',-1,'A semana inteira foi de venda.'],
+ ['Ethereum em 24 horas (apetite a risco)','Momento','C','−14,8%',-0.6,'As outras criptos também caem: falta apetite a risco.'],
+ ['IFR de 14 dias','Momento','C',null],['IFR semanal','Momento','B',null],['MACD diário','Momento','C',null],['Estocástico','Momento','C',null],
+ ['Taxa de mudança de 30 dias','Momento','B',null],['Força relativa BTC vs ações','Momento','C',null],['Força relativa BTC vs ouro','Momento','C',null],
+ // Volatilidade
+ ['Faixa de oscilação calibrada (pesquisa)','Volatilidade','A','±4,2% em 80% dos dias',0,'Mede o tamanho do movimento, não o lado. Serve para o tamanho da posição, não para a direção.'],
+ ['Cauda sísmica (pesquisa)','Volatilidade','A',null],['ATR de 14 dias','Volatilidade','B',null],['Volatilidade realizada de 30 dias','Volatilidade','B',null],
+ ['Volatilidade implícita (DVOL)','Volatilidade','B',null],['Largura das Bandas de Bollinger','Volatilidade','C',null],['Volatilidade da volatilidade','Volatilidade','C',null],['Prêmio de risco de variância','Volatilidade','C',null],
+ // On-chain
+ ['Preço médio do mercado (MVRV)','On-chain','A','43,7 mil vs 52,5 mil · abaixo',0.6,'Preço abaixo do custo médio de todo o mercado historicamente foi zona de valor.'],
+ ['Custo dos holders antigos','On-chain','B','43,7 mil vs 47,9 mil · abaixo',0.6,'Até os investidores de longo prazo estão no prejuízo: típico de capitulação.'],
+ ['Custo dos compradores recentes','On-chain','B','43,7 mil vs 69,7 mil · abaixo',-0.5,'Quem comprou nos últimos meses está no prejuízo e tende a vender nas altas.'],
+ ['NUPL (lucro ou prejuízo latente)','On-chain','A',null],['SOPR','On-chain','B',null],['SOPR ajustado','On-chain','B',null],['Múltiplo de Puell','On-chain','B',null],
+ ['Hash ribbons','On-chain','B',null],['Dificuldade de mineração','On-chain','C',null],['Reservas nas corretoras','On-chain','B',null],['Fluxo líquido para corretoras','On-chain','B',null],
+ ['Endereços ativos','On-chain','C',null],['Oferta parada há mais de 1 ano','On-chain','B',null],['Dormência (CDD)','On-chain','C',null],['Reserve Risk','On-chain','B',null],
+ ['RHODL','On-chain','B',null],['NVT','On-chain','C',null],['Stablecoins nas corretoras (SSR)','On-chain','B',null],['Acúmulo das baleias','On-chain','C',null],['Custo de produção dos mineradores','On-chain','B',null],['Lucro realizado','On-chain','C',null],
+ // Derivativos
+ ['Liquidações em 24h (proporção de comprados)','Derivativos','B','US$ 3,7 bi · 85% comprados',0.3,'Uma limpeza grande de apostas alavancadas na alta costuma tirar pressão vendedora depois.'],
+ ['Taxa de financiamento','Derivativos','B',null],['Interesse em aberto','Derivativos','B',null],['Base dos futuros da CME','Derivativos','B',null],['Razão put/call','Derivativos','C',null],
+ ['Skew de 25 delta','Derivativos','B',null],['Razão long/short','Derivativos','C',null],['Alavancagem estimada','Derivativos','B',null],['Prêmio da Coinbase','Derivativos','C',null],
+ ['Volume de opções','Derivativos','C',null],['Vencimentos de opções','Derivativos','C',null],['Base do contrato perpétuo','Derivativos','C',null],
+ // Fluxo
+ ['Fluxo dos ETFs no mês','Fluxo','A','novembro: −US$ 6,2 bi',-1,'Maior resgate desde a criação dos ETFs: grandes investidores saindo.'],
+ ['Fluxo dos ETFs no último dia','Fluxo','B','2/12: +US$ 0,19 bi',0.2,'Uma pequena entrada, antes do choque do alerta quântico.'],
+ ['Preço vs custo médio da Strategy','Fluxo','C','43,7 mil vs 75,4 mil · abaixo',-0.3,'A maior tesouraria corporativa está no prejuízo, o que alimenta medo de venda forçada.'],
+ ['Emissão de stablecoins','Fluxo','B',null],['Compras de tesourarias corporativas','Fluxo','C',null],['Volume à vista','Fluxo','C',null],['Profundidade do livro de ofertas','Fluxo','C',null],
+ ['Prêmio na Coreia (Kimchi)','Fluxo','C',null],['Fluxo dos mineradores','Fluxo','C',null],['Fluxo do GBTC','Fluxo','C',null],
+ // Sentimento
+ ['Medo e ganância','Sentimento','B','9 de 100 · medo extremo',0.8,'Medo extremo costuma aparecer perto de fundos, mas não marca o dia da virada.'],
+ ['Alerta quântico (notícia)','Sentimento','C','NSA e CISA pedem migração',-0.5,'Notícia nova que assusta quem guarda moedas antigas.'],
+ ['Buscas no Google','Sentimento','C',null],['Volume nas redes sociais','Sentimento','C',null],['Dominância do Bitcoin','Sentimento','B',null],
+ ['Sentimento das notícias','Sentimento','C',null],['Índice de temporada das altcoins','Sentimento','C',null],['Posição do varejo','Sentimento','C',null],
+ // Macro
+ ['Treasury de 10 anos','Macro','A','5,08% · máxima de 2 semanas',-0.8,'Juros longos altos tiram dinheiro de ativos de risco.'],
+ ['Expectativa de juros do Fed','Macro','A','alta de 0,25 em 9/12',-0.8,'O mercado espera mais juros, o que pesa sobre o Bitcoin.'],
+ ['Dólar (DXY)','Macro','A','máxima em 21 meses',-0.7,'Dólar forte costuma andar junto com Bitcoin fraco.'],
+ ['Iene (USD/JPY)','Macro','B','161 · risco de intervenção',-0.3,'Uma intervenção do Japão pode desmontar operações alavancadas no mundo todo.'],
+ ['Petróleo','Macro','B','+5% com Ormuz',-0.4,'Petróleo caro reforça a inflação e adia cortes de juros.'],
+ ['Ouro','Macro','C','em queda',-0.3,'Até o ouro cai: sinal de falta de liquidez, não de troca de proteção.'],
+ ['Ações de inteligência artificial','Macro','B','recuando',-0.4,'O Bitcoin tem andado junto com as ações de tecnologia.'],
+ ['Emprego nos EUA','Macro','C','mais fraco que o esperado',0.2,'Emprego fraco pode trazer cortes de juros mais à frente.'],
+ ['Liquidez global (M2)','Macro','A',null],['Balanço do Fed','Macro','B',null],['Spread de crédito high yield','Macro','B',null],['VIX','Macro','B',null],
+ ['Curva de juros 2 e 10 anos','Macro','C',null],['Inflação (CPI)','Macro','B',null],['Índice de condições financeiras','Macro','B',null],['Juros reais','Macro','B',null],['Correlação com a Nasdaq','Macro','C',null]];
+const TW={A:3,B:2,C:1};
+const withData=IND.filter(x=>x[3]!=null&&x[4]!==0),sw=withData.reduce((a,x)=>a+TW[x[2]],0),ss=withData.reduce((a,x)=>a+TW[x[2]]*x[4],0);
+const SCORE=Math.round(50+50*ss/sw),NEG=withData.filter(x=>x[4]<0).length,POS=withData.filter(x=>x[4]>0).length,READ=IND.filter(x=>x[3]!=null).length;
+const ZONE=SCORE<40?['Aguarde','#ff5d6c']:SCORE<=60?['Neutro','#f2c14e']:['Compre','#3ddc97'];
+(function(){const el=document.getElementById('agir');
+  el.querySelector('#ag-z').textContent=ZONE[0];el.querySelector('#ag-dot').style.background=ZONE[1];el.querySelector('#ag-dot').style.boxShadow='0 0 12px '+ZONE[1];
+  el.querySelector('#ag-n').textContent=SCORE;el.querySelector('#ag-mk').style.left=SCORE+'%';
+  el.querySelector('#ag-t').innerHTML='<b>'+NEG+'</b> de <b>'+withData.length+'</b> sinais negativos e <b>'+POS+'</b> positivos. Nota: <b>'+SCORE+'</b> de 100.';
+  el.querySelector('#ag-c').textContent=READ+' de '+IND.length+' indicadores com leitura no retrato de 05/12';
+  const dl=document.getElementById('agdlg'),list=document.getElementById('ag-list');
+  const cats=[...new Set(IND.map(x=>x[1]))];
+  cats.forEach(c=>{const h=document.createElement('h3');h.textContent=c;list.appendChild(h);const ul=document.createElement('ul');
+    IND.filter(x=>x[1]===c).forEach(x=>{const li=document.createElement('li');const has=x[3]!=null;li.className=has?(x[4]>0?'p':x[4]<0?'n':'z'):'w';
+      const s=has?(x[4]===0?'não direcional':(x[4]>0?'+':'−')+Math.round(Math.abs(x[4])*100)):'aguardando dado ao vivo';
+      li.innerHTML='<span class="tn"></span><span class="tr">'+x[2]+'</span><span class="tv"></span><span class="ts">'+s+'</span>'+(has?'<span class="tw"></span>':'');
+      li.querySelector('.tn').textContent=x[0];li.querySelector('.tv').textContent=has?x[3]:'—';if(has)li.querySelector('.tw').textContent=x[5];ul.appendChild(li);});
+    list.appendChild(ul);});
+  document.getElementById('ag-open').addEventListener('click',()=>{if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
+  document.getElementById('ag-close').addEventListener('click',()=>dl.close?dl.close():dl.removeAttribute('open'));
+  dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
+})();
 </script>
 </body>
 </html>
