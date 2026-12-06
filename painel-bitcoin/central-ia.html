@@ -177,9 +177,9 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ag-pan{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:12.5px;color:#ffe2b3;background:rgba(255,181,71,.1);border:1px solid rgba(255,181,71,.55);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
 .ag-pan:hover{background:rgba(255,181,71,.18)}.ag-pan b{color:var(--amber)}
 .ag-pan[hidden],.ag-fomo[hidden]{display:none}
-.ag-cat{margin:6px 0 8px;font-size:12.5px;color:#c9d4ec}.ag-cat p{margin:0 0 4px}.ag-cat b.up{color:var(--ok)}.ag-cat b.dn{color:var(--bad)}
-.ag-cat .vol{white-space:nowrap;font-family:var(--mono);font-size:11.5px;padding:0 6px;border-radius:999px;border:1px solid currentColor}.ag-cat .v-alta{color:var(--bad)}.ag-cat .v-moderada{color:#ff9f43}.ag-cat .v-baixa{color:var(--ok)}
-.ag-cat .bo{color:#ffe2b3}.ag-cat .tp{color:var(--muted);font-size:12px}.ag-cat .tp button{font:inherit;font-size:12px;color:#ffe2b3;background:rgba(255,181,71,.08);border:1px solid rgba(255,181,71,.35);border-radius:999px;padding:2px 8px;margin:2px 0;cursor:pointer}
+.ag-cat{margin:6px 0 8px;border-color:rgba(255,181,71,.35)}.ag-cat .track{padding:6px 0;gap:28px}.ag-cat .ci{display:inline-flex;gap:14px;align-items:center;font-size:12.5px;color:#c9d4ec}
+.ag-cat b.up{color:var(--ok)}.ag-cat b.dn{color:var(--bad)}.ag-cat .vol{white-space:nowrap;font-family:var(--mono);font-size:11.5px;padding:0 6px;border-radius:999px;border:1px solid currentColor}.ag-cat .v-alta{color:var(--bad)}.ag-cat .v-moderada{color:#ff9f43}.ag-cat .v-baixa{color:var(--ok)}
+.ag-cat .bo{color:#ffe2b3}.ag-cat button{font:inherit;font-size:12.5px;color:#ffe2b3;background:none;border:0;border-left:1px solid rgba(255,181,71,.35);padding:2px 0 2px 14px;cursor:pointer}.ag-cat button:hover{text-decoration:underline}.ag-cat button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .ag-rad{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:12.5px;color:#cfe9ff;background:rgba(79,195,255,.08);border:1px solid rgba(79,195,255,.45);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
 .ag-rad:hover{background:rgba(79,195,255,.14)}.ag-rad:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .rd{position:relative;width:30px;height:30px;flex:none;border-radius:50%;border:1px solid rgba(79,195,255,.6);background:radial-gradient(circle,rgba(79,195,255,.25) 0 2px,transparent 3px),repeating-radial-gradient(circle,transparent 0 6px,rgba(79,195,255,.25) 6px 7px);overflow:hidden}
@@ -399,7 +399,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <h2>Devo agir agora? <small style="font-weight:400;font-size:11px;color:var(--muted)">· Bitcoin</small></h2>
 <div class="ag-top"><span class="ag-dot" id="ag-dot"></span><span class="ag-z" id="ag-z" aria-live="polite">—</span><span class="ag-d" id="ag-d"></span><span class="ag-n"><span id="ag-n">—</span><small> /100</small></span></div>
 <p class="ag-t" id="ag-t"></p>
-<div class="ag-cat" id="ag-cat"></div>
+<div class="tape ag-cat" id="ag-cat" aria-label="Notícias e rumores na nota"><div class="track" id="ag-ct"></div></div>
 <div class="ag-bar" role="img" aria-label="Escala de 0 a 100: aguarde até 40, neutro de 40 a 60, compre acima de 60"><span class="ag-mk" id="ag-mk"></span></div>
 <div class="ag-sc"><span>0 · Aguarde</span><span>Neutro</span><span>Compre · 100</span></div>
 <canvas class="ag-h" id="ag-h" role="img" aria-label="Nota do termômetro nos últimos 3 minutos"></canvas>
@@ -1587,14 +1587,16 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
     tt.innerHTML='Bitcoin a <b></b>: <b>'+S.neg+'</b> de <b>'+S.wd.length+'</b> sinais negativos e <b>'+S.pos+'</b> positivos.';tt.querySelector('b').textContent='US$ '+nf(S.p);
     catLine(S.cat);drawHist();if(dl.open){const y=dl.scrollTop;renderList(S);dl.scrollTop=y;}}
   const cb=document.getElementById('ag-cat');let catKey='';
-  function catLine(C){const key=[C.pts,C.mode,C.lvl,C.boato,C.top.map(t=>t.i).join()].join('|');if(key===catKey)return;catKey=key;cb.textContent='';
-    const p1=document.createElement('p'),b=document.createElement('b');b.textContent='Notícias e rumores: '+(C.pts>0?'+':C.pts<0?'−':'')+Math.abs(C.pts)+(Math.abs(C.pts)===1?' ponto':' pontos');b.className=C.pts>0?'up':C.pts<0?'dn':'';
-    const v=document.createElement('span');v.className='vol v-'+C.lvl;v.textContent='volatilidade '+C.lvl;
-    p1.append('📰 ',b,' · ',v,' · '+({confirma:'o preço confirma as notícias',contra:'o preço anda contra as notícias: vale o preço',espera:'o preço ainda não reagiu'})[C.mode]+'.');
-    p1.title='Bloco Catalisadores: 7% da nota. Cada notícia pesa pela nota de relevância; rumor vale metade; agenda só mexe na volatilidade; o peso cai pela metade a cada dia; se o preço andar contra as notícias, vale o lado do preço.';cb.appendChild(p1);
-    if(C.boato){const w=document.createElement('p');w.className='bo';w.textContent='⚠ Um rumor positivo já fez o preço subir mais de 5%: cuidado com o "compre no boato, venda no fato".';cb.appendChild(w);}
-    const p2=document.createElement('p');p2.className='tp';p2.append('Mais pesam: ');C.top.forEach((t,j)=>{const x=document.createElement('button');x.type='button';const h=NEWS[t.i][0];x.textContent=(h.length>34?h.slice(0,32).replace(/\s\S*$/,'')+'…':h)+' ('+t.v+')';
-      x.addEventListener('click',()=>{if(window.openNews)window.openNews(t.i);});p2.append(x);if(j<C.top.length-1)p2.append(' ');});cb.appendChild(p2);}
+  const ctk=document.getElementById('ag-ct');
+  function catLine(C){const key=[C.pts,C.mode,C.lvl,C.boato,C.top.map(t=>t.i).join()].join('|');if(key===catKey)return;catKey=key;ctk.textContent='';ctk.style.setProperty('--dur','30s');
+    cb.title='Bloco Catalisadores: 7% da nota. Cada notícia pesa pela nota de relevância; rumor vale metade; agenda só mexe na volatilidade; o peso cai pela metade a cada dia; se o preço andar contra as notícias, vale o lado do preço. Toque numa notícia para abrir.';
+    for(let r=0;r<2;r++){const box=document.createElement('span');box.className='ci';if(r)box.setAttribute('aria-hidden','true');
+      const b=document.createElement('b');b.textContent='📰 Notícias e rumores: '+(C.pts>0?'+':C.pts<0?'−':'')+Math.abs(C.pts)+(Math.abs(C.pts)===1?' ponto':' pontos');b.className=C.pts>0?'up':C.pts<0?'dn':'';
+      const v=document.createElement('span');v.className='vol v-'+C.lvl;v.textContent='volatilidade '+C.lvl;
+      const m=document.createElement('span');m.textContent=({confirma:'o preço confirma as notícias',contra:'o preço anda contra as notícias: vale o preço',espera:'o preço ainda não reagiu'})[C.mode];
+      box.append(b,v,m);if(C.boato){const w=document.createElement('span');w.className='bo';w.textContent='⚠ cuidado com o "compre no boato, venda no fato"';box.append(w);}
+      C.top.forEach(t=>{const x=document.createElement('button');x.type='button';if(r)x.tabIndex=-1;x.textContent=NEWS[t.i][0]+' ('+t.v+'/10)';x.addEventListener('click',()=>{if(window.openNews)window.openNews(t.i);});box.append(x);});
+      ctk.appendChild(box);}}
   function age(){const s=Math.round((Date.now()-agT0)/1000);cc.textContent='Ao vivo · atualizado '+(s<2?'agora':'há '+s+' s')+' · '+READ+' de '+IND.length+' com leitura + 5 do gráfico';}
   update();age();setInterval(update,3000);setInterval(age,1000);
   new ResizeObserver(drawHist).observe(hc);
