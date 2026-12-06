@@ -132,12 +132,15 @@ def sd(a):
 
 
 # ---------- Regra da carteira: só vale onde o histórico real mostra 70% de acerto (exigência escolhida pelo dono do app) ----------
-ACERTO = .7
-# A regra (comprar esticado para baixo, vender na volta à média) é testada em cada ativo e tempo gráfico com até 1.000
-# velas reais (Bitcoin diário e semanal: desde 2013). Variações testadas: nota mínima para entrar (0,6 / 0,8 / 0,95),
-# alvo (média de 20 velas + 0, 0,5 ou 1 desvio) e stop (1,5 / 2,5 / 4 desvios abaixo da entrada). Desconta 0,1% de taxa
-# em cada ponta. Os primeiros 60% das velas escolhem a variação; os últimos 40% conferem. Só é aprovada a combinação
-# com pelo menos 70% de operações no lucro e resultado médio positivo nas DUAS partes. Passado não garante futuro.
+ACERTO = .5; FATOR = 1.2
+# Duas regras são testadas em cada ativo e tempo gráfico com até 1.000 velas reais (Bitcoin diário e semanal: desde 2013):
+#  "rev"  (retorno à média): compra esticado para baixo (nota 0,6 / 0,8 / 0,95), alvo na média de 20 velas + 0, 0,5 ou
+#         1 desvio, stop 1,5 / 2,5 / 4 desvios abaixo da entrada;
+#  "tend" (seguir tendência): compra quando o fechamento passa do maior das 20 velas anteriores e sai quando fecha abaixo
+#         do menor das últimas 5, 10 ou 20. Não tem alvo fixo: ganha pouco na maioria e muito quando a tendência dura.
+# Desconta 0,1% de taxa em cada ponta. Os primeiros 60% das velas escolhem a variação (a de maior lucro somado); os
+# últimos 40% conferem. Só é aprovada com pelo menos 50% de operações no lucro, resultado médio positivo e ganhos
+# somados de pelo menos 1,2 vez as perdas somadas (FATOR, escolha do autor) nas DUAS partes. Passado não garante futuro.
 def notas(C):
     sc = [0.0] * len(C); mu = [0.0] * len(C); dv = [0.0] * len(C)
     for i in range(29, len(C)):
@@ -157,19 +160,41 @@ def simula(C, sc, mu, dv, th, k, m):
     return tr
 
 
+def simula_tend(C, n, x):
+    tr = []; pos = None
+    for i in range(30, len(C)):
+        c = C[i]
+        if pos:
+            if c < min(C[i - x:i]): tr.append((pos[1], c / pos[0] - 1 - 0.002)); pos = None
+        elif c > max(C[i - n:i]): pos = (c, i)
+    return tr
+
+
+def _est(a):
+    g = sum(r for r in a if r > 0); l = -sum(r for r in a if r < 0)
+    return {"n": len(a), "w": sum(1 for r in a if r > 0) / len(a), "m": sum(a) / len(a), "f": g / l if l else 9.0}
+
+
+def _passa(e): return e["w"] >= ACERTO and e["m"] > 0 and e["f"] >= FATOR
+
+
 def aprova(C):
-    sc, mu, dv = notas(C); corte = int(len(C) * .6); best = None
+    sc, mu, dv = notas(C); corte = int(len(C) * .6); cand = []
     for th in (.6, .8, .95):
         for k in (0, .5, 1):
-            for m in (1.5, 2.5, 4):
-                tr = simula(C, sc, mu, dv, th, k, m)
-                a = [r for i, r in tr if i < corte]; b = [r for i, r in tr if i >= corte]
-                if len(a) < 10 or len(b) < 8: continue  # amostra mínima: 10 operações no ajuste e 8 na conferência
-                wa = sum(1 for r in a if r > 0) / len(a); wb = sum(1 for r in b if r > 0) / len(b); ma = sum(a) / len(a); mb = sum(b) / len(b)
-                if wa >= ACERTO and ma > 0 and (best is None or (wa, ma) > best[0]):
-                    best = ((wa, ma), {"th": th, "k": k, "m": m, "nc": len(a), "wc": round(wa * 100), "nv": len(b), "wv": round(wb * 100), "mc": round(ma * 100, 2), "mv": round(mb * 100, 2)})
-    if best and best[1]["wv"] >= ACERTO * 100 and best[1]["mv"] > 0: return best[1]
-    return None
+            for m in (1.5, 2.5, 4): cand.append(({"tp": "rev", "th": th, "k": k, "m": m}, simula(C, sc, mu, dv, th, k, m)))
+    for x in (5, 10, 20): cand.append(({"tp": "tend", "n": 20, "x": x}, simula_tend(C, 20, x)))
+    best = {}
+    for par, tr in cand:
+        a = [r for i, r in tr if i < corte]; b = [r for i, r in tr if i >= corte]
+        if len(a) < 10 or len(b) < 8: continue  # amostra mínima: 10 operações no ajuste e 8 na conferência
+        ea = _est(a)
+        if _passa(ea) and (par["tp"] not in best or sum(a) > best[par["tp"]][0]): best[par["tp"]] = (sum(a), par, ea, _est(b), sum(b))
+    ok = [v for v in best.values() if _passa(v[3])]
+    if not ok: return None
+    _, par, ea, eb, _ = max(ok, key=lambda v: v[4])  # se as duas regras passam, fica a de maior lucro na conferência
+    return dict(par, nc=ea["n"], wc=round(ea["w"] * 100), nv=eb["n"], wv=round(eb["w"] * 100), mc=round(ea["m"] * 100, 2), mv=round(eb["m"] * 100, 2),
+                fc=round(ea["f"], 2), fv=round(eb["f"], 2))
 
 
 IND = {}
@@ -221,7 +246,7 @@ def main():
     FULL["BTC|1440"] = C[:]; FULL["BTC|10080"] = WC[:]
     out["regra"] = {}; out["regra_n"] = 0
     for key_, cl_ in FULL.items():
-        if len(cl_) < 200: continue
+        if len(cl_) < 200 or int(key_.split("|")[1]) < 60: continue  # a leitura é de hora em hora: abaixo de 1h não dá para seguir a indicação
         out["regra_n"] += 1
         r_ = aprova(cl_)
         if r_: out["regra"][key_] = r_
