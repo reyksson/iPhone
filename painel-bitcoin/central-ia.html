@@ -225,7 +225,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .sim{font-size:11px;color:var(--amber);border:1px solid rgba(255,181,71,.5);border-radius:999px;padding:0 8px;align-self:flex-start}
 #spark{width:100%;height:150px;display:block}
 .cc{display:flex;flex-direction:column;gap:8px;min-width:0}
-.tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tr1{display:flex;gap:8px;align-items:center}
 .sel{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .sel select{font:500 12.5px var(--body);letter-spacing:0;text-transform:none;color:var(--fg);background:#0a1222;border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -293,8 +293,9 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
   .live .lv{min-width:0}.big{font-size:22px}.chg{font-size:12px}
   .big{white-space:nowrap}
   .tb{flex-direction:column;align-items:flex-end;gap:6px}
-  #c-tf{display:grid;grid-template-columns:repeat(3,1fr)}#c-tf button{justify-content:center;border-bottom:1px solid var(--line)}
-  #c-tf button:nth-child(3n){border-right:0}#c-tf button:nth-child(n+4){border-bottom:0}
+  .tr1{gap:6px}
+  #c-tf{display:grid;grid-template-columns:repeat(4,1fr)}#c-tf button{justify-content:center;border-bottom:1px solid var(--line)}
+  #c-tf button:nth-child(4n){border-right:0}#c-tf button:nth-child(n+5){border-bottom:0}
   .sel>span{display:none}.sel select{font-size:12px;padding:4px 6px;max-width:130px}
   .seg button{padding:4px 6px;font-size:11px}
   #c-ty button{font-size:0;gap:0;padding:4px 8px}#c-ty svg{width:16px;height:12px}
@@ -331,9 +332,10 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 </div>
 <div class="cc">
 <div class="tb" role="toolbar" aria-label="Opções do gráfico">
-<label class="sel"><span>Ativo</span><select id="c-asset" aria-label="Ativo"><option value="BTC">Bitcoin · BTC</option><option value="ETH">Ethereum · ETH</option><option value="NEAR">NEAR</option><option value="OURO">Ouro</option></select></label>
+<div class="tr1"><label class="sel"><span>Ativo</span><select id="c-asset" aria-label="Ativo"><option value="BTC">Bitcoin · BTC</option><option value="ETH">Ethereum · ETH</option><option value="NEAR">NEAR</option><option value="OURO">Ouro</option></select></label>
+<div class="seg" id="c-ty" role="group" aria-label="Tipo de gráfico"><button type="button" data-v="line" aria-pressed="true"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 10 5 5l3 3 7-7"/></svg>Linha</button><button type="button" data-v="candle"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M4 1v10M11 2v9"/><rect x="2.5" y="3" width="3" height="5"/><rect x="9.5" y="4" width="3" height="4"/></svg>Candles</button></div></div>
 <div class="seg" id="c-tf" role="group" aria-label="Tempo gráfico"><button type="button" data-v="1">1m</button><button type="button" data-v="5">5m</button><button type="button" data-v="15">15m</button><button type="button" data-v="60" aria-pressed="true">1h</button><button type="button" data-v="240">4h</button><button type="button" data-v="1440">1D</button><button type="button" data-v="10080">1S</button></div>
-<div class="seg" id="c-ty" role="group" aria-label="Tipo de gráfico"><button type="button" data-v="line" aria-pressed="true"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 10 5 5l3 3 7-7"/></svg>Linha</button><button type="button" data-v="candle"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M4 1v10M11 2v9"/><rect x="2.5" y="3" width="3" height="5"/><rect x="9.5" y="4" width="3" height="4"/></svg>Candles</button></div>
+
 </div>
 <canvas id="spark" role="img" aria-label="Gráfico simulado do preço do Bitcoin"></canvas>
 </div>
