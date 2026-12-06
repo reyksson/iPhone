@@ -563,6 +563,12 @@ def main():
     except Exception:
         pass
     json.dump(out, open(os.path.join(ROOT, "live.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+    try:
+        import carteira
+        cs = carteira.atualiza(out, os.path.join(ROOT, "carteira.json"), notas)
+        print("carteira: patrimônio R$ %.2f · %d operações · %d leituras" % (cs["patrimonio"], len(cs["ops"]), len(cs["curva"])))
+    except Exception as e:
+        FALHAS.append("carteira: %s" % e)
     print(f"ok: BTC US$ {nf(p)} · {len(IND)} indicadores · {len(out['velas'])} séries · regra aprovada em {len(out['regra'])} de {out['regra_n']} · {len(man)} matérias · falhas: {len(FALHAS)}")
     for f in FALHAS: print("  falha:", f)
 
