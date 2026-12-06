@@ -63,6 +63,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ct .wh::-webkit-scrollbar{display:none}.ct .wh:focus-visible{outline:2px solid var(--ok);outline-offset:2px;border-radius:12px}
 .ct .wh div{height:46px;display:flex;align-items:center;justify-content:center;gap:6px;scroll-snap-align:center;font:500 16px var(--body);color:var(--muted);cursor:pointer;user-select:none;transition:color .15s,transform .15s}
 .ct .wh div small{font-family:var(--mono);font-size:11px;color:var(--muted)}.ct .wh div.on{color:var(--fg);font-weight:700;transform:scale(1.08)}.ct .wh div.on small{color:var(--ok)}
+.ct .rrs{margin:14px 0 0}.ct .rrs .wl{font-family:var(--body);font-size:13px;color:#c9d4ec}
 .ct .wn{margin:6px 0 0;font-size:12px;color:var(--muted)}
 .ct .fl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px}
 .ct .fh{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:7.5em}
@@ -358,6 +359,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <p class="lead">Cada vez que uma vela fecha, o app lê o gráfico de cada ativo e tempo gráfico. Antes de entrar, ele indica <b>a que preço comprar</b>, o <b>alvo</b> e o <b>ponto de saída</b> (stop). Quando o preço chega na entrada, a carteira compra; vende no alvo, no stop ou quando o app diz <b>momento ruim para compra</b>. Aqui fica o histórico: quando foi, a que preço, quanto tempo durou e o resultado.</p>
 <div class="vi"><label for="ct-v">Quanto você investiria em cada operação?</label><output id="ct-vo" for="ct-v"></output>
 <input type="range" id="ct-v" min="0" max="100000" step="500"><div class="vs" aria-hidden="true"><span>R$ 0</span><span>R$ 50 mil</span><span>R$ 100 mil</span></div></div>
+<div class="rrs"><span class="wl" id="ct-rh">Só acompanhar operações com risco × retorno de pelo menos</span><div class="chips" id="ct-rr" role="group" aria-labelledby="ct-rh"></div>
+<p class="wn" id="ct-rn"></p></div>
 <div class="wr"><div><span class="wl" id="ct-ah">Ativo</span><div class="wbx"><div class="wh" id="ct-ca" role="listbox" tabindex="0" aria-labelledby="ct-ah"></div></div></div>
 <div><span class="wl" id="ct-th">Tempo gráfico</span><div class="wbx"><div class="wh" id="ct-ct" role="listbox" tabindex="0" aria-labelledby="ct-th"></div></div></div></div>
 <p class="wn">Gire cada roda (para cima ou para baixo) ou toque nela para ver a próxima opção. Tudo daqui para baixo mostra só o que você escolheu: resultados, histórico e próximas entradas.</p>
@@ -526,6 +529,7 @@ function series(as,tf){const key=as+'|'+tf;if(!SERIES[key]){const S={as,tf,c:[],
    Nota ≥ +0,6 → "bom momento para compra": abre uma compra no fechamento da vela.
    Nota ≤ −0,6 → "momento ruim para compra": encerra a compra aberta no fechamento da vela. ---------- */
 const CART=[],CTH=.6;
+let MINRR=0;try{const v=+localStorage.getItem('rr-min');if([0,1.5,2,2.5,3].includes(v))MINRR=v;}catch(e){}
 /* valor que a pessoa escolhe investir em cada operação (R$); fica guardado só neste navegador */
 let VALOR=10000;try{const v=+localStorage.getItem('valor-inv');if(v>=0&&v<=100000&&localStorage.getItem('valor-inv')!==null)VALOR=v;}catch(e){}
 const brl=v=>'R$ '+nf(Math.round(v)),brs=v=>(v>=0?'+':'−')+'R$ '+nf(Math.abs(Math.round(v)));
@@ -538,11 +542,14 @@ function cartPlan(S){const cl=S.cl,n=cl.length;if(n<30)return null;const cur=cl[
   let lo=cur*Math.exp(-10*sg),hi=cur;if(sc(lo)<CTH)return null;
   if(sc(hi)<CTH)for(let i=0;i<40;i++){const m=(lo+hi)/2;if(sc(m)>=CTH)lo=m;else hi=m;}else lo=hi;
   const E=lo,w=cl.slice(-20),mu=w.reduce((a,v)=>a+v,0)/20,d=Math.sqrt(w.reduce((a,v)=>a+(v-mu)**2,0)/20)||E*sg;
-  const T=Math.max(mu+d,E*(1+2*sg)),SL=E-1.5*d;return {S,as:S.as,tf:S.tf,E,T,SL,nc:Math.max(1,(Math.log(cur/E)/sg)**2),at:S.N};}
-function cartClose(S,close){S.N++;S.cl.push(close);if(S.cl.length>40)S.cl.shift();const sc=cartScore(S.cl),P=S.plan;
-  if(S.pos){const o=S.pos,why=close>=o.T?'alvo':close<=o.SL?'stop':sc<=-CTH?'sinal':'';if(why){o.nx=S.N;o.px=close;o.why=why;S.pos=null;}}
-  else if(P&&close<=P.E){const SL=close<P.SL?close-(P.E-P.SL):P.SL;S.pos={S,as:S.as,tf:S.tf,ne:S.N,pe:close,se:sc,T:P.T,SL,pE:P.E};CART.push(S.pos);}
-  const np=S.pos?null:cartPlan(S);if(np&&P&&!S.pos&&Math.abs(np.E/P.E-1)>.0005)np.prev=P.E;S.plan=np;}
+  const T=Math.max(mu+d,E*(1+2*sg)),SL=E-1.5*d;return {S,as:S.as,tf:S.tf,E,T,SL,rr:Math.round((T-E)/(E-SL)*10)/10,nc:Math.max(1,(Math.log(cur/E)/sg)**2),at:S.N};}
+/* A carteira roda em paralelo para cada risco × retorno mínimo que a pessoa pode escolher (LV): em cada nível, só entra
+   quando a indicação tem pelo menos aquele risco × retorno. Uma mesma operação pode valer para vários níveis (campo lv). */
+const LV=[0,1.5,2,2.5,3];
+function cartClose(S,close){S.N++;S.cl.push(close);if(S.cl.length>40)S.cl.shift();const sc=cartScore(S.cl),P=S.plan;S.pos=S.pos||{};
+  new Set(Object.values(S.pos)).forEach(o=>{const why=close>=o.T?'alvo':close<=o.SL?'stop':sc<=-CTH?'sinal':'';if(why){o.nx=S.N;o.px=close;o.why=why;o.lv.forEach(l=>{if(S.pos[l]===o)delete S.pos[l];});}});
+  if(P&&close<=P.E){const lv=LV.filter(l=>!S.pos[l]&&P.rr>=l);if(lv.length){const SL=close<P.SL?close-(P.E-P.SL):P.SL,o={S,as:S.as,tf:S.tf,ne:S.N,pe:close,se:sc,T:P.T,SL,pE:P.E,rr:P.rr,lv};lv.forEach(l=>S.pos[l]=o);CART.push(o);}}
+  const np=cartPlan(S);if(np&&P&&Math.abs(np.E/P.E-1)>.0005)np.prev=P.E;S.plan=np;}
 function useSeries(){A=ASSETS[AS];cur_s=series(AS,TF);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];
   document.getElementById('lpair').textContent=A.pair;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'.');}
 function step(){tick(cur_s);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];}
@@ -772,26 +779,28 @@ function charts(id,B){
   function chip(box,label,n,on,fn){const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',on);b.textContent=label;if(n!=null){const s=document.createElement('small');s.textContent=n;b.appendChild(s);}b.addEventListener('click',fn);box.appendChild(b);}
   /* roda (wheel picker): lista que gira e para com um item no centro; o item do centro é o escolhido */
   const IH=46;
-  function wheel(box,items,sel,pick){const key=items.map(i=>i.v+':'+i.n).join('|');
+  function wheel(box,items,sel,pick){const key=items.map(i=>i.v).join('|');
+    if(box._key===key)items.forEach((it,i)=>{const m=box.children[i]&&box.children[i].querySelector('small');if(m&&m.textContent!=String(it.n))m.textContent=it.n;});
     if(box._key!==key){box._key=key;box.textContent='';items.forEach((it,i)=>{const d=document.createElement('div');d.setAttribute('role','option');d.id=box.id+'-'+i;d.dataset.v=it.v;d.textContent=it.label;
         if(it.n!=null){const m=document.createElement('small');m.textContent=it.n;d.appendChild(m);}d.addEventListener('click',()=>box.scrollTo({top:((i+1)%items.length)*IH,behavior:RM.matches?'auto':'smooth'}));box.appendChild(d);});
       if(!box._wired){box._wired=1;
         const mark=()=>{const k=Math.max(0,Math.min(box.children.length-1,Math.round(box.scrollTop/IH)));[...box.children].forEach((c,j)=>{c.classList.toggle('on',j===k);c.setAttribute('aria-selected',j===k);});box.setAttribute('aria-activedescendant',box.id+'-'+k);return k;};
         box.addEventListener('scroll',()=>{box._busy=1;mark();clearTimeout(box._t);box._t=setTimeout(()=>{box._busy=0;const c=box.children[mark()];if(c&&c.dataset.v!==String(box._sel))box._pick(c.dataset.v);},160);},{passive:true});
         box.addEventListener('keydown',e=>{const k=Math.round(box.scrollTop/IH)+(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();box.scrollTo({top:k*IH,behavior:'auto'});}});box._mark=mark;}}
-    box._sel=sel;box._pick=pick;if(!box._busy){const i=Math.max(0,items.findIndex(it=>String(it.v)===String(sel)));if(Math.round(box.scrollTop/IH)!==i)box.scrollTop=i*IH;box._mark();}}
+    box._sel=sel;box._pick=pick;if(!box._busy){const i=Math.max(0,items.findIndex(it=>String(it.v)===String(sel)));if(Math.round(box.scrollTop/IH)!==i)box.scrollTop=i*IH;}box._mark();}
   /* só aparecem ativos e tempos gráficos com pelo menos uma operação aberta e encerrada */
-  function wheels(){const done=CART.filter(t=>t.px),as=Object.keys(ASSETS).filter(a=>done.some(t=>t.as===a));if(selA&&!as.includes(selA))selA='';
+  function wheels(){const done=MYC().filter(t=>t.px),as=Object.keys(ASSETS).filter(a=>done.some(t=>t.as===a));if(selA&&!as.includes(selA))selA='';
     wheel(ca,[{v:'',label:'Todos',n:done.length}].concat(as.map(a=>({v:a,label:NAMES[a],n:done.filter(t=>t.as===a).length}))),selA,v=>{selA=v;selT=0;render();});
     const inA=done.filter(t=>!selA||t.as===selA),tfs=TFO.filter(f=>inA.some(t=>t.tf===f));if(selT&&!tfs.includes(selT))selT=0;
     wheel(ct,[{v:0,label:'Todos',n:inA.length}].concat(tfs.map(f=>({v:f,label:TFN[f],n:inA.filter(t=>t.tf===f).length}))),selT,v=>{selT=+v;render();});}
+  const MYC=()=>CART.filter(t=>t.lv.includes(MINRR)),RRN=v=>v?'1 : '+nf(v,1)+' ou mais':'qualquer';
   const keep=t=>(!selA||t.as===selA)&&(!selT||t.tf===selT),scope=()=>(selA?NAMES[selA]:'Todos os ativos')+' · '+(selT?TFN[selT]:'todos os tempos gráficos');
-  function render(){wheels();const L=CART.filter(keep),st=stats(L);
+  function render(){wheels();const L=MYC().filter(keep),st=stats(L);
     document.getElementById('ct-n').textContent=st.done.length;document.getElementById('ct-w').textContent=st.done.length?st.w+' de '+st.done.length:'—';
     const m=document.getElementById('ct-m');m.textContent=st.done.length?pf(st.m):'—';m.style.color=st.m>=0?'var(--ok)':'var(--bad)';document.getElementById('ct-d').textContent=st.done.length?dur(st.dm):'—';
     const tot=st.done.reduce((s,t)=>s+VALOR*ret(t),0),op=L.filter(t=>!t.px),ot=op.reduce((s,t)=>s+VALOR*ret(t),0),h=document.getElementById('ct-hero');h.textContent='';
-    if(st.done.length){h.append(scope()+': com '+brl(VALOR)+' em cada operação, seguindo o app você teria ');const b=document.createElement('b');b.className=tot>=0?'g':'r';b.textContent=(tot>=0?'ganho ':'perdido ')+'R$ '+nf(Math.abs(Math.round(tot)));h.append(b,' nas '+st.done.length+' operações encerradas'+(op.length?', e estaria com '+brs(ot)+' nas '+op.length+' em aberto.':'.'));}
-    else h.textContent=scope()+': ainda não há operações encerradas.';
+    if(st.done.length){h.append(scope()+(MINRR?' · risco × retorno '+RRN(MINRR):'')+': com '+brl(VALOR)+' em cada operação, seguindo o app você teria ');const b=document.createElement('b');b.className=tot>=0?'g':'r';b.textContent=(tot>=0?'ganho ':'perdido ')+'R$ '+nf(Math.abs(Math.round(tot)));h.append(b,' nas '+st.done.length+' operações encerradas'+(op.length?', e estaria com '+brs(ot)+' nas '+op.length+' em aberto.':'.'));}
+    else h.textContent=scope()+(MINRR?' · risco × retorno '+RRN(MINRR):'')+': ainda não há operações encerradas.';
     plans();tb.textContent='';if(!L.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhum sinal ainda neste filtro.</td></tr>';return;}
     L.slice().sort((a,b)=>(a.S.N-a.ne)*a.tf-(b.S.N-b.ne)*b.tf).forEach(t=>{const tr=document.createElement('tr'),r=ret(t),A=ASSETS[t.as],cells=[
       ['Compra (bom momento)',when(t,t.ne)],['Ativo',t.as+' · '+TFN[t.tf]],['Preço de compra',nf(t.pe,A.d),'n'],['Venda',t.px?when(t,t.nx)+' · '+({alvo:'no alvo',stop:'no stop',sinal:'momento ruim'}[t.why]||'momento ruim'):''],
@@ -799,12 +808,12 @@ function charts(id,B){
       cells.forEach(c=>{const td=document.createElement('td');td.dataset.l=c[0];if(c[2])td.className=c[2];if(c[0]==='Venda'&&!t.px){const s=document.createElement('span');s.className='op';s.textContent='em aberto';td.appendChild(s);}else td.textContent=c[1];tr.appendChild(td);});tb.appendChild(tr);});}
   /* próximas entradas: uma por ativo e tempo gráfico sem compra aberta, em ordem do tempo estimado */
   const pb=document.getElementById('ct-pbd');
-  function plans(){const L=Object.values(SERIES).map(S=>S.plan).filter(q=>q&&keep(q)).sort((a,b)=>a.nc*a.tf-b.nc*b.tf);
+  function plans(){const L=Object.values(SERIES).map(S=>S.plan).filter(q=>q&&keep(q)&&q.rr>=MINRR&&!(q.S.pos&&q.S.pos[MINRR])).sort((a,b)=>a.nc*a.tf-b.nc*b.tf);
     document.getElementById('ct-pn').textContent=L.length+(L.length===1?' indicação':' indicações')+' agora';pb.textContent='';
-    if(!L.length){pb.innerHTML='<tr><td colspan="10" class="empty">Nenhuma entrada à vista neste filtro: o preço está longe de um bom momento para compra.</td></tr>';return;}
-    const top=Math.max(...L.map(q=>Math.round((q.T/q.E-1)/(1-q.SL/q.E)*10)/10));
+    if(!L.length){pb.innerHTML='<tr><td colspan="10" class="empty">'+(MINRR?'Nenhuma entrada com risco × retorno de '+RRN(MINRR)+' neste filtro agora.':'Nenhuma entrada à vista neste filtro: o preço está longe de um bom momento para compra.')+'</td></tr>';return;}
+    const top=Math.max(...L.map(q=>q.rr));
     L.forEach(q=>{const A=ASSETS[q.as],cur=q.S.c[q.S.c.length-1].c,g=q.T/q.E-1,l=q.SL/q.E-1,tr=document.createElement('tr');
-      const rr=Math.round(g/-l*10)/10,best=rr>=2||rr>=top,rrs=nf(rr,1);if(best){tr.className='best';tr.style.animationDelay=-(performance.now()%1800)+'ms';}
+      const rr=q.rr,best=rr>=2||rr>=top,rrs=nf(rr,1);if(best){tr.className='best';tr.style.animationDelay=-(performance.now()%1800)+'ms';}
       const cells=[['Ativo',NAMES[q.as]+' · '+TFN[q.tf],'hd'],['Preço agora',nf(cur,A.d),'n hd','cotação neste momento'],['Comprar se cair até',nf(q.E,A.d),'n',(cur<=q.E?'já está no preço: compra no fechamento da vela':pf(q.E/cur-1)+' do preço de agora')],
         ['Risco × retorno','1 : '+rrs,'n rr'+(rr>=2?' g':rr<1.5?' r':''),(rr>=2?'vale a pena: ':rr<1.5?'fraco: ':'razoável: ')+'arrisca R$ 1 para ganhar R$ '+rrs],
         ['Alvo (vender com lucro)',nf(q.T,A.d),'n g',pf(g)+' sobre a compra'],['Lucro esperado',brs(VALOR*g),'n g','se chegar no alvo'],
@@ -815,17 +824,21 @@ function charts(id,B){
         if(c[0]==='Ativo'&&best){const v=document.createElement('span');v.className='rv bt';v.textContent='melhor risco × retorno';td.appendChild(v);}
         if(c[0]==='Atualizada'&&q.prev){const v=document.createElement('span');v.className='rv';v.textContent='revista';v.title='Antes era '+nf(q.prev,A.d);const sm=document.createElement('small');sm.textContent='antes: '+nf(q.prev,A.d);td.append(v,sm);}
         tr.appendChild(td);});pb.appendChild(tr);});}
-  function head(){const st=stats(CART);sum.innerHTML='';const a=document.createElement('span');a.className=st.m>=0?'g':'r';a.textContent=pf(st.m);
-    a.textContent=brs(st.done.reduce((s,t)=>s+VALOR*ret(t),0));sum.append(st.done.length+' feitas · ',a);sum.title=st.done.length+' operações encerradas, resultado médio '+pf(st.m)+', '+CART.filter(t=>!t.px).length+' em aberto';}
+  function head(){const st=stats(MYC());sum.innerHTML='';const a=document.createElement('span');a.className=st.m>=0?'g':'r';a.textContent=pf(st.m);
+    a.textContent=brs(st.done.reduce((s,t)=>s+VALOR*ret(t),0));sum.append(st.done.length+' feitas · ',a);sum.title=st.done.length+' operações encerradas, resultado médio '+pf(st.m)+', '+MYC().filter(t=>!t.px).length+' em aberto';}
   head();setInterval(()=>{head();if(dl.open)render();},2000);
-    const vi=document.getElementById('ct-v'),vo=document.getElementById('ct-vo');vi.value=VALOR;vo.textContent=brl(VALOR);
+    const rrb=document.getElementById('ct-rr'),rrn=document.getElementById('ct-rn');
+  function rrUI(){rrb.textContent='';LV.forEach(l=>chip(rrb,l?'1 : '+nf(l,1):'Qualquer',null,l===MINRR,()=>{MINRR=l;try{localStorage.setItem('rr-min',l);}catch(e){}rrUI();render();head();}));
+    rrn.textContent=MINRR?'O app só entra quando o ganho possível é pelo menos '+nf(MINRR,1).replace(',0','')+' vezes a perda possível. Menos operações, mas cada uma com mais a ganhar do que a perder. Os resultados abaixo mostram como teria sido com essa regra.':'O app entra em toda indicação, seja qual for o risco × retorno.';}
+  rrUI();
+  const vi=document.getElementById('ct-v'),vo=document.getElementById('ct-vo');vi.value=VALOR;vo.textContent=brl(VALOR);
   vi.addEventListener('input',()=>{VALOR=+vi.value;vo.textContent=brl(VALOR);try{localStorage.setItem('valor-inv',VALOR);}catch(e){}render();head();deck.redraw('planos');});
   const mb=document.getElementById('ct-mb'),tw=document.getElementById('ct-tw'),mh=document.getElementById('ct-mh');
   const showH=o=>{tw.hidden=!o;mb.setAttribute('aria-expanded',o);mh.textContent=o?'Esconder histórico ▴':'Ver histórico ▾';if(o)tw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'nearest'});};
   const pbt=document.getElementById('ct-pb'),pw=document.getElementById('ct-pw'),ph=document.getElementById('ct-ph');
   const showP=o=>{pw.hidden=!o;pbt.setAttribute('aria-expanded',o);ph.textContent=o?'Esconder indicações ▴':'Ver indicações ▾';if(o){showH(false);pw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'nearest'});}};
   mb.addEventListener('click',()=>{if(tw.hidden)showP(false);showH(tw.hidden);});pbt.addEventListener('click',()=>showP(pw.hidden));
-  document.getElementById('cart-open').addEventListener('click',()=>{selA=CART.some(t=>t.px&&t.as===AS)?AS:'';selT=0;showH(false);showP(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');render();});
+  document.getElementById('cart-open').addEventListener('click',()=>{selA=MYC().some(t=>t.px&&t.as===AS)?AS:'';selT=0;showH(false);showP(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');render();});
   document.getElementById('ct-close').addEventListener('click',()=>dl.close());dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
 })();
 
