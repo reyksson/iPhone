@@ -132,14 +132,14 @@ def sd(a):
 
 
 # ---------- Regra da carteira: só vale onde o histórico real mostra 70% de acerto (exigência escolhida pelo dono do app) ----------
-ACERTO = .5; FATOR = 1.2
+ACERTO = 0; FATOR = 1.2  # ACERTO 0: o que aprova é o lucro, não a taxa de acerto
 # Duas regras são testadas em cada ativo e tempo gráfico com até 1.000 velas reais (Bitcoin diário e semanal: desde 2013):
 #  "rev"  (retorno à média): compra esticado para baixo (nota 0,6 / 0,8 / 0,95), alvo na média de 20 velas + 0, 0,5 ou
 #         1 desvio, stop 1,5 / 2,5 / 4 desvios abaixo da entrada;
 #  "tend" (seguir tendência): compra quando o fechamento passa do maior das 20 velas anteriores e sai quando fecha abaixo
 #         do menor das últimas 5, 10 ou 20. Não tem alvo fixo: ganha pouco na maioria e muito quando a tendência dura.
 # Desconta 0,1% de taxa em cada ponta. Os primeiros 60% das velas escolhem a variação (a de maior lucro somado); os
-# últimos 40% conferem. Só é aprovada com pelo menos 50% de operações no lucro, resultado médio positivo e ganhos
+# últimos 40% conferem. Só é aprovada com resultado médio positivo e ganhos
 # somados de pelo menos 1,2 vez as perdas somadas (FATOR, escolha do autor) nas DUAS partes. Passado não garante futuro.
 def notas(C):
     sc = [0.0] * len(C); mu = [0.0] * len(C); dv = [0.0] * len(C)

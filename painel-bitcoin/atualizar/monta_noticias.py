@@ -32,3 +32,23 @@ if len(out) < 3:
     print("menos de 3 notícias válidas: noticias.json não foi alterado"); sys.exit(1)
 json.dump({"ts": M["ts"], "itens": out[:16]}, open(os.path.join(R, "noticias.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 print("ok:", len(out[:16]), "notícias")
+
+# ----- Histórico da triangulação: uma linha por leitura, para medir depois se os pilares antecipam lucro -----
+try:
+    L = json.load(open(os.path.join(R, "live.json")))
+    grp = dict(re.findall(r"\['([^']+)','(Tendência|Momento|Volatilidade|On-chain|Derivativos|Fluxo|Sentimento|Macro)'", html[a:html.index("];", a)]))
+    PIL = {"tend": ("Tendência", "Momento"), "onchain": ("On-chain",), "sent": ("Sentimento", "Fluxo", "Derivativos", "Volatilidade"), "macro": ("Macro",)}
+    pil = {}
+    for k, gs in PIL.items():
+        v = [x[1] for n, x in L.get("ind", {}).items() if grp.get(n) in gs and isinstance(x[1], (int, float))]
+        pil[k] = round(sum(v) / len(v), 3) if v else None
+    nt = [(i["dir"] * i["forca"] * (.5 if i["tipo"] == "RUMOR" else 1), i["forca"] * (.5 if i["tipo"] == "RUMOR" else 1)) for i in out[:16] if i["tipo"] != "AGENDA"]
+    pil["noticias"] = round(sum(x for x, _ in nt) / sum(w for _, w in nt), 3) if nt else None
+    hp = os.path.join(R, "historico.json")
+    try: Hs = json.load(open(hp))
+    except Exception: Hs = []
+    Hs = [h for h in Hs if h.get("ts") != L["ts"]] + [{"ts": L["ts"], "px": {k: v.get("p") for k, v in L.get("precos", {}).items()}, "pil": pil, "regra": sorted(L.get("regra", {}))}]
+    json.dump(Hs[-3000:], open(hp, "w"), separators=(",", ":"))
+    print("histórico da triangulação:", len(Hs[-3000:]), "leituras")
+except Exception as e:
+    print("histórico da triangulação não gravado:", e)
