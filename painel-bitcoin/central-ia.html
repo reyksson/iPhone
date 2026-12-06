@@ -384,7 +384,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <span class="lbl" id="lpair">BTC / USD</span>
 <span class="big" id="lp">—</span>
 <span class="chg" id="lc">—</span>
-<span class="sim" title="Esta página não tem acesso a cotações ao vivo">Simulação</span>
+<span class="sim" id="sim" title="Sem dados reais carregados: o gráfico é uma simulação">Simulação</span>
 </div>
 <div class="cc">
 <div class="tb" role="toolbar" aria-label="Opções do gráfico">
@@ -414,7 +414,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 </section>
 <dialog id="cart" aria-labelledby="ct-t">
 <div class="ct" tabindex="-1" autofocus>
-<p class="k">Carteira de resultados · simulação</p>
+<p class="k cart-eb">Carteira de resultados · simulação</p>
 <h2 id="ct-t">Se você seguisse cada sinal do app, como estaria?</h2>
 <p class="lead">Cada vez que uma vela fecha, o app lê o gráfico de cada ativo e tempo gráfico. Antes de entrar, ele indica <b>a que preço comprar</b>, o <b>alvo</b> e o <b>ponto de saída</b> (stop). Quando o preço chega na entrada, a carteira compra; vende no alvo, no stop ou quando o app diz <b>momento ruim para compra</b>. Aqui fica o histórico: quando foi, a que preço, quanto tempo durou e o resultado.</p>
 <div class="vi"><label for="ct-v">Quanto você investiria em cada operação?</label><output id="ct-vo" for="ct-v"></output>
@@ -429,7 +429,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <button type="button" class="nb" id="ct-pb" aria-expanded="false" aria-controls="ct-pw"><b id="ct-pn">—</b><span><strong>Próximas entradas</strong> · o antes de entrar: a que preço comprar, o alvo e onde sair se der errado</span><em id="ct-ph">Ver indicações ▾</em></button>
 <div class="tw pw" id="ct-pw" hidden><p class="pi">Em ordem do que deve acontecer primeiro. A cada vela que fecha, o app refaz a conta: se o mercado mudou, a indicação antiga é <b>substituída</b> pela nova, para você não entrar num preço que já perdeu o sentido. Quando o preço chega na entrada, a indicação sai daqui e vira uma operação no histórico. <b>Risco × retorno</b> compara a perda possível com o ganho possível: 1 : 2 quer dizer arriscar R$ 1 para ganhar R$ 2. As que piscam em verde são as de melhor risco × retorno da lista (e todas com 1 : 2 ou mais).</p><table class="stack"><thead><tr><th>Ativo</th><th class="n">Preço agora</th><th class="n">Comprar se cair até</th><th class="n">Risco × retorno</th><th class="n">Alvo (vender com lucro)</th><th class="n">Lucro esperado</th><th class="n">Sair se cair até (stop)</th><th class="n">Perda se der errado</th><th class="n">Quando pode acontecer</th><th>Atualizada</th></tr></thead><tbody id="ct-pbd"></tbody></table></div>
 <div class="tw" id="ct-tw" hidden><table class="stack"><thead><tr><th>Compra (bom momento)</th><th>Ativo</th><th class="n">Preço de compra</th><th>Venda</th><th class="n">Preço de venda</th><th class="n">Tempo na posição</th><th class="n">Resultado</th><th class="n">Em reais</th></tr></thead><tbody id="ct-b"></tbody></table></div>
-<p class="warn">Os preços são simulados e o histórico recomeça a cada visita: a carteira só vira um registro real quando a cotação ao vivo for ligada. A simulação puxa o preço de volta para o valor de referência, o que favorece esta regra de comprar barato e vender caro; no mercado real o resultado seria diferente. O tempo até cada entrada é só uma estimativa pela oscilação recente; o preço pode nunca chegar lá. Os valores em reais aplicam o % de cada operação ao valor escolhido, sem contar a variação do dólar. Não inclui taxas. Não é recomendação de investimento.</p>
+<p class="warn">Os preços são reais (corretora Bitstamp) e são lidos de hora em hora; entre uma leitura e outra o gráfico fica parado. A cada leitura a carteira é refeita aplicando a regra às velas reais mais recentes de cada tempo gráfico (até 300 velas): é um teste da regra no passado recente, não um registro de operações feitas, e operações mais antigas saem da lista. Se aparecer o selo Simulação no topo, os dados reais não carregaram e os números são simulados. O tempo até cada entrada é só uma estimativa pela oscilação recente; o preço pode nunca chegar lá. Os valores em reais aplicam o % de cada operação ao valor escolhido, sem contar a variação do dólar. Não inclui taxas. Não é recomendação de investimento.</p>
 <div class="act"><button type="button" id="ct-close">Fechar</button></div>
 </div>
 </dialog>
@@ -554,7 +554,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 </div>
 </dialog>
 <dialog id="agdlg" aria-labelledby="agdlg-t">
-<div class="dh"><div><h2 id="agdlg-t">Os 100 indicadores do termômetro</h2><p>Cada um vai de −100 (aguarde) a +100 (compre), com peso pela força da evidência: A = 3, B = 2, C = 1. A nota de 0 a 100 é a média ponderada dos que têm leitura, refeita a cada 3 segundos: os marcados com ● são recalculados com o preço do momento, e cinco sinais curtos vêm do gráfico ao vivo (peso C). Por enquanto o preço ao vivo é uma simulação a partir do retrato de 05/12/2026. Os demais ficam esperando dado ao vivo e não recebem valor inventado. Nos nossos testes, nenhum indicador previu sozinho a direção do preço: use como termômetro, não como ordem. Não é recomendação de investimento.</p></div><button type="button" id="ag-close">Fechar</button></div>
+<div class="dh"><div><h2 id="agdlg-t">Os 100 indicadores do termômetro</h2><p>Cada um vai de −100 (aguarde) a +100 (compre), com peso pela força da evidência: A = 3, B = 2, C = 1. A nota de 0 a 100 é a média ponderada dos que têm leitura. Os marcados com ● vêm de dados reais lidos de hora em hora (preço, derivativos, rede, macro); quando a fonte publica com atraso, a leitura mostra a data do dado. Cinco sinais curtos vêm do gráfico real de 1 minuto (peso C). Os sem ● ainda são do retrato de 05/12/2026, e os que não têm fonte gratuita ficam sem leitura, sem valor inventado. Nos nossos testes, nenhum indicador previu sozinho a direção do preço: use como termômetro, não como ordem. Não é recomendação de investimento.</p></div><button type="button" id="ag-close">Fechar</button></div>
 <div id="ag-list"></div>
 </dialog>
 
@@ -576,7 +576,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 </div>
 
 <div class="tape n" aria-label="Manchetes de impacto mundial"><div class="track" id="news"></div></div>
-<p class="foot">Retrato de 05/12/2026 montado a partir de notícias e agregadores. As faixas de cotações e manchetes não mudam sozinhas, e o gráfico do topo é uma simulação: esta página não tem acesso a cotações ao vivo. Não é recomendação de investimento.</p>
+<p class="foot">Preços, indicadores e manchetes são lidos de hora em hora de fontes públicas (Bitstamp, Deribit, mempool.space, blockchain.info, CoinGecko, bitcoin-data.com, FRED, alternative.me e Google Notícias); não é cotação em tempo real, e entre as leituras os números ficam parados. A classificação das manchetes (fato, rumor, direção e força) é feita por IA e pode errar. Os painéis de cenário mais abaixo ainda usam o retrato de 05/12/2026. Não é recomendação de investimento.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -590,6 +590,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const nf=(v,d=0)=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const P0=43700;
+/* dados reais: live.json (preços, velas, indicadores) e noticias.json são regravados a cada hora por uma tarefa agendada */
+let LIVE=null,NV=0;const NTS=[];
 
 /* ---------- Faixas: cotações e manchetes ---------- */
 const QUOTES=[
@@ -636,12 +638,14 @@ function newsNote(i){const n=NEWS[i],x=NEWS_X[i];let v=n[3]>=1?9:n[3]>=.6?6:3,wh
   if(n[1]==='RUMOR'){v-=2;why.push('rumor sem confirmação: −2');}if(n[1]==='AGENDA'){v+=1;why.push('acontece nos próximos dias: +1');}
   let hasA=false;try{hasA=x[2].some(nm=>{const r=IND.find(y=>y[0]===nm);return r&&r[2]==='A';});}catch(e){}if(hasA){v+=1;why.push('mexe com indicador de evidência forte (A): +1');}
   return {v:Math.max(0,Math.min(10,v)),why};}
-const NEWS_SC=(()=>{let s=0,w=0;NEWS.forEach(n=>{const k=n[1]==='RUMOR'?.5:1;s+=n[2]*n[3]*k;w+=n[3]*k;});return w?s/w:0;})();
-function fillTape(id,items,make,dur){const t=document.getElementById(id);t.style.setProperty('--dur',dur+'s');for(let r=0;r<2;r++)items.forEach(it=>{const e=make(it);if(r)e.setAttribute('aria-hidden','true');t.appendChild(e);});}
-fillTape('quotes',QUOTES,q=>{const s=document.createElement('span');s.className='qi';const a=document.createElement('span');a.className='s';a.textContent=q[0];const b=document.createElement('span');b.textContent=q[1];const c=document.createElement('span');c.className=q[3];c.textContent=q[2];s.append(a,b,c);return s;},55);
-fillTape('news',NEWS,n=>{const s=document.createElement('button');s.type='button';s.className='ni';s.dataset.i=NEWS.indexOf(n);const b=document.createElement('b');b.textContent=n[1];b.className='k-'+n[1].toLowerCase();
+let NEWS_SC=(()=>{let s=0,w=0;NEWS.forEach(n=>{const k=n[1]==='RUMOR'?.5:1;s+=n[2]*n[3]*k;w+=n[3]*k;});return w?s/w:0;})();
+function fillTape(id,items,make,dur){const t=document.getElementById(id);t.textContent='';t.style.setProperty('--dur',dur+'s');for(let r=0;r<2;r++)items.forEach(it=>{const e=make(it);if(r)e.setAttribute('aria-hidden','true');t.appendChild(e);});}
+const mkQuote=q=>{const s=document.createElement('span');s.className='qi';const a=document.createElement('span');a.className='s';a.textContent=q[0];const b=document.createElement('span');b.textContent=q[1];const c=document.createElement('span');c.className=q[3];c.textContent=q[2];s.append(a,b,c);return s;};
+fillTape('quotes',QUOTES,mkQuote,55);
+const mkNews=n=>{const s=document.createElement('button');s.type='button';s.className='ni';s.dataset.i=NEWS.indexOf(n);const b=document.createElement('b');b.textContent=n[1];b.className='k-'+n[1].toLowerCase();
   const t=document.createElement('span');t.textContent=n[0];const i=document.createElement('em');i.className=n[2]>0?'up':'dn';i.textContent=(n[2]>0?'▲ alta':'▼ baixa')+' · '+(n[3]>=1?'forte':n[3]>=.6?'média':'fraca');
-  const m=document.createElement('small');m.textContent='→ '+n[4];s.append(b,t,i,m);s.title='Toque para ver a nota de relevância';s.setAttribute('aria-label',n[1]+': '+n[0]+'. Impacto provável: '+i.textContent+'. Toque para ver detalhes e a nota de relevância.');return s;},140);
+  const m=document.createElement('small');m.textContent='→ '+n[4];s.append(b,t,i,m);s.title='Toque para ver a nota de relevância';s.setAttribute('aria-label',n[1]+': '+n[0]+'. Impacto provável: '+i.textContent+'. Toque para ver detalhes e a nota de relevância.');return s;};
+fillTape('news',NEWS,mkNews,140);
 document.querySelectorAll('#news .ni[aria-hidden]').forEach(e=>e.tabIndex=-1);
 
 /* ---------- Gráfico do topo (simulação) ---------- */
@@ -652,7 +656,7 @@ const TICKS=6,NC=90,SERIES={};let AS='BTC',TF=60,TYPE='line',A=ASSETS.BTC,cur_s=
 const fmtP=v=>nf(v,A.d);
 let hist=[],price=P0;
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
-function tick(S){const a=ASSETS[S.as],sg=a.dv*Math.sqrt(S.tf/1440)/Math.sqrt(TICKS),k=Math.min(.05,.6/NC);
+function tick(S){if(S.real)return;const a=ASSETS[S.as],sg=a.dv*Math.sqrt(S.tf/1440)/Math.sqrt(TICKS),k=Math.min(.05,.6/NC);
   let c=S.c[S.c.length-1];if(!c||c.n>=TICKS){if(c)cartClose(S,c.c);const o=c?c.c:a.p;c={o,h:o,l:o,c:o,n:0};S.c.push(c);if(S.c.length>NC)S.c.shift();}
   const v=c.c*(1+sg*gauss())+(a.p-c.c)*k/TICKS;c.c=v;c.h=Math.max(c.h,v);c.l=Math.min(c.l,v);c.n++;}
 function series(as,tf){const key=as+'|'+tf;if(!SERIES[key]){const S={as,tf,c:[],cl:[],N:0,pos:null};for(let i=0;i<NC*TICKS;i++)tick(S);const f=ASSETS[as].p/S.c[S.c.length-1].c;S.c.forEach(c=>{c.o*=f;c.h*=f;c.l*=f;c.c*=f;});
@@ -823,7 +827,7 @@ function drawSpark(now){now=now||performance.now();
   sx.font='10.5px IBM Plex Sans, sans-serif';sx.fillStyle='#8c9bbd';sx.fillText(t2,15,35);sx.restore();
   const lbl=st.n+': '+(st.s==='sem'?'sem leitura':st.s)+', '+st.t;if(lbl!==lastStudy){lastStudy=lbl;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'. Estudo em destaque: '+lbl+'.');}
   document.getElementById('lp').textContent='US$ '+fmtP(price);
-  const c=(price/A.p-1)*100,lc=document.getElementById('lc');lc.textContent=(c>=0?'▲ +':'▼ −')+nf(Math.abs(c),2)+'% desde o retrato';lc.style.color=c>=0?'var(--ok)':'var(--bad)';
+  const lv=LIVE&&A.v24!=null,c=lv?A.v24:(price/A.p-1)*100,lc=document.getElementById('lc');lc.textContent=(c>=0?'▲ +':'▼ −')+nf(Math.abs(c),2)+(lv?'% em 24 h':'% desde o retrato');lc.style.color=c>=0?'var(--ok)':'var(--bad)';
 }
 drawSpark();
 /* todas as combinações de ativo e tempo gráfico andam juntas, para a carteira registrar os sinais de todas */
@@ -966,7 +970,7 @@ function charts(id,B){
   let selA='',selT=0;const NAMES={BTC:'Bitcoin',ETH:'Ethereum',NEAR:'NEAR',OURO:'Ouro'},TFO=[1,5,15,60,240,1440,10080];
   const TFN={1:'1m',5:'5m',15:'15m',60:'1h',240:'4h',1440:'1D',10080:'1S'};
   /* o gráfico simulado anda mais rápido que o relógio: a data de cada vela é contada para trás a partir de agora, uma vela por tempo gráfico */
-  const when=(t,n)=>{const d=new Date(Date.now()-(t.S.N-n)*t.tf*60000),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(t.tf>=1440?'/'+d.getFullYear():' '+z(d.getHours())+':'+z(d.getMinutes()));};
+  const when=(t,n)=>{const d=new Date((t.S.tl||Date.now())-(t.S.N-n)*t.tf*60000),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(t.tf>=1440?'/'+d.getFullYear():' '+z(d.getHours())+':'+z(d.getMinutes()));};
   const dur=m=>m<60?Math.round(m)+' min':m<1440?nf(m/60,m<600?1:0)+' h':nf(m/1440,m<14400?1:0)+' dias';
   const pf=v=>(v>=0?'+':'−')+nf(Math.abs(v)*100,2)+'%';
   const ret=t=>(t.px||t.S.c[t.S.c.length-1].c)/t.pe-1;
@@ -1547,20 +1551,20 @@ function chartSignals(){const a=LS.c.map(c=>c.c),n=a.length,r=rsi(a,14)[n-1],las
    ['MACD (12, 26, 9)',(hst>=0?'histograma positivo':'histograma negativo'),cl(hst/(dv*.15),-1,1),'Mostra se a força de curto prazo está acelerando para cima ou para baixo.'],
    ['Bandas de Bollinger (20, 2)',b<=-1?'abaixo da banda inferior':b>=1?'acima da banda superior':'dentro das bandas ('+nf(b*100,0)+'%)',cl(-b,-1,1),'Preço colado na banda de baixo costuma voltar ao meio; colado na de cima, também.'],
    ['Estocástico (14)',nf(st,0)+' de 100',cl((50-st)/40,-1,1),'Onde o preço está dentro da faixa recente: perto de 0 é fundo da faixa.'],
-   ['Taxa de mudança (30 períodos)',(roc<0?'−':'+')+nf(Math.abs(roc),2)+'%',cl(roc/1.5,-1,1),'Direção do último meio minuto de mercado simulado.']];}
+   ['Taxa de mudança (30 períodos)',(roc<0?'−':'+')+nf(Math.abs(roc),2)+'%',cl(roc/1.5,-1,1),LIVE?'Variação nas últimas 30 velas de 1 minuto.':'Direção do último meio minuto de mercado simulado.']];}
 /* ---------- Catalisadores: notícias e rumores entram com 7% da nota (escolha do app, não calibrada em teste).
    Regras: cada notícia pesa pela nota de relevância (0–10); rumor vale metade; evento de agenda não mexe na direção
    (o que importa é a surpresa, e o resultado ainda não saiu), só no alerta de volatilidade; o peso cai pela metade a cada dia;
    e o preço é o juiz: se o preço anda contra o que as notícias sugerem, vale o lado do preço, com metade da força. ---------- */
-const RETRATO=Date.UTC(2026,11,5,12),AGENDA_DT={3:Date.UTC(2026,11,9,19)},CAT_W=.07;
+let RETRATO=Date.UTC(2026,11,5,12);const AGENDA_DT={3:Date.UTC(2026,11,9,19)},CAT_W=.07;
 function catalysts(p){const now=Date.now(),age=Math.max(0,(now-RETRATO)/864e5),dec=Math.pow(.5,age),r=p/REF.d24-1;/* reação do preço desde a véspera das notícias (04/12) */let s=0,mx=0,risk=0;
-  const it=NEWS.map((n,i)=>{const v=newsNote(i).v,rel=v/10,k=n[1]==='RUMOR'?.5:1,ag=n[1]==='AGENDA';const d=ag?0:n[2]*rel*k*dec;if(!ag)mx+=rel*k;s+=d;
-    const t=AGENDA_DT[i],rk=ag&&t?(now<t+864e5?rel:rel*Math.pow(.5,(now-t-864e5)/864e5)):rel*dec;risk+=rk;return {i,v,d,rk};});
+  const it=NEWS.map((n,i)=>{const v=newsNote(i).v,rel=v/10,k=n[1]==='RUMOR'?.5:1,ag=n[1]==='AGENDA';const dc=NTS[i]?Math.pow(.5,Math.max(0,(now-NTS[i])/864e5)):dec,d=ag?0:n[2]*rel*k*dc;if(!ag)mx+=rel*k;s+=d;
+    const t=AGENDA_DT[i],rk=ag&&t?(now<t+864e5?rel:rel*Math.pow(.5,(now-t-864e5)/864e5)):rel*dc;risk+=rk;return {i,v,d,rk};});
   let c=mx?s/mx:0,mode='espera';if(Math.abs(r)>=.01&&c!==0){if(Math.sign(r)===Math.sign(c))mode='confirma';else{c=Math.sign(r)*Math.abs(c)*.5;mode='contra';}}else c*=.6;
   const ra=risk/NEWS.length,lvl=ra>.45?'alta':ra>.25?'moderada':'baixa',top=it.slice().sort((a,b)=>b.rk-a.rk).slice(0,3),boato=NEWS.some(n=>n[1]==='RUMOR'&&n[2]>0)&&r>.05;
   return {c,mode,lvl,top,boato,dec,r};}
 function snapshot(){const p=LP,rows=IND.map(x=>{if(x[3]==null)return x;const f=LIVEP[x[0]];if(!f)return x;const [l,v]=f(p);return [x[0],x[1],x[2],l,Math.round(v*100)/100,x[5],1];});
-  const ch=chartSignals().map(c=>[c[0],'Gráfico ao vivo (simulação)','C',c[1],Math.round(c[2]*100)/100,c[3],1]);
+  const ch=chartSignals().map(c=>[c[0],LIVE?'Gráfico de 1 minuto (dados reais)':'Gráfico ao vivo (simulação)','C',c[1],Math.round(c[2]*100)/100,c[3],1]);
   const all=rows.concat(ch),wd=all.filter(x=>x[3]!=null&&x[4]!==0&&x[0]!=='Sentimento das notícias'),w=wd.reduce((a,x)=>a+TW[x[2]],0),s=wd.reduce((a,x)=>a+TW[x[2]]*x[4],0),base=w?s/w:0,cat=catalysts(p),sc=Math.round(50+50*((1-CAT_W)*base+CAT_W*cat.c));
   cat.pts=sc-Math.round(50+50*base);return {p,rows,ch,all,wd,cat,score:sc,neg:wd.filter(x=>x[4]<0).length,pos:wd.filter(x=>x[4]>0).length};}
 const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre','#3ddc97'];
@@ -1588,7 +1592,7 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
     catLine(S.cat);drawHist();if(dl.open){const y=dl.scrollTop;renderList(S);dl.scrollTop=y;}}
   const cb=document.getElementById('ag-cat');let catKey='';
   const ctk=document.getElementById('ag-ct');
-  function catLine(C){const key=[C.pts,C.mode,C.lvl,C.boato,C.top.map(t=>t.i).join()].join('|');if(key===catKey)return;catKey=key;ctk.textContent='';ctk.style.setProperty('--dur','30s');
+  function catLine(C){const key=[NV,C.pts,C.mode,C.lvl,C.boato,C.top.map(t=>t.i).join()].join('|');if(key===catKey)return;catKey=key;ctk.textContent='';ctk.style.setProperty('--dur','30s');
     cb.title='Bloco Catalisadores: 7% da nota. Cada notícia pesa pela nota de relevância; rumor vale metade; agenda só mexe na volatilidade; o peso cai pela metade a cada dia; se o preço andar contra as notícias, vale o lado do preço. Toque numa notícia para abrir.';
     for(let r=0;r<2;r++){const box=document.createElement('span');box.className='ci';if(r)box.setAttribute('aria-hidden','true');
       const b=document.createElement('b');b.textContent='📰 Notícias e rumores: '+(C.pts>0?'+':C.pts<0?'−':'')+Math.abs(C.pts)+(Math.abs(C.pts)===1?' ponto':' pontos');b.className=C.pts>0?'up':C.pts<0?'dn':'';
@@ -1597,7 +1601,7 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
       box.append(b,v,m);if(C.boato){const w=document.createElement('span');w.className='bo';w.textContent='⚠ cuidado com o "compre no boato, venda no fato"';box.append(w);}
       C.top.forEach(t=>{const x=document.createElement('button');x.type='button';if(r)x.tabIndex=-1;x.textContent=NEWS[t.i][0]+' ('+t.v+'/10)';x.addEventListener('click',()=>{if(window.openNews)window.openNews(t.i);});box.append(x);});
       ctk.appendChild(box);}}
-  function age(){const s=Math.round((Date.now()-agT0)/1000);cc.textContent='Ao vivo · atualizado '+(s<2?'agora':'há '+s+' s')+' · '+READ+' de '+IND.length+' com leitura + 5 do gráfico';}
+  function age(){const R=IND.filter(x=>x[3]!=null).length;if(LIVE){const m=Math.max(0,Math.round((Date.now()-LIVE.ts*1000)/60000));cc.textContent='Dados reais · lidos há '+(m<60?m+' min':nf(m/60,1)+' h')+' · '+R+' de '+IND.length+' com leitura + 5 do gráfico';return;}const s=Math.round((Date.now()-agT0)/1000);cc.textContent='Simulação · atualizado '+(s<2?'agora':'há '+s+' s')+' · '+R+' de '+IND.length+' com leitura + 5 do gráfico';}
   update();age();setInterval(update,3000);setInterval(age,1000);
   new ResizeObserver(drawHist).observe(hc);
   document.getElementById('ag-open').addEventListener('click',()=>{renderList(lastSnap);if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
@@ -1837,13 +1841,46 @@ Estratégia da pessoa: `;
 </script>
 
 <script>
+/* ---------- Dados reais: lê live.json e noticias.json (arquivos desta página, regravados a cada hora) ---------- */
+(function(){const sim=document.getElementById('sim'),z=v=>String(v).padStart(2,'0');
+  function loadSeries(key,arr){const [as,tf]=key.split('|'),S=series(as,+tf);for(let i=CART.length-1;i>=0;i--)if(CART[i].S===S)CART.splice(i,1);
+    S.c=[];S.cl=[];S.N=0;S.pos={};S.plan=null;S.real=true;arr.slice(0,-1).forEach(k=>cartClose(S,k[4]));
+    S.c=arr.slice(-NC).map(k=>({o:k[1],h:k[2],l:k[3],c:k[4],n:0}));S.tl=arr[arr.length-1][0]*1000;}
+  function status(){if(!LIVE)return;const d=new Date(LIVE.ts*1000),old=Date.now()-LIVE.ts*1000>2.5*36e5;sim.textContent=(old?'Dados atrasados · ':'Dados reais · ')+z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes());
+    sim.title='Leitura feita nesse horário em fontes públicas. A próxima vem em até 1 hora; não é cotação em tempo real.';sim.style.animation='none';sim.style.color=old?'':'var(--ok)';sim.style.borderColor=old?'':'rgba(61,220,151,.5)';
+    const q=document.getElementById('quotes').parentNode;q.setAttribute('aria-label','Cotações e indicadores lidos em '+sim.textContent.split('· ')[1]);}
+  function apply(j){if(!j||!j.precos||!j.precos.BTC||!j.velas||!j.ind)return;if(LIVE&&LIVE.ts===j.ts)return;LIVE=j;
+    Object.keys(j.precos).forEach(a=>{if(ASSETS[a]){ASSETS[a].p=j.precos[a].p;ASSETS[a].v24=j.precos[a].v24;}});
+    Object.keys(j.velas).forEach(k=>{try{const v=j.velas[k],a=k.split('|')[0];if(ASSETS[a]&&v.length>30){loadSeries(k,v);const c=SERIES[k].c[SERIES[k].c.length-1],p=ASSETS[a].p;c.c=p;c.h=Math.max(c.h,p);c.l=Math.min(c.l,p);}}catch(e){console.warn(e);}});
+    Object.keys(j.ref||{}).forEach(k=>{if(typeof j.ref[k]==='number'&&j.ref[k]>0)REF[k]=j.ref[k];});
+    IND.forEach(x=>{const L=j.ind[x[0]];if(!L||typeof L[0]!=='string')return;x[3]=L[0]+(L[3]?' · dado de '+L[3]:'');x[4]=Math.max(-1,Math.min(1,+L[1]||0));if(L[2])x[5]=L[2];x[6]=1;});
+    const Q=[];['BTC','ETH','NEAR','OURO'].forEach(a=>{const P=j.precos[a];if(P)Q.push([a,'US$ '+nf(P.p,ASSETS[a].d),(P.v24>=0?'▲ ':'▼ ')+nf(Math.abs(P.v24),1)+'% em 24h',P.v24>=0?'up':'dn']);});
+    [['TREASURY 10A','Treasury de 10 anos'],['VIX','VIX'],['PETRÓLEO','Petróleo'],['USD/JPY','Iene (USD/JPY)'],['MEDO E GANÂNCIA','Medo e ganância'],['VOL. IMPLÍCITA','Volatilidade implícita (DVOL)'],['FINANCIAMENTO','Taxa de financiamento'],['DÓLAR','Dólar (DXY)'],['DOMINÂNCIA BTC','Dominância do Bitcoin']].forEach(([lb,nm])=>{const L=j.ind[nm];if(L){const t=L[0].split(' · ');Q.push([lb,t[0],t.slice(1).join(' · '),'nt']);}});
+    if(Q.length)fillTape('quotes',Q,mkQuote,Math.max(40,Q.length*5));
+    /* série que não veio nesta leitura e nunca teve dado real: fica parada e fora da carteira, para não misturar simulação com dado real */
+    Object.values(SERIES).forEach(S=>{if(!S.real){S.real=true;S.pos={};S.plan=null;for(let i=CART.length-1;i>=0;i--)if(CART[i].S===S)CART.splice(i,1);}});
+    document.querySelectorAll('.cart-eb').forEach(e=>e.textContent='Carteira de resultados · preços reais, lidos de hora em hora');
+    useSeries();status();}
+  const TP={FATO:1,RUMOR:1,AGENDA:1};
+  function applyNews(n){if(!n||!Array.isArray(n.itens))return;const it=n.itens.filter(x=>x&&typeof x.t==='string'&&TP[x.tipo]&&(x.dir===1||x.dir===-1)&&[1,.6,.3].includes(x.forca)&&x.porque&&x.olhar);if(it.length<3||n.ts*1000===RETRATO)return;
+    NEWS.length=0;NEWS_X.length=0;NTS.length=0;Object.keys(AGENDA_DT).forEach(k=>delete AGENDA_DT[k]);
+    it.forEach((x,i)=>{NEWS.push([x.t,x.tipo,x.dir,x.forca,x.mexe||'']);NEWS_X.push([x.porque,x.olhar,Array.isArray(x.ind)?x.ind.filter(nm=>IND.some(y=>y[0]===nm)):[],x.fonte||'']);NTS.push((x.ts||n.ts)*1000);if(x.agenda_ts)AGENDA_DT[i]=x.agenda_ts*1000;});
+    RETRATO=n.ts*1000;NV++;let s=0,w=0;NEWS.forEach(m=>{const k=m[1]==='RUMOR'?.5:1;s+=m[2]*m[3]*k;w+=m[3]*k;});NEWS_SC=w?s/w:0;
+    const r=IND.find(y=>y[0]==='Sentimento das notícias');if(r){r[3]=NEWS.filter(m=>m[2]<0).length+' de '+NEWS.length+' notícias pesam para baixo';r[4]=Math.round(NEWS_SC*100)/100;}
+    fillTape('news',NEWS,mkNews,Math.max(60,NEWS.length*11));document.querySelectorAll('#news .ni[aria-hidden]').forEach(e=>e.tabIndex=-1);
+    const d=new Date(n.ts*1000);document.getElementById('news').parentNode.setAttribute('aria-label','Manchetes das últimas 24 horas, lidas às '+z(d.getHours())+':'+z(d.getMinutes()));}
+  const get=f=>fetch(f,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  function load(){get('live.json').then(j=>{try{apply(j);}catch(e){console.warn(e);}return get('noticias.json');}).then(n=>{try{applyNews(n);}catch(e){console.warn(e);}status();});}
+  load();setInterval(load,5*60000);setInterval(status,60000);})();
+</script>
+<script>
 /* janela da notícia: abre ao tocar num item da faixa amarela */
 (function(){const dl=document.getElementById('nw'),$=id=>document.getElementById(id);
   window.openNews=i=>open(i);
   function open(i){const n=NEWS[i],x=NEWS_X[i],nt=newsNote(i),k=$('nw-k');k.textContent=n[1];k.className='ch k-'+n[1].toLowerCase();$('nw-t').textContent=n[0];
     $('nw-v').textContent=nt.v;$('nw-v').style.color=nt.v>=8?'var(--bad)':nt.v>=5?'#ff9f43':'var(--amber)';$('nw-bar').style.width=nt.v*10+'%';
     const im=$('nw-im');im.textContent='Impacto provável no preço: ';const b=document.createElement('b');b.className=n[2]>0?'up':'dn';b.textContent=(n[2]>0?'▲ para alta':'▼ para baixa')+', força '+(n[3]>=1?'forte':n[3]>=.6?'média':'fraca');im.append(b,'. Mexe com: '+n[4]+'.');
-    $('nw-p').textContent=x[0];$('nw-o').textContent=x[1];const ul=$('nw-ind');ul.textContent='';
+    $('nw-p').textContent=x[0]+(x[3]?' Fonte da manchete: '+x[3]+'.':'');$('nw-o').textContent=x[1];const ul=$('nw-ind');ul.textContent='';
     x[2].forEach(nm=>{let r=null;try{r=(lastSnap?lastSnap.rows:IND).find(y=>y[0]===nm);}catch(e){r=IND.find(y=>y[0]===nm);}const li=document.createElement('li'),a=document.createElement('b'),sp=document.createElement('span');a.textContent=nm;
       a.style.fontWeight='500';if(r&&r[3]!=null){sp.textContent=r[3];sp.className=r[4]>0?'p':r[4]<0?'n':'';}else sp.textContent='sem leitura agora';li.append(a,sp);ul.appendChild(li);});
     $('nw-why').textContent='Nota '+nt.v+' de 10 = '+nt.why.join(' · ')+'.';if(dl.showModal)dl.showModal();else dl.setAttribute('open','');}
