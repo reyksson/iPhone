@@ -95,7 +95,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .qi .dn{color:var(--bad)} .qi .up{color:var(--ok)} .qi .nt{color:var(--muted)}
 .ni{font-size:14px;display:inline-flex;gap:10px;align-items:center}
 .ni b{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--bg);background:var(--amber);border-radius:3px;padding:1px 6px;box-shadow:0 0 10px rgba(255,181,71,.6)}
-.ni span{color:#ffe2b3}
+.ni span{color:#ffe2b3}.ni b.k-rumor{background:#c38bff;box-shadow:0 0 10px rgba(195,139,255,.6)}.ni b.k-agenda{background:#4fc3ff;box-shadow:0 0 10px rgba(79,195,255,.6)}
+.ni em{font-style:normal;font-family:var(--mono);font-size:12px;font-weight:600}.ni em.up{color:var(--ok)}.ni em.dn{color:var(--bad)}.ni small{font-size:12px;color:#c9b48a}
 .live{border:1px solid var(--line);border-radius:10px;background:rgba(12,20,38,.85);padding:10px 14px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;position:relative;overflow:hidden}
 .live{grid-template-columns:auto minmax(0,1fr) minmax(280px,340px)}
 /* carrossel: a janela da cotação vira o primeiro slide; cada tema ganha o seu, do mesmo tamanho */
@@ -570,22 +571,29 @@ const QUOTES=[
  ['JUROS EUA','3,75–4,00%','decisão em 9/12','nt'],['USD/JPY','161','▲ risco de intervenção','up'],
  ['PETRÓLEO','—','▲ 5% com Ormuz','up'],['MEDO E GANÂNCIA','9 de 100','medo extremo','dn'],
  ['LIQUIDAÇÕES 24H','US$ 3,7 bi','85% de comprados','dn'],['ETFs BTC NOV','−US$ 6,2 bi','recorde de saídas','dn']];
+/* Notícias do retrato de 05/12/2026 com a leitura de impacto: tipo (FATO confirmado, RUMOR/especulação sem confirmação,
+   AGENDA marcada), direção provável no preço (+1 alta, −1 baixa), força (1 forte, .6 média, .3 fraca) e o que elas mexem.
+   Notícia e rumor agem como catalisadores: aceleram o medo ou a ganância que os indicadores já mostram. Rumor pesa metade. */
 const NEWS=[
- 'NSA e CISA pedem migração imediata para criptografia pós-quântica',
- 'Bitcoin cai abaixo de US$ 45 mil, menor nível desde fevereiro de 2024',
- 'Mercado de cripto tem US$ 3,7 bilhões em liquidações em 24 horas',
- 'Fed decide juros em 9/12; alta de 0,25 ponto é dada como certa',
- 'Treasury de 10 anos passa de 5% e dólar renova máxima em 21 meses',
- 'Ataques a navios no Estreito de Ormuz elevam o petróleo em 5%',
- 'ETFs de Bitcoin têm recorde de saídas em novembro: US$ 6,2 bilhões',
- 'Iene perto de 161 por dólar eleva o risco de intervenção do Japão',
- 'Relatório de emprego dos EUA vem mais fraco que o esperado',
- 'Ações de inteligência artificial recuam e pressionam ativos de risco',
- 'Strategy tem 852,5 mil BTC a custo médio de US$ 75,4 mil',
- 'Ethereum perde US$ 1.400 com saídas de US$ 715 milhões em ETFs'];
+ ['NSA e CISA pedem migração imediata para criptografia pós-quântica','FATO',-1,.6,'medo de roubo de moedas antigas; pesa no medo e ganância'],
+ ['Bitcoin cai abaixo de US$ 45 mil, menor nível desde fevereiro de 2024','FATO',-1,1,'rompe suporte; IFR e médias viram para baixo'],
+ ['Mercado de cripto tem US$ 3,7 bilhões em liquidações em 24 horas','FATO',1,.3,'limpeza das apostas alavancadas costuma tirar pressão vendedora depois'],
+ ['Fed decide juros em 9/12; alta de 0,25 ponto é dada como certa','AGENDA',-1,.6,'juros e dólar; se o Fed não subir, vira surpresa para alta'],
+ ['Treasury de 10 anos passa de 5% e dólar renova máxima em 21 meses','FATO',-1,1,'tira dinheiro de ativos de risco'],
+ ['Ataques a navios no Estreito de Ormuz elevam o petróleo em 5%','FATO',-1,.6,'inflação mais alta adia corte de juros'],
+ ['ETFs de Bitcoin têm recorde de saídas em novembro: US$ 6,2 bilhões','FATO',-1,1,'grandes investidores saindo; fluxo dos ETFs'],
+ ['Mercado especula intervenção do Japão com o iene perto de 161 por dólar','RUMOR',-1,.6,'uma intervenção pode desmontar operações alavancadas no mundo todo'],
+ ['Relatório de emprego dos EUA vem mais fraco que o esperado','FATO',1,.3,'aumenta a chance de cortes de juros mais à frente'],
+ ['Ações de inteligência artificial recuam e pressionam ativos de risco','FATO',-1,.6,'o Bitcoin tem andado junto com a tecnologia'],
+ ['Strategy tem 852,5 mil BTC a custo médio de US$ 75,4 mil','FATO',-1,.3,'a maior tesouraria está no prejuízo'],
+ ['Fala-se em venda forçada da Strategy se a queda continuar; não há confirmação','RUMOR',-1,.6,'medo de venda grande; empresa não confirmou nada'],
+ ['Ethereum perde US$ 1.400 com saídas de US$ 715 milhões em ETFs','FATO',-1,.6,'falta apetite a risco em todo o mercado cripto']];
+const NEWS_SC=(()=>{let s=0,w=0;NEWS.forEach(n=>{const k=n[1]==='RUMOR'?.5:1;s+=n[2]*n[3]*k;w+=n[3]*k;});return w?s/w:0;})();
 function fillTape(id,items,make,dur){const t=document.getElementById(id);t.style.setProperty('--dur',dur+'s');for(let r=0;r<2;r++)items.forEach(it=>{const e=make(it);if(r)e.setAttribute('aria-hidden','true');t.appendChild(e);});}
 fillTape('quotes',QUOTES,q=>{const s=document.createElement('span');s.className='qi';const a=document.createElement('span');a.className='s';a.textContent=q[0];const b=document.createElement('span');b.textContent=q[1];const c=document.createElement('span');c.className=q[3];c.textContent=q[2];s.append(a,b,c);return s;},55);
-fillTape('news',NEWS,n=>{const s=document.createElement('span');s.className='ni';const b=document.createElement('b');b.textContent='MUNDO';const t=document.createElement('span');t.textContent=n;s.append(b,t);return s;},95);
+fillTape('news',NEWS,n=>{const s=document.createElement('span');s.className='ni';const b=document.createElement('b');b.textContent=n[1];b.className='k-'+n[1].toLowerCase();
+  const t=document.createElement('span');t.textContent=n[0];const i=document.createElement('em');i.className=n[2]>0?'up':'dn';i.textContent=(n[2]>0?'▲ alta':'▼ baixa')+' · '+(n[3]>=1?'forte':n[3]>=.6?'média':'fraca');
+  const m=document.createElement('small');m.textContent='→ '+n[4];s.append(b,t,i,m);s.title=n[1]+': '+n[0]+'. Impacto provável: '+i.textContent+'. '+n[4]+'.';return s;},140);
 
 /* ---------- Gráfico do topo (simulação) ---------- */
 const sp=document.getElementById('spark'),sx=sp.getContext('2d');
@@ -676,6 +684,67 @@ const STUDIES=[
    [[70,DN],[30,UP]].forEach(([x,cl])=>{sx.setLineDash([3,3]);sx.strokeStyle=cl;sx.lineWidth=1;sx.beginPath();sx.moveTo(0,Yr(x));sx.lineTo(P.X(n-1),Yr(x));sx.stroke();});sx.setLineDash([]);
    sx.strokeStyle='#c38bff';sx.lineWidth=1.5;sx.beginPath();let st=false;for(let i=0;i<=e;i++){if(r[i]==null)continue;st?sx.lineTo(P.X(i),Yr(r[i])):sx.moveTo(P.X(i),Yr(r[i]));st=true;}sx.stroke();
    sx.font='9.5px IBM Plex Mono, monospace';sx.fillStyle='#8c9bbd';sx.fillText('70',2,Yr(70)-2);sx.fillText('30',2,Yr(30)+10);}};}];
+/* ---------- Os 100 indicadores também passam pelo gráfico, um de cada vez (com os 7 estudos clássicos intercalados).
+   Os que dá para calcular nas velas do gráfico (médias, Donchian, Ichimoku, Supertrend, ADX, IFR, MACD, estocástico,
+   taxa de mudança, ATR, volatilidade, largura das bandas) são desenhados ali, no tempo gráfico escolhido.
+   Os que dependem de dados de fora do gráfico (on-chain, derivativos, fluxo, sentimento, macro) aparecem num cartão
+   com a leitura do retrato de 05/12/2026; sem leitura, o cartão diz que aguarda dado ao vivo, sem valor inventado. ---------- */
+const emaA=(a,n)=>{const m=2/(n+1);let v=a[0];return a.map(x=>v=x*m+v*(1-m));};
+function atrA(C,n){const tr=C.map((c,i)=>i?Math.max(c.h-c.l,Math.abs(c.h-C[i-1].c),Math.abs(c.l-C[i-1].c)):c.h-c.l);let v=tr[0];return tr.map((x,i)=>v=i<n?(v*i+x)/(i+1):(v*(n-1)+x)/n);}
+function lineA(P,arr,col,k,w,ds){const n=arr.length,e=Math.round((n-1)*k);sx.strokeStyle=col;sx.lineWidth=w||1.5;sx.setLineDash(ds||[]);sx.beginPath();let on=false;for(let i=0;i<=e;i++){const v=arr[i];if(v==null||isNaN(v)){on=false;continue;}on?sx.lineTo(P.X(i),P.Y(v)):sx.moveTo(P.X(i),P.Y(v));on=true;}sx.stroke();sx.setLineDash([]);}
+function subP(P,k,arr,lo,hi,lv,col,lab,bars){const top=P.h*.62,bh=P.h*.32,Yr=v=>top+(hi-v)/((hi-lo)||1)*bh,n=arr.length,e=Math.round((n-1)*k);
+  sx.fillStyle='rgba(5,9,19,.8)';sx.fillRect(0,top-3,P.X(n-1)+4,bh+6);sx.font='9.5px IBM Plex Mono, monospace';
+  lv.forEach(([v,cl,t])=>{sx.setLineDash([3,3]);sx.strokeStyle=cl;sx.lineWidth=1;sx.beginPath();sx.moveTo(0,Yr(v));sx.lineTo(P.X(n-1),Yr(v));sx.stroke();sx.setLineDash([]);sx.fillStyle=cl;sx.fillText(t||String(v),2,Yr(v)-2);});
+  if(bars){const bw=Math.max(1,(P.X(1)-P.X(0))*.7);for(let i=0;i<=e;i++){const v=bars[i];if(v==null||isNaN(v))continue;sx.fillStyle=v>=0?'rgba(61,220,151,.7)':'rgba(255,93,108,.7)';const y0=Yr(0),y1=Yr(v);sx.fillRect(P.X(i)-bw/2,Math.min(y0,y1),bw,Math.max(1,Math.abs(y1-y0)));}}
+  (Array.isArray(col)?col:[[arr,col]]).forEach(([ar,cl])=>{sx.strokeStyle=cl;sx.lineWidth=1.5;sx.beginPath();let on=false;for(let i=0;i<=e;i++){const v=ar[i];if(v==null||isNaN(v)){on=false;continue;}on?sx.lineTo(P.X(i),Yr(v)):sx.moveTo(P.X(i),Yr(v));on=true;}sx.stroke();});
+  sx.fillStyle='#8c9bbd';sx.fillText(lab,P.X(n-1)-sx.measureText(lab).width-4,top+9);}
+const tfName=()=>({1:'1m',5:'5m',15:'15m',60:'1h',240:'4h',1440:'1D',10080:'1S'})[TF];
+const onChart=t=>t+' · velas de '+tfName();
+const TECH={
+ 'Média de 20 semanas':(a,P)=>{const m=sma(a,20),n=a.length,s=a[n-1]>m[n-1]?'alta':'queda';return {s,t:onChart(s==='alta'?'preço acima da média de 20':'preço abaixo da média de 20'),d:k=>lineA(P,m,'#ffb547',k,1.8)};},
+ 'Média de 21 semanas exponencial':(a,P)=>{const m=emaA(a,21),n=a.length,s=a[n-1]>m[n-1]?'alta':'queda';return {s,t:onChart(s==='alta'?'preço acima da exponencial de 21':'preço abaixo da exponencial de 21'),d:k=>lineA(P,m.map((v,i)=>i<20?null:v),'#c38bff',k,1.8)};},
+ 'Canal de Donchian de 20 dias':(a,P)=>{const C=cur_s.c,U=C.map((_,i)=>i<19?null:Math.max(...C.slice(i-19,i+1).map(c=>c.h))),L=C.map((_,i)=>i<19?null:Math.min(...C.slice(i-19,i+1).map(c=>c.l))),n=a.length,q=(a[n-1]-L[n-1])/((U[n-1]-L[n-1])||1),s=q>.8?'alta':q<.2?'queda':'neutro';
+   return {s,t:onChart(q>.8?'perto da máxima de 20 velas':q<.2?'perto da mínima de 20 velas':'no meio do canal'),d:k=>{lineA(P,U,UP,k,1.4);lineA(P,L,DN,k,1.4);lineA(P,U.map((v,i)=>v==null?null:(v+L[i])/2),'rgba(230,238,255,.5)',k,1,[3,3]);}};},
+ 'Nuvem de Ichimoku diária':(a,P)=>{const C=cur_s.c,mid=(n,i)=>i<n-1?null:(Math.max(...C.slice(i-n+1,i+1).map(c=>c.h))+Math.min(...C.slice(i-n+1,i+1).map(c=>c.l)))/2,
+   tk=C.map((_,i)=>mid(9,i)),kj=C.map((_,i)=>mid(26,i)),sa=C.map((_,i)=>i<26||tk[i-26]==null||kj[i-26]==null?null:(tk[i-26]+kj[i-26])/2),sb=C.map((_,i)=>i<26?null:mid(52,i-26)),n=a.length,p=a[n-1],top=Math.max(sa[n-1]||p,sb[n-1]||p),bot=Math.min(sa[n-1]||p,sb[n-1]||p),
+   s=p>top?'alta':p<bot?'queda':'neutro';
+   return {s,t:onChart(s==='alta'?'preço acima da nuvem':s==='queda'?'preço abaixo da nuvem':'preço dentro da nuvem'),d:k=>{const e=Math.round((n-1)*k);sx.globalAlpha*=.16;sx.fillStyle=(sa[n-1]||0)>=(sb[n-1]||0)?UP:DN;sx.beginPath();let f=-1;
+     for(let i=0;i<=e;i++){if(sa[i]==null||sb[i]==null)continue;if(f<0){f=i;sx.moveTo(P.X(i),P.Y(sa[i]));}else sx.lineTo(P.X(i),P.Y(sa[i]));}for(let i=e;i>=Math.max(f,0);i--){if(sb[i]!=null)sx.lineTo(P.X(i),P.Y(sb[i]));}sx.fill();sx.globalAlpha/=.16;
+     lineA(P,tk,'#4fc3ff',k,1.2);lineA(P,kj,'#ff6bcb',k,1.2);lineA(P,sa,'rgba(61,220,151,.8)',k,1);lineA(P,sb,'rgba(255,93,108,.8)',k,1);}};},
+ 'Supertrend semanal':(a,P)=>{const C=cur_s.c,at=atrA(C,10),st=[],dir=[];let up=0,dn=0,d=1;C.forEach((c,i)=>{const m=(c.h+c.l)/2,u=m-3*at[i],l=m+3*at[i];up=i&&C[i-1].c>up?Math.max(u,up):u;dn=i&&C[i-1].c<dn?Math.min(l,dn):l;if(i){if(d===1&&c.c<up)d=-1;else if(d===-1&&c.c>dn)d=1;}dir.push(d);st.push(d===1?up:dn);});
+   const n=a.length,s=dir[n-1]===1?'alta':'queda';return {s,t:onChart(s==='alta'?'linha abaixo do preço: tendência de alta':'linha acima do preço: tendência de baixa'),d:k=>{const e=Math.round((n-1)*k);sx.lineWidth=2;for(let i=11;i<=e;i++){sx.strokeStyle=dir[i]===1?UP:DN;sx.beginPath();sx.moveTo(P.X(i-1),P.Y(st[i-1]));sx.lineTo(P.X(i),P.Y(st[i]));if(dir[i]===dir[i-1])sx.stroke();}}};},
+ 'ADX (força da tendência)':(a,P)=>{const C=cur_s.c,n=C.length,N=14;let tr=0,pd=0,md=0,ad=null;const adx=[],pdi=[],mdi=[];for(let i=1;i<n;i++){const c=C[i],p=C[i-1],u=c.h-p.h,dw=p.l-c.l,t=Math.max(c.h-c.l,Math.abs(c.h-p.c),Math.abs(c.l-p.c));
+     tr=tr-tr/N+t;pd=pd-pd/N+(u>dw&&u>0?u:0);md=md-md/N+(dw>u&&dw>0?dw:0);const P1=100*pd/(tr||1),M1=100*md/(tr||1),dx=100*Math.abs(P1-M1)/((P1+M1)||1);ad=ad==null?dx:(ad*(N-1)+dx)/N;if(i>=N){adx[i]=ad;pdi[i]=P1;mdi[i]=M1;}}
+   const v=adx[n-1]||0,s=v<20?'neutro':pdi[n-1]>mdi[n-1]?'alta':'queda';return {s,t:onChart('ADX '+nf(v,0)+(v<20?': sem tendência forte':pdi[n-1]>mdi[n-1]?': compradores no comando':': vendedores no comando')),d:k=>subP(P,k,adx,0,60,[[25,NE,'25']],[[adx,'#e6eeff'],[pdi,UP],[mdi,DN]],'ADX 14 · +DI · −DI')};},
+ 'MACD diário':(a,P)=>{const e26=emaA(a,26),m=emaA(a,12).map((v,i)=>v-e26[i]),sg=emaA(m,9),h=m.map((v,i)=>v-sg[i]),n=a.length,mx=Math.max(...m.concat(sg,h).map(Math.abs))||1,s=h[n-1]>=0?'alta':'queda';
+   return {s,t:onChart(s==='alta'?'histograma positivo: força subindo':'histograma negativo: força caindo'),d:k=>subP(P,k,m,-mx,mx,[[0,'rgba(140,155,189,.6)','0']],[[m,'#4fc3ff'],[sg,'#ffb547']],'MACD 12 · 26 · 9',h)};},
+ 'Estocástico':(a,P)=>{const C=cur_s.c,K=C.map((c,i)=>{if(i<13)return null;const w=C.slice(i-13,i+1),hi=Math.max(...w.map(x=>x.h)),lo=Math.min(...w.map(x=>x.l));return hi>lo?(c.c-lo)/(hi-lo)*100:50;}),D=K.map((_,i)=>i<15||K[i-2]==null?null:(K[i]+K[i-1]+K[i-2])/3),n=a.length,v=K[n-1],s=v<20?'alta':v>80?'queda':'neutro';
+   return {s,t:onChart('%K em '+nf(v,0)+(v<20?': fundo da faixa recente':v>80?': topo da faixa recente':'')),d:k=>subP(P,k,K,0,100,[[80,DN,'80'],[20,UP,'20']],[[K,'#4fc3ff'],[D,'#ffb547']],'Estocástico 14 · 3')};},
+ 'Taxa de mudança de 30 dias':(a,P)=>{const r=a.map((v,i)=>i<30?null:(v/a[i-30]-1)*100),n=a.length,mx=Math.max(...r.filter(x=>x!=null).map(Math.abs))||1,s=r[n-1]>0?'alta':'queda';
+   return {s,t:onChart((r[n-1]>=0?'+':'−')+nf(Math.abs(r[n-1]),2)+'% em 30 velas'),d:k=>subP(P,k,r,-mx,mx,[[0,'rgba(140,155,189,.6)','0%']],'#c38bff','Taxa de mudança 30')};},
+ 'ATR de 14 dias':(a,P)=>{const at=atrA(cur_s.c,14),n=a.length,mx=Math.max(...at)*1.1;return {s:'neutro',t:onChart('ATR US$ '+fmtP(at[n-1])+' ('+nf(at[n-1]/a[n-1]*100,2)+'% do preço): mede o tamanho, não o lado'),d:k=>subP(P,k,at,0,mx,[],'#ffb547','ATR 14')};},
+ 'Volatilidade realizada de 30 dias':(a,P)=>{const r=a.map((v,i)=>i?Math.log(v/a[i-1]):0),vol=a.map((_,i)=>i<30?null:sd(r.slice(i-29,i+1))*100),n=a.length,mx=Math.max(...vol.filter(x=>x!=null))*1.15||1;
+   return {s:'neutro',t:onChart('oscilação de '+nf(vol[n-1],2)+'% por vela: tamanho do risco, não direção'),d:k=>subP(P,k,vol,0,mx,[],'#ff9f43','Volatilidade 30')};},
+ 'Largura das Bandas de Bollinger':(a,P)=>{const m=sma(a,20),wd=a.map((_,i)=>i<19?null:4*sd(a.slice(i-19,i+1))/m[i]*100),n=a.length,vals=wd.filter(x=>x!=null),mn=Math.min(...vals),mx=Math.max(...vals),sq=wd[n-1]<=mn+(mx-mn)*.15;
+   return {s:'neutro',t:onChart(sq?'bandas apertadas: um movimento forte pode vir':'largura de '+nf(wd[n-1],2)+'% do preço'),d:k=>subP(P,k,wd,0,mx*1.1,[],'#2ee6d6','Largura de Bollinger')};}};
+TECH['IFR de 14 dias']=(a,P)=>{const r=STUDIES[6](a,P);r.t=onChart(r.t);return r;};TECH['IFR semanal']=TECH['IFR de 14 dias'];
+/* cartão para os indicadores que não vêm do gráfico */
+const REFL={'Preço vs média de 200 dias':'ma200d','Preço vs média de 200 semanas':'ma200w','Preço médio do mercado (MVRV)':'mvrv','Custo dos holders antigos':'lth','Custo dos compradores recentes':'sth','Preço vs custo médio da Strategy':'mstr','Regra de tendência da pesquisa':'ma200d'};
+function wrapT(t,maxW,lines){const ws=t.split(' '),out=[];let l='';for(const w of ws){const tt=l?l+' '+w:w;if(sx.measureText(tt).width>maxW&&l){out.push(l);l=w;if(out.length===lines)break;}else l=tt;}if(out.length<lines&&l)out.push(l);else if(out.length===lines&&l&&out[lines-1]!==l)out[lines-1]=out[lines-1].replace(/\s*\S*$/,'')+'…';return out.slice(0,lines);}
+function cardStudy(x,P){let row=x;try{const r=lastSnap&&lastSnap.rows.find(y=>y[0]===x[0]);if(r)row=r;}catch(e){}
+  const has=row[3]!=null,v=has?row[4]:null,s=!has?'sem':v>0.15?'alta':v<-0.15?'queda':'neutro',rk=REFL[x[0]],ref=rk&&AS==='BTC'?REF[rk]:null;
+  return {s,t:has?row[3]:'sem leitura no retrato · aguarda dado ao vivo',d:k=>{if(ref==null)return;const yT=6,yB=P.h-6,y=P.Y(ref);sx.font='10px IBM Plex Mono, monospace';
+      if(y>yT&&y<yB){sx.setLineDash([6,4]);sx.strokeStyle=NE;sx.lineWidth=1.4;sx.beginPath();sx.moveTo(0,y);sx.lineTo((P.w-60)*k,y);sx.stroke();sx.setLineDash([]);sx.fillStyle=NE;sx.fillText('referência '+fmtP(ref),6,y-4);}
+      else{const up=y<=yT,yy=up?54:P.h-10;sx.fillStyle=NE;sx.fillText((up?'▲ ':'▼ ')+'referência US$ '+fmtP(ref)+(up?' (acima da tela)':' (abaixo da tela)'),P.w-260,yy);}},
+    o:k=>{const cw=Math.min(P.w-70,380),ch=74,x0=8,y0=P.h-ch-8;sx.fillStyle='rgba(5,9,19,.9)';sx.strokeStyle=s==='alta'?UP:s==='queda'?DN:s==='sem'?'rgba(140,155,189,.6)':NE;sx.lineWidth=1;sx.beginPath();sx.roundRect?sx.roundRect(x0,y0,cw,ch,8):sx.rect(x0,y0,cw,ch);sx.fill();sx.stroke();
+      sx.font='9.5px IBM Plex Mono, monospace';sx.fillStyle='#8c9bbd';sx.fillText(x[1].toUpperCase()+' · EVIDÊNCIA '+x[2]+(has?'':' · FORA DA NOTA'),x0+10,y0+15);
+      sx.font='600 12px IBM Plex Sans, sans-serif';sx.fillStyle=has?'#e6eeff':'#8c9bbd';sx.fillText(wrapT(has?row[3]:'Sem leitura agora (aguarda dado ao vivo)',cw-20,1)[0],x0+10,y0+32);
+      sx.font='10.5px IBM Plex Sans, sans-serif';sx.fillStyle='#b8c4de';wrapT(row[5]||x[5]||('O que mede: '+x[0].toLowerCase()+'. Peso '+x[2]+' na nota quando tiver leitura.'),cw-20,2).forEach((l,i)=>sx.fillText(l,x0+10,y0+48+i*14));}};}
+let ROT=null;
+function buildRot(){try{const L=[];let j=0;IND.forEach((x,i)=>{L.push({x,i});if((i+1)%14===0&&j<STUDIES.length)L.push({f:STUDIES[j++]});});while(j<STUDIES.length)L.push({f:STUDIES[j++]});ROT=L;}catch(e){ROT=null;}}
+function rotStudy(a,P){if(!ROT)buildRot();if(!ROT){const r=STUDIES[studyI%STUDIES.length](a,P);return r;}const it=ROT[studyI%ROT.length];
+  if(it.f){const r=it.f(a,P);r.c='estudo clássico';return r;}const f=TECH[it.x[0]],r=f?f(a,P):cardStudy(it.x,P);r.n=it.x[0];r.c=(it.i+1)+'/100';return r;}
+
 let studyI=0,studyT0=performance.now(),spW=0,spH=0,lastStudy='';
 const easeO=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3);
 
@@ -688,21 +757,22 @@ function drawSpark(now){now=now||performance.now();
   const g=sx.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(79,195,255,.35)');g.addColorStop(1,'rgba(79,195,255,0)');
   if(TYPE==='line'){sx.beginPath();hist.forEach((v,i)=>i?sx.lineTo(X(i),Y(v)):sx.moveTo(X(i),Y(v)));sx.lineTo(X(hist.length-1),h);sx.lineTo(X(0),h);sx.closePath();sx.fillStyle=g;sx.fill();}
   // estudo da vez: entra desenhando, fica, e some
-  const el=now-studyT0;if(el>STUDY_MS){studyI=(studyI+1)%STUDIES.length;studyT0=now;}
-  const tt=(now-studyT0)/STUDY_MS,st=STUDIES[studyI](hist,{X,Y,w,h}),al=RM.matches?1:Math.min(1,tt/.12,(1-tt)/.14),rv=RM.matches?1:easeO(tt/.3);
+  const el=now-studyT0;if(el>STUDY_MS){studyI=(studyI+1)%(ROT?ROT.length:STUDIES.length);studyT0=now;}
+  const tt=(now-studyT0)/STUDY_MS,st=rotStudy(hist,{X,Y,w,h}),al=RM.matches?1:Math.min(1,tt/.12,(1-tt)/.14),rv=RM.matches?1:easeO(tt/.3);
   sx.save();sx.globalAlpha=Math.max(0,al);st.d(rv);sx.restore();
   if(TYPE==='line'){sx.beginPath();hist.forEach((v,i)=>i?sx.lineTo(X(i),Y(v)):sx.moveTo(X(i),Y(v)));sx.strokeStyle='#4fc3ff';sx.lineWidth=2;sx.shadowColor='#4fc3ff';sx.shadowBlur=10;sx.stroke();sx.shadowBlur=0;}
   else{const bw=Math.max(1.5,(w-66)/C.length*.62);C.forEach((c,i)=>{const up=c.c>=c.o,col=up?'#3ddc97':'#ff5d6c',x=X(i);sx.strokeStyle=col;sx.fillStyle=col;sx.lineWidth=1;
     sx.beginPath();sx.moveTo(x,Y(c.h));sx.lineTo(x,Y(c.l));sx.stroke();const y0=Y(Math.max(c.o,c.c)),y1=Y(Math.min(c.o,c.c));sx.fillRect(x-bw/2,y0,bw,Math.max(1,y1-y0));});}
+  if(st.o){sx.save();sx.globalAlpha=Math.max(0,al);st.o(rv);sx.restore();}
   const lx=X(hist.length-1),ly=Y(price);sx.fillStyle='#fff';sx.shadowColor='#4fc3ff';sx.shadowBlur=16;sx.beginPath();sx.arc(lx,ly,3.5,0,7);sx.fill();sx.shadowBlur=0;
   // selo do estudo
-  const col=st.s==='alta'?UP:st.s==='queda'?DN:NE,tag=st.s==='alta'?'▲ ALTA':st.s==='queda'?'▼ QUEDA':'● NEUTRO';
-  sx.save();sx.globalAlpha=Math.max(0,al);sx.font='600 11px IBM Plex Mono, monospace';const t1=st.n.toUpperCase(),w1=sx.measureText(t1).width,w2=sx.measureText(tag).width;
-  sx.font='10.5px IBM Plex Sans, sans-serif';const w3=sx.measureText(st.t).width,bw=Math.max(w1+w2+16,w3)+18;
+  const col=st.s==='alta'?UP:st.s==='queda'?DN:st.s==='sem'?'#8c9bbd':NE,tag=st.s==='alta'?'▲ ALTA':st.s==='queda'?'▼ QUEDA':st.s==='sem'?'○ SEM LEITURA':'● NEUTRO';
+  sx.save();sx.globalAlpha=Math.max(0,al);sx.font='600 11px IBM Plex Mono, monospace';const mxw=w-80,w2=sx.measureText(tag).width,t1=wrapT(st.n.toUpperCase(),Math.max(60,mxw-w2-16),1)[0],w1=sx.measureText(t1).width;sx.font='10.5px IBM Plex Sans, sans-serif';const t2=wrapT((st.c?st.c+' · ':'')+st.t,mxw,1)[0];sx.font='600 11px IBM Plex Mono, monospace';
+  sx.font='10.5px IBM Plex Sans, sans-serif';const w3=sx.measureText(t2).width,bw=Math.max(w1+w2+16,w3)+18;
   sx.fillStyle='rgba(5,9,19,.86)';sx.strokeStyle=col;sx.lineWidth=1;sx.beginPath();sx.roundRect?sx.roundRect(6,6,bw,36,6):sx.rect(6,6,bw,36);sx.fill();sx.stroke();
   sx.font='600 11px IBM Plex Mono, monospace';sx.fillStyle='#e6eeff';sx.fillText(t1,15,20);sx.fillStyle=col;sx.fillText(tag,15+w1+12,20);
-  sx.font='10.5px IBM Plex Sans, sans-serif';sx.fillStyle='#8c9bbd';sx.fillText(st.t,15,35);sx.restore();
-  const lbl=st.n+': '+(st.s==='neutro'?'neutro':st.s)+', '+st.t;if(lbl!==lastStudy){lastStudy=lbl;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'. Estudo em destaque: '+lbl+'.');}
+  sx.font='10.5px IBM Plex Sans, sans-serif';sx.fillStyle='#8c9bbd';sx.fillText(t2,15,35);sx.restore();
+  const lbl=st.n+': '+(st.s==='sem'?'sem leitura':st.s)+', '+st.t;if(lbl!==lastStudy){lastStudy=lbl;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'. Estudo em destaque: '+lbl+'.');}
   document.getElementById('lp').textContent='US$ '+fmtP(price);
   const c=(price/A.p-1)*100,lc=document.getElementById('lc');lc.textContent=(c>=0?'▲ +':'▼ −')+nf(Math.abs(c),2)+'% desde o retrato';lc.style.color=c>=0?'var(--ok)':'var(--bad)';
 }
@@ -1385,7 +1455,7 @@ const IND=[
  ['Medo e ganância','Sentimento','B','9 de 100 · medo extremo',0.3,'Nos dados desde 2018, medo extremo não marcou fundo com segurança: um ano depois o Bitcoin subiu em 58% das vezes (mediana +31%), quase o mesmo que nos outros humores.'],
  ['Alerta quântico (notícia)','Sentimento','C','NSA e CISA pedem migração',-0.5,'Notícia nova que assusta quem guarda moedas antigas.'],
  ['Buscas no Google','Sentimento','C',null],['Volume nas redes sociais','Sentimento','C',null],['Dominância do Bitcoin','Sentimento','B',null],
- ['Sentimento das notícias','Sentimento','C',null],['Índice de temporada das altcoins','Sentimento','C',null],['Posição do varejo','Sentimento','C',null],
+ ['Sentimento das notícias','Sentimento','C',NEWS.filter(n=>n[2]<0).length+' de '+NEWS.length+' notícias pesam para baixo',Math.round(NEWS_SC*100)/100,'Leitura das notícias e rumores do dia (na faixa de baixo). Elas são catalisadoras: aceleram o medo ou a ganância que os outros indicadores já mostram. Rumor sem confirmação pesa metade.'],['Índice de temporada das altcoins','Sentimento','C',null],['Posição do varejo','Sentimento','C',null],
  // Macro
  ['Treasury de 10 anos','Macro','A','5,08% · máxima de 2 semanas',-0.8,'Juros longos altos tiram dinheiro de ativos de risco.'],
  ['Expectativa de juros do Fed','Macro','A','alta de 0,25 em 9/12',-0.8,'O mercado espera mais juros, o que pesa sobre o Bitcoin.'],
