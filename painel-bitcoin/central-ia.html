@@ -359,7 +359,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <p class="lead">Cada vez que uma vela fecha, o app lê o gráfico de cada ativo e tempo gráfico. Antes de entrar, ele indica <b>a que preço comprar</b>, o <b>alvo</b> e o <b>ponto de saída</b> (stop). Quando o preço chega na entrada, a carteira compra; vende no alvo, no stop ou quando o app diz <b>momento ruim para compra</b>. Aqui fica o histórico: quando foi, a que preço, quanto tempo durou e o resultado.</p>
 <div class="vi"><label for="ct-v">Quanto você investiria em cada operação?</label><output id="ct-vo" for="ct-v"></output>
 <input type="range" id="ct-v" min="0" max="100000" step="500"><div class="vs" aria-hidden="true"><span>R$ 0</span><span>R$ 50 mil</span><span>R$ 100 mil</span></div></div>
-<div class="rrs"><span class="wl" id="ct-rh">Só acompanhar operações com risco × retorno de pelo menos</span><div class="chips" id="ct-rr" role="group" aria-labelledby="ct-rh"></div>
+<div class="rrs"><span class="wl" id="ct-rh">Risco × retorno mínimo: só acompanhar operações com pelo menos</span><div class="wbx"><div class="wh" id="ct-rr" role="listbox" tabindex="0" aria-labelledby="ct-rh"></div></div>
 <p class="wn" id="ct-rn"></p></div>
 <div class="wr"><div><span class="wl" id="ct-ah">Ativo</span><div class="wbx"><div class="wh" id="ct-ca" role="listbox" tabindex="0" aria-labelledby="ct-ah"></div></div></div>
 <div><span class="wl" id="ct-th">Tempo gráfico</span><div class="wbx"><div class="wh" id="ct-ct" role="listbox" tabindex="0" aria-labelledby="ct-th"></div></div></div></div>
@@ -529,7 +529,8 @@ function series(as,tf){const key=as+'|'+tf;if(!SERIES[key]){const S={as,tf,c:[],
    Nota ≥ +0,6 → "bom momento para compra": abre uma compra no fechamento da vela.
    Nota ≤ −0,6 → "momento ruim para compra": encerra a compra aberta no fechamento da vela. ---------- */
 const CART=[],CTH=.6;
-let MINRR=0;try{const v=+localStorage.getItem('rr-min');if([0,1.5,2,2.5,3].includes(v))MINRR=v;}catch(e){}
+const LV=[0,1,1.5,2,2.5,3,3.5,4,5,6,7,8,9,10,12,15,20,25,30,40,50,60,70,80,90,100];
+let MINRR=0;try{const v=+localStorage.getItem('rr-min');if(LV.includes(v))MINRR=v;}catch(e){}
 /* valor que a pessoa escolhe investir em cada operação (R$); fica guardado só neste navegador */
 let VALOR=10000;try{const v=+localStorage.getItem('valor-inv');if(v>=0&&v<=100000&&localStorage.getItem('valor-inv')!==null)VALOR=v;}catch(e){}
 const brl=v=>'R$ '+nf(Math.round(v)),brs=v=>(v>=0?'+':'−')+'R$ '+nf(Math.abs(Math.round(v)));
@@ -545,7 +546,6 @@ function cartPlan(S){const cl=S.cl,n=cl.length;if(n<30)return null;const cur=cl[
   const T=Math.max(mu+d,E*(1+2*sg)),SL=E-1.5*d;return {S,as:S.as,tf:S.tf,E,T,SL,rr:Math.round((T-E)/(E-SL)*10)/10,nc:Math.max(1,(Math.log(cur/E)/sg)**2),at:S.N};}
 /* A carteira roda em paralelo para cada risco × retorno mínimo que a pessoa pode escolher (LV): em cada nível, só entra
    quando a indicação tem pelo menos aquele risco × retorno. Uma mesma operação pode valer para vários níveis (campo lv). */
-const LV=[0,1.5,2,2.5,3];
 function cartClose(S,close){S.N++;S.cl.push(close);if(S.cl.length>40)S.cl.shift();const sc=cartScore(S.cl),P=S.plan;S.pos=S.pos||{};
   new Set(Object.values(S.pos)).forEach(o=>{const why=close>=o.T?'alvo':close<=o.SL?'stop':sc<=-CTH?'sinal':'';if(why){o.nx=S.N;o.px=close;o.why=why;o.lv.forEach(l=>{if(S.pos[l]===o)delete S.pos[l];});}});
   if(P&&close<=P.E){const lv=LV.filter(l=>!S.pos[l]&&P.rr>=l);if(lv.length){const SL=close<P.SL?close-(P.E-P.SL):P.SL,o={S,as:S.as,tf:S.tf,ne:S.N,pe:close,se:sc,T:P.T,SL,pE:P.E,rr:P.rr,lv};lv.forEach(l=>S.pos[l]=o);CART.push(o);}}
@@ -793,9 +793,9 @@ function charts(id,B){
     wheel(ca,[{v:'',label:'Todos',n:done.length}].concat(as.map(a=>({v:a,label:NAMES[a],n:done.filter(t=>t.as===a).length}))),selA,v=>{selA=v;selT=0;render();});
     const inA=done.filter(t=>!selA||t.as===selA),tfs=TFO.filter(f=>inA.some(t=>t.tf===f));if(selT&&!tfs.includes(selT))selT=0;
     wheel(ct,[{v:0,label:'Todos',n:inA.length}].concat(tfs.map(f=>({v:f,label:TFN[f],n:inA.filter(t=>t.tf===f).length}))),selT,v=>{selT=+v;render();});}
-  const MYC=()=>CART.filter(t=>t.lv.includes(MINRR)),RRN=v=>v?'1 : '+nf(v,1)+' ou mais':'qualquer';
+  const MYC=()=>CART.filter(t=>t.lv.includes(MINRR)),RRN=v=>v?'1 : '+nf(v,v%1?1:0)+' ou mais':'qualquer';
   const keep=t=>(!selA||t.as===selA)&&(!selT||t.tf===selT),scope=()=>(selA?NAMES[selA]:'Todos os ativos')+' · '+(selT?TFN[selT]:'todos os tempos gráficos');
-  function render(){wheels();const L=MYC().filter(keep),st=stats(L);
+  function render(){wheels();rrUI();const L=MYC().filter(keep),st=stats(L);
     document.getElementById('ct-n').textContent=st.done.length;document.getElementById('ct-w').textContent=st.done.length?st.w+' de '+st.done.length:'—';
     const m=document.getElementById('ct-m');m.textContent=st.done.length?pf(st.m):'—';m.style.color=st.m>=0?'var(--ok)':'var(--bad)';document.getElementById('ct-d').textContent=st.done.length?dur(st.dm):'—';
     const tot=st.done.reduce((s,t)=>s+VALOR*ret(t),0),op=L.filter(t=>!t.px),ot=op.reduce((s,t)=>s+VALOR*ret(t),0),h=document.getElementById('ct-hero');h.textContent='';
@@ -828,9 +828,9 @@ function charts(id,B){
     a.textContent=brs(st.done.reduce((s,t)=>s+VALOR*ret(t),0));sum.append(st.done.length+' feitas · ',a);sum.title=st.done.length+' operações encerradas, resultado médio '+pf(st.m)+', '+MYC().filter(t=>!t.px).length+' em aberto';}
   head();setInterval(()=>{head();if(dl.open)render();},2000);
     const rrb=document.getElementById('ct-rr'),rrn=document.getElementById('ct-rn');
-  function rrUI(){rrb.textContent='';LV.forEach(l=>chip(rrb,l?'1 : '+nf(l,1):'Qualquer',null,l===MINRR,()=>{MINRR=l;try{localStorage.setItem('rr-min',l);}catch(e){}rrUI();render();head();}));
-    rrn.textContent=MINRR?'O app só entra quando o ganho possível é pelo menos '+nf(MINRR,1).replace(',0','')+' vezes a perda possível. Menos operações, mas cada uma com mais a ganhar do que a perder. Os resultados abaixo mostram como teria sido com essa regra.':'O app entra em toda indicação, seja qual for o risco × retorno.';}
-  rrUI();
+  function rrUI(){const done=CART.filter(t=>t.px);wheel(rrb,LV.map(l=>({v:l,label:l?'1 : '+nf(l,l%1?1:0):'Qualquer',n:done.filter(t=>t.lv.includes(l)).length})),MINRR,v=>{MINRR=+v;try{localStorage.setItem('rr-min',MINRR);}catch(e){}render();head();});
+    const mx=Math.max(0,...Object.values(SERIES).map(S=>S.plan?S.plan.rr:0),...CART.map(t=>t.rr||0));
+    rrn.textContent=(MINRR?'O app só entra quando o ganho possível é pelo menos '+nf(MINRR,MINRR%1?1:0)+' vezes a perda possível. Menos operações, mas cada uma com mais a ganhar do que a perder. Os resultados abaixo mostram como teria sido com essa regra.':'O app entra em toda indicação, seja qual for o risco × retorno.')+' O número ao lado de cada opção é quantas operações já foram encerradas com ela.'+(MINRR>mx?' Até agora a maior indicação foi de 1 : '+nf(mx,1)+': com a regra atual de alvo e stop, o app ainda não gerou nenhuma entrada com '+'1 : '+nf(MINRR,MINRR%1?1:0)+'.':'');}
   const vi=document.getElementById('ct-v'),vo=document.getElementById('ct-vo');vi.value=VALOR;vo.textContent=brl(VALOR);
   vi.addEventListener('input',()=>{VALOR=+vi.value;vo.textContent=brl(VALOR);try{localStorage.setItem('valor-inv',VALOR);}catch(e){}render();head();deck.redraw('planos');});
   const mb=document.getElementById('ct-mb'),tw=document.getElementById('ct-tw'),mh=document.getElementById('ct-mh');
