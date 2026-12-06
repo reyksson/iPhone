@@ -177,6 +177,9 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ag-pan{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:12.5px;color:#ffe2b3;background:rgba(255,181,71,.1);border:1px solid rgba(255,181,71,.55);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
 .ag-pan:hover{background:rgba(255,181,71,.18)}.ag-pan b{color:var(--amber)}
 .ag-pan[hidden],.ag-fomo[hidden]{display:none}
+.ag-cat{margin:6px 0 8px;font-size:12.5px;color:#c9d4ec}.ag-cat p{margin:0 0 4px}.ag-cat b.up{color:var(--ok)}.ag-cat b.dn{color:var(--bad)}
+.ag-cat .vol{white-space:nowrap;font-family:var(--mono);font-size:11.5px;padding:0 6px;border-radius:999px;border:1px solid currentColor}.ag-cat .v-alta{color:var(--bad)}.ag-cat .v-moderada{color:#ff9f43}.ag-cat .v-baixa{color:var(--ok)}
+.ag-cat .bo{color:#ffe2b3}.ag-cat .tp{color:var(--muted);font-size:12px}.ag-cat .tp button{font:inherit;font-size:12px;color:#ffe2b3;background:rgba(255,181,71,.08);border:1px solid rgba(255,181,71,.35);border-radius:999px;padding:2px 8px;margin:2px 0;cursor:pointer}
 .ag-rad{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:12.5px;color:#cfe9ff;background:rgba(79,195,255,.08);border:1px solid rgba(79,195,255,.45);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
 .ag-rad:hover{background:rgba(79,195,255,.14)}.ag-rad:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .rd{position:relative;width:30px;height:30px;flex:none;border-radius:50%;border:1px solid rgba(79,195,255,.6);background:radial-gradient(circle,rgba(79,195,255,.25) 0 2px,transparent 3px),repeating-radial-gradient(circle,transparent 0 6px,rgba(79,195,255,.25) 6px 7px);overflow:hidden}
@@ -396,6 +399,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <h2>Devo agir agora? <small style="font-weight:400;font-size:11px;color:var(--muted)">· Bitcoin</small></h2>
 <div class="ag-top"><span class="ag-dot" id="ag-dot"></span><span class="ag-z" id="ag-z" aria-live="polite">—</span><span class="ag-d" id="ag-d"></span><span class="ag-n"><span id="ag-n">—</span><small> /100</small></span></div>
 <p class="ag-t" id="ag-t"></p>
+<div class="ag-cat" id="ag-cat"></div>
 <div class="ag-bar" role="img" aria-label="Escala de 0 a 100: aguarde até 40, neutro de 40 a 60, compre acima de 60"><span class="ag-mk" id="ag-mk"></span></div>
 <div class="ag-sc"><span>0 · Aguarde</span><span>Neutro</span><span>Compre · 100</span></div>
 <canvas class="ag-h" id="ag-h" role="img" aria-label="Nota do termômetro nos últimos 3 minutos"></canvas>
@@ -1500,7 +1504,7 @@ const IND=[
  ['Medo e ganância','Sentimento','B','9 de 100 · medo extremo',0.3,'Nos dados desde 2018, medo extremo não marcou fundo com segurança: um ano depois o Bitcoin subiu em 58% das vezes (mediana +31%), quase o mesmo que nos outros humores.'],
  ['Alerta quântico (notícia)','Sentimento','C','NSA e CISA pedem migração',-0.5,'Notícia nova que assusta quem guarda moedas antigas.'],
  ['Buscas no Google','Sentimento','C',null],['Volume nas redes sociais','Sentimento','C',null],['Dominância do Bitcoin','Sentimento','B',null],
- ['Sentimento das notícias','Sentimento','C',NEWS.filter(n=>n[2]<0).length+' de '+NEWS.length+' notícias pesam para baixo',Math.round(NEWS_SC*100)/100,'Leitura das notícias e rumores do dia (na faixa de baixo). Elas são catalisadoras: aceleram o medo ou a ganância que os outros indicadores já mostram. Rumor sem confirmação pesa metade.'],['Índice de temporada das altcoins','Sentimento','C',null],['Posição do varejo','Sentimento','C',null],
+ ['Sentimento das notícias','Sentimento','C',NEWS.filter(n=>n[2]<0).length+' de '+NEWS.length+' notícias pesam para baixo',Math.round(NEWS_SC*100)/100,'Não entra aqui: as notícias têm um bloco próprio, Catalisadores, com 7% da nota. Lá cada uma pesa pela nota de relevância, rumor vale metade, agenda só conta no alerta de volatilidade, o peso cai pela metade a cada dia e, se o preço andar contra as notícias, vale o lado do preço.'],['Índice de temporada das altcoins','Sentimento','C',null],['Posição do varejo','Sentimento','C',null],
  // Macro
  ['Treasury de 10 anos','Macro','A','5,08% · máxima de 2 semanas',-0.8,'Juros longos altos tiram dinheiro de ativos de risco.'],
  ['Expectativa de juros do Fed','Macro','A','alta de 0,25 em 9/12',-0.8,'O mercado espera mais juros, o que pesa sobre o Bitcoin.'],
@@ -1544,10 +1548,21 @@ function chartSignals(){const a=LS.c.map(c=>c.c),n=a.length,r=rsi(a,14)[n-1],las
    ['Bandas de Bollinger (20, 2)',b<=-1?'abaixo da banda inferior':b>=1?'acima da banda superior':'dentro das bandas ('+nf(b*100,0)+'%)',cl(-b,-1,1),'Preço colado na banda de baixo costuma voltar ao meio; colado na de cima, também.'],
    ['Estocástico (14)',nf(st,0)+' de 100',cl((50-st)/40,-1,1),'Onde o preço está dentro da faixa recente: perto de 0 é fundo da faixa.'],
    ['Taxa de mudança (30 períodos)',(roc<0?'−':'+')+nf(Math.abs(roc),2)+'%',cl(roc/1.5,-1,1),'Direção do último meio minuto de mercado simulado.']];}
+/* ---------- Catalisadores: notícias e rumores entram com 7% da nota (escolha do app, não calibrada em teste).
+   Regras: cada notícia pesa pela nota de relevância (0–10); rumor vale metade; evento de agenda não mexe na direção
+   (o que importa é a surpresa, e o resultado ainda não saiu), só no alerta de volatilidade; o peso cai pela metade a cada dia;
+   e o preço é o juiz: se o preço anda contra o que as notícias sugerem, vale o lado do preço, com metade da força. ---------- */
+const RETRATO=Date.UTC(2026,11,5,12),AGENDA_DT={3:Date.UTC(2026,11,9,19)},CAT_W=.07;
+function catalysts(p){const now=Date.now(),age=Math.max(0,(now-RETRATO)/864e5),dec=Math.pow(.5,age),r=p/REF.d24-1;/* reação do preço desde a véspera das notícias (04/12) */let s=0,mx=0,risk=0;
+  const it=NEWS.map((n,i)=>{const v=newsNote(i).v,rel=v/10,k=n[1]==='RUMOR'?.5:1,ag=n[1]==='AGENDA';const d=ag?0:n[2]*rel*k*dec;if(!ag)mx+=rel*k;s+=d;
+    const t=AGENDA_DT[i],rk=ag&&t?(now<t+864e5?rel:rel*Math.pow(.5,(now-t-864e5)/864e5)):rel*dec;risk+=rk;return {i,v,d,rk};});
+  let c=mx?s/mx:0,mode='espera';if(Math.abs(r)>=.01&&c!==0){if(Math.sign(r)===Math.sign(c))mode='confirma';else{c=Math.sign(r)*Math.abs(c)*.5;mode='contra';}}else c*=.6;
+  const ra=risk/NEWS.length,lvl=ra>.45?'alta':ra>.25?'moderada':'baixa',top=it.slice().sort((a,b)=>b.rk-a.rk).slice(0,3),boato=NEWS.some(n=>n[1]==='RUMOR'&&n[2]>0)&&r>.05;
+  return {c,mode,lvl,top,boato,dec,r};}
 function snapshot(){const p=LP,rows=IND.map(x=>{if(x[3]==null)return x;const f=LIVEP[x[0]];if(!f)return x;const [l,v]=f(p);return [x[0],x[1],x[2],l,Math.round(v*100)/100,x[5],1];});
   const ch=chartSignals().map(c=>[c[0],'Gráfico ao vivo (simulação)','C',c[1],Math.round(c[2]*100)/100,c[3],1]);
-  const all=rows.concat(ch),wd=all.filter(x=>x[3]!=null&&x[4]!==0),w=wd.reduce((a,x)=>a+TW[x[2]],0),s=wd.reduce((a,x)=>a+TW[x[2]]*x[4],0);
-  return {p,rows,ch,all,wd,score:Math.round(50+50*s/w),neg:wd.filter(x=>x[4]<0).length,pos:wd.filter(x=>x[4]>0).length};}
+  const all=rows.concat(ch),wd=all.filter(x=>x[3]!=null&&x[4]!==0&&x[0]!=='Sentimento das notícias'),w=wd.reduce((a,x)=>a+TW[x[2]],0),s=wd.reduce((a,x)=>a+TW[x[2]]*x[4],0),base=w?s/w:0,cat=catalysts(p),sc=Math.round(50+50*((1-CAT_W)*base+CAT_W*cat.c));
+  cat.pts=sc-Math.round(50+50*base);return {p,rows,ch,all,wd,cat,score:sc,neg:wd.filter(x=>x[4]<0).length,pos:wd.filter(x=>x[4]>0).length};}
 const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre','#3ddc97'];
 (function(){const el=document.getElementById('agir'),z=el.querySelector('#ag-z'),dot=el.querySelector('#ag-dot'),nn=el.querySelector('#ag-n'),mk=el.querySelector('#ag-mk'),tt=el.querySelector('#ag-t'),cc=el.querySelector('#ag-c'),dd=el.querySelector('#ag-d'),hc=el.querySelector('#ag-h'),hx=hc.getContext('2d');
   const dl=document.getElementById('agdlg'),list=document.getElementById('ag-list'),READ=IND.filter(x=>x[3]!=null).length;
@@ -1570,7 +1585,16 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
     tween(prev,SC);mk.style.left=SC+'%';
     const d=SCH.length>20?SC-SCH[SCH.length-21]:null;dd.textContent=d==null?'':(d>0?'▲ '+d:d<0?'▼ '+(-d):'= 0')+' em 1 min';dd.className='ag-d '+(d>0?'up':d<0?'dn':'');
     tt.innerHTML='Bitcoin a <b></b>: <b>'+S.neg+'</b> de <b>'+S.wd.length+'</b> sinais negativos e <b>'+S.pos+'</b> positivos.';tt.querySelector('b').textContent='US$ '+nf(S.p);
-    drawHist();if(dl.open){const y=dl.scrollTop;renderList(S);dl.scrollTop=y;}}
+    catLine(S.cat);drawHist();if(dl.open){const y=dl.scrollTop;renderList(S);dl.scrollTop=y;}}
+  const cb=document.getElementById('ag-cat');let catKey='';
+  function catLine(C){const key=[C.pts,C.mode,C.lvl,C.boato,C.top.map(t=>t.i).join()].join('|');if(key===catKey)return;catKey=key;cb.textContent='';
+    const p1=document.createElement('p'),b=document.createElement('b');b.textContent='Notícias e rumores: '+(C.pts>0?'+':C.pts<0?'−':'')+Math.abs(C.pts)+(Math.abs(C.pts)===1?' ponto':' pontos');b.className=C.pts>0?'up':C.pts<0?'dn':'';
+    const v=document.createElement('span');v.className='vol v-'+C.lvl;v.textContent='volatilidade '+C.lvl;
+    p1.append('📰 ',b,' · ',v,' · '+({confirma:'o preço confirma as notícias',contra:'o preço anda contra as notícias: vale o preço',espera:'o preço ainda não reagiu'})[C.mode]+'.');
+    p1.title='Bloco Catalisadores: 7% da nota. Cada notícia pesa pela nota de relevância; rumor vale metade; agenda só mexe na volatilidade; o peso cai pela metade a cada dia; se o preço andar contra as notícias, vale o lado do preço.';cb.appendChild(p1);
+    if(C.boato){const w=document.createElement('p');w.className='bo';w.textContent='⚠ Um rumor positivo já fez o preço subir mais de 5%: cuidado com o "compre no boato, venda no fato".';cb.appendChild(w);}
+    const p2=document.createElement('p');p2.className='tp';p2.append('Mais pesam: ');C.top.forEach((t,j)=>{const x=document.createElement('button');x.type='button';const h=NEWS[t.i][0];x.textContent=(h.length>34?h.slice(0,32).replace(/\s\S*$/,'')+'…':h)+' ('+t.v+')';
+      x.addEventListener('click',()=>{if(window.openNews)window.openNews(t.i);});p2.append(x);if(j<C.top.length-1)p2.append(' ');});cb.appendChild(p2);}
   function age(){const s=Math.round((Date.now()-agT0)/1000);cc.textContent='Ao vivo · atualizado '+(s<2?'agora':'há '+s+' s')+' · '+READ+' de '+IND.length+' com leitura + 5 do gráfico';}
   update();age();setInterval(update,3000);setInterval(age,1000);
   new ResizeObserver(drawHist).observe(hc);
@@ -1813,6 +1837,7 @@ Estratégia da pessoa: `;
 <script>
 /* janela da notícia: abre ao tocar num item da faixa amarela */
 (function(){const dl=document.getElementById('nw'),$=id=>document.getElementById(id);
+  window.openNews=i=>open(i);
   function open(i){const n=NEWS[i],x=NEWS_X[i],nt=newsNote(i),k=$('nw-k');k.textContent=n[1];k.className='ch k-'+n[1].toLowerCase();$('nw-t').textContent=n[0];
     $('nw-v').textContent=nt.v;$('nw-v').style.color=nt.v>=8?'var(--bad)':nt.v>=5?'#ff9f43':'var(--amber)';$('nw-bar').style.width=nt.v*10+'%';
     const im=$('nw-im');im.textContent='Impacto provável no preço: ';const b=document.createElement('b');b.className=n[2]>0?'up':'dn';b.textContent=(n[2]>0?'▲ para alta':'▼ para baixa')+', força '+(n[3]>=1?'forte':n[3]>=.6?'média':'fraca');im.append(b,'. Mexe com: '+n[4]+'.');
