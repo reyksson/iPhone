@@ -1030,7 +1030,7 @@ function charts(id,B){
   const pbt=document.getElementById('ct-pb'),pw=document.getElementById('ct-pw'),ph=document.getElementById('ct-ph');
   const showP=o=>{pw.hidden=!o;pbt.setAttribute('aria-expanded',o);ph.textContent=o?'Esconder indicações ▴':'Ver indicações ▾';if(o){showH(false);pw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'nearest'});}};
   mb.addEventListener('click',()=>{if(tw.hidden)showP(false);showH(tw.hidden);});pbt.addEventListener('click',()=>showP(pw.hidden));
-  document.getElementById('cart-open').addEventListener('click',()=>{selA=MYC().some(t=>t.px&&t.as===AS)?AS:'';selT=0;showH(false);showP(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');render();});
+  document.getElementById('cart-open').addEventListener('click',()=>{selA='';selT=0;showH(false);showP(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');render();});
   document.getElementById('ct-close').addEventListener('click',()=>dl.close());dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
 })();
 
