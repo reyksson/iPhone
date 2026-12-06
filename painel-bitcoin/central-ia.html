@@ -44,6 +44,11 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ct .kp .kb em{display:block;margin-top:4px;font-style:normal;font-size:12px;font-weight:600;color:var(--ok)}
 .ct .kp .kb[aria-expanded=true]{background:#13213d}
 .ct .tw[hidden]{display:none}.ct .kp b{display:block;font-family:var(--mono);font-size:20px}.ct .kp span{font-size:11.5px;color:var(--muted)}
+.ct .nb{display:block;width:100%;margin:0 0 12px;font:inherit;color:inherit;text-align:left;cursor:pointer;border:1px solid rgba(79,195,255,.6);border-radius:10px;padding:10px 12px;background:#0f1830;box-shadow:0 0 14px rgba(79,195,255,.15)}
+.ct .nb b{display:block;font-family:var(--mono);font-size:20px;color:var(--accent)}.ct .nb span{font-size:12.5px;color:var(--muted)}.ct .nb strong{color:var(--fg)}
+.ct .nb em{display:block;margin-top:4px;font-style:normal;font-size:12px;font-weight:600;color:var(--accent)}.ct .nb:hover,.ct .nb[aria-expanded=true]{background:#13213d}.ct .nb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ct .pw{margin-bottom:10px}.ct .pw th,.ct .pw td{white-space:normal}.ct .pw small{white-space:nowrap}.ct .pi{margin:0;padding:10px 12px;font-size:12.5px;color:#c9d4ec;border-bottom:1px solid var(--line)}.ct .pw small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.ct .rv{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font-size:10.5px;color:var(--accent);border:1px solid rgba(79,195,255,.5)}
 .ct .fl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px}
 .ct .fh{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:7.5em}
 .ct .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -335,15 +340,17 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <div class="ct" tabindex="-1" autofocus>
 <p class="k">Carteira de resultados · simulação</p>
 <h2 id="ct-t">Se você seguisse cada sinal do app, como estaria?</h2>
-<p class="lead">Cada vez que uma vela fecha, o app lê o gráfico de cada ativo e tempo gráfico. Quando diz <b>bom momento para compra</b>, a carteira compra; quando diz <b>momento ruim para compra</b>, ela vende. Aqui fica o histórico: quando foi, a que preço, quanto tempo durou e o resultado.</p>
+<p class="lead">Cada vez que uma vela fecha, o app lê o gráfico de cada ativo e tempo gráfico. Antes de entrar, ele indica <b>a que preço comprar</b>, o <b>alvo</b> e o <b>ponto de saída</b> (stop). Quando o preço chega na entrada, a carteira compra; vende no alvo, no stop ou quando o app diz <b>momento ruim para compra</b>. Aqui fica o histórico: quando foi, a que preço, quanto tempo durou e o resultado.</p>
 <div class="vi"><label for="ct-v">Quanto você investiria em cada operação?</label><output id="ct-vo" for="ct-v"></output>
 <input type="range" id="ct-v" min="0" max="100000" step="500"><div class="vs" aria-hidden="true"><span>R$ 0</span><span>R$ 50 mil</span><span>R$ 100 mil</span></div></div>
 <p class="hero2" id="ct-hero" aria-live="polite"></p>
 <div class="kp"><div><b id="ct-n">—</b><span>operações encerradas</span></div><div><b id="ct-w">—</b><span>com lucro</span></div><button type="button" class="kb" id="ct-mb" aria-expanded="false" aria-controls="ct-tw"><b id="ct-m">—</b><span>resultado médio por operação</span><em id="ct-mh">Ver histórico ▾</em></button><div><b id="ct-d">—</b><span>tempo típico na posição</span></div></div>
+<button type="button" class="nb" id="ct-pb" aria-expanded="false" aria-controls="ct-pw"><b id="ct-pn">—</b><span><strong>Próximas entradas</strong> · o antes de entrar: a que preço comprar, o alvo e onde sair se der errado</span><em id="ct-ph">Ver indicações ▾</em></button>
 <div class="fl"><span class="fh" id="ct-ah">Ativo</span><div class="chips" id="ct-ca" role="group" aria-labelledby="ct-ah"></div></div>
 <div class="fl"><span class="fh" id="ct-th">Tempo gráfico</span><div class="chips" id="ct-ct" role="group" aria-labelledby="ct-th"></div></div>
-<div class="tw" id="ct-tw" hidden><table class="stack"><thead><tr><th>Compra (bom momento)</th><th>Ativo</th><th class="n">Preço de compra</th><th>Venda (momento ruim)</th><th class="n">Preço de venda</th><th class="n">Tempo na posição</th><th class="n">Resultado</th><th class="n">Em reais</th></tr></thead><tbody id="ct-b"></tbody></table></div>
-<p class="warn">Os preços são simulados e o histórico recomeça a cada visita: a carteira só vira um registro real quando a cotação ao vivo for ligada. A simulação puxa o preço de volta para o valor de referência, o que favorece esta regra de comprar barato e vender caro; no mercado real o resultado seria diferente. Os valores em reais aplicam o % de cada operação ao valor escolhido, sem contar a variação do dólar. Não inclui taxas. Não é recomendação de investimento.</p>
+<div class="tw pw" id="ct-pw" hidden><p class="pi">Em ordem do que deve acontecer primeiro. A cada vela que fecha, o app refaz a conta: se o mercado mudou, a indicação antiga é <b>substituída</b> pela nova, para você não entrar num preço que já perdeu o sentido. Quando o preço chega na entrada, a indicação sai daqui e vira uma operação no histórico.</p><table class="stack"><thead><tr><th>Ativo</th><th class="n">Comprar se cair até</th><th class="n">Alvo (vender com lucro)</th><th class="n">Lucro esperado</th><th class="n">Sair se cair até (stop)</th><th class="n">Perda se der errado</th><th class="n">Quando pode acontecer</th><th>Atualizada</th></tr></thead><tbody id="ct-pbd"></tbody></table></div>
+<div class="tw" id="ct-tw" hidden><table class="stack"><thead><tr><th>Compra (bom momento)</th><th>Ativo</th><th class="n">Preço de compra</th><th>Venda</th><th class="n">Preço de venda</th><th class="n">Tempo na posição</th><th class="n">Resultado</th><th class="n">Em reais</th></tr></thead><tbody id="ct-b"></tbody></table></div>
+<p class="warn">Os preços são simulados e o histórico recomeça a cada visita: a carteira só vira um registro real quando a cotação ao vivo for ligada. A simulação puxa o preço de volta para o valor de referência, o que favorece esta regra de comprar barato e vender caro; no mercado real o resultado seria diferente. O tempo até cada entrada é só uma estimativa pela oscilação recente; o preço pode nunca chegar lá. Os valores em reais aplicam o % de cada operação ao valor escolhido, sem contar a variação do dólar. Não inclui taxas. Não é recomendação de investimento.</p>
 <div class="act"><button type="button" id="ct-close">Fechar</button></div>
 </div>
 </dialog>
@@ -496,7 +503,7 @@ function tick(S){const a=ASSETS[S.as],sg=a.dv*Math.sqrt(S.tf/1440)/Math.sqrt(TIC
   let c=S.c[S.c.length-1];if(!c||c.n>=TICKS){if(c)cartClose(S,c.c);const o=c?c.c:a.p;c={o,h:o,l:o,c:o,n:0};S.c.push(c);if(S.c.length>NC)S.c.shift();}
   const v=c.c*(1+sg*gauss())+(a.p-c.c)*k/TICKS;c.c=v;c.h=Math.max(c.h,v);c.l=Math.min(c.l,v);c.n++;}
 function series(as,tf){const key=as+'|'+tf;if(!SERIES[key]){const S={as,tf,c:[],cl:[],N:0,pos:null};for(let i=0;i<NC*TICKS;i++)tick(S);const f=ASSETS[as].p/S.c[S.c.length-1].c;S.c.forEach(c=>{c.o*=f;c.h*=f;c.l*=f;c.c*=f;});
-    S.cl=S.cl.map(v=>v*f);CART.forEach(t=>{if(t.S===S){t.pe*=f;if(t.px)t.px*=f;}});SERIES[key]=S;}return SERIES[key];}
+    S.cl=S.cl.map(v=>v*f);CART.forEach(t=>{if(t.S===S){t.pe*=f;t.T*=f;t.SL*=f;t.pE*=f;if(t.px)t.px*=f;}});if(S.plan){['E','T','SL','prev'].forEach(k=>{if(S.plan[k])S.plan[k]*=f;});}SERIES[key]=S;}return SERIES[key];}
 /* ---------- Carteira de resultados: cada vez que uma vela fecha, em cada ativo e tempo gráfico, o app lê o gráfico.
    Regra (a mesma lógica do anti-FOMO: comprar quando está esticado para baixo, vender quando está esticado para cima):
    nota = média de (50 − IFR14)/20 e da posição nas Bandas de Bollinger invertida, de −1 a +1.
@@ -507,9 +514,19 @@ const CART=[],CTH=.6;
 let VALOR=10000;try{const v=+localStorage.getItem('valor-inv');if(v>=0&&v<=100000&&localStorage.getItem('valor-inv')!==null)VALOR=v;}catch(e){}
 const brl=v=>'R$ '+nf(Math.round(v)),brs=v=>(v>=0?'+':'−')+'R$ '+nf(Math.abs(Math.round(v)));
 function cartScore(a){if(a.length<30)return 0;const r=rsi(a,14)[a.length-1],w=a.slice(-20),mu=w.reduce((s,v)=>s+v,0)/20,d=Math.sqrt(w.reduce((s,v)=>s+(v-mu)**2,0)/20)||1,b=(a[a.length-1]-mu)/(2*d),k=(v)=>Math.max(-1,Math.min(1,v));return (k((50-r)/20)+k(-b))/2;}
-function cartClose(S,close){S.N++;S.cl.push(close);if(S.cl.length>40)S.cl.shift();const sc=cartScore(S.cl);
-  if(!S.pos&&sc>=CTH){S.pos={S,as:S.as,tf:S.tf,ne:S.N,pe:close,se:sc};CART.push(S.pos);}
-  else if(S.pos&&sc<=-CTH){S.pos.nx=S.N;S.pos.px=close;S.pos=null;}}
+/* Próxima entrada indicada: o preço em que a nota chegaria a +0,6 se a próxima vela fechasse ali (achado por bisseção).
+   Alvo = média das últimas 20 velas + 1 desvio (o preço volta para cima da média). Proteção (stop) = entrada − 1,5 desvio.
+   Tempo estimado: um passeio aleatório leva cerca de (distância ÷ oscilação por vela)² velas para percorrer a distância. */
+function cartPlan(S){const cl=S.cl,n=cl.length;if(n<30)return null;const cur=cl[n-1],sc=c=>cartScore(cl.concat(c));
+  let r=[];for(let i=1;i<n;i++)r.push(Math.log(cl[i]/cl[i-1]));const rm=r.reduce((a,v)=>a+v,0)/r.length,sg=Math.sqrt(r.reduce((a,v)=>a+(v-rm)**2,0)/r.length)||.001;
+  let lo=cur*Math.exp(-10*sg),hi=cur;if(sc(lo)<CTH)return null;
+  if(sc(hi)<CTH)for(let i=0;i<40;i++){const m=(lo+hi)/2;if(sc(m)>=CTH)lo=m;else hi=m;}else lo=hi;
+  const E=lo,w=cl.slice(-20),mu=w.reduce((a,v)=>a+v,0)/20,d=Math.sqrt(w.reduce((a,v)=>a+(v-mu)**2,0)/20)||E*sg;
+  const T=Math.max(mu+d,E*(1+2*sg)),SL=E-1.5*d;return {S,as:S.as,tf:S.tf,E,T,SL,nc:Math.max(1,(Math.log(cur/E)/sg)**2),at:S.N};}
+function cartClose(S,close){S.N++;S.cl.push(close);if(S.cl.length>40)S.cl.shift();const sc=cartScore(S.cl),P=S.plan;
+  if(S.pos){const o=S.pos,why=close>=o.T?'alvo':close<=o.SL?'stop':sc<=-CTH?'sinal':'';if(why){o.nx=S.N;o.px=close;o.why=why;S.pos=null;}}
+  else if(P&&close<=P.E){const SL=close<P.SL?close-(P.E-P.SL):P.SL;S.pos={S,as:S.as,tf:S.tf,ne:S.N,pe:close,se:sc,T:P.T,SL,pE:P.E};CART.push(S.pos);}
+  const np=S.pos?null:cartPlan(S);if(np&&P&&!S.pos&&Math.abs(np.E/P.E-1)>.0005)np.prev=P.E;S.plan=np;}
 function useSeries(){A=ASSETS[AS];cur_s=series(AS,TF);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];
   document.getElementById('lpair').textContent=A.pair;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'.');}
 function step(){tick(cur_s);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];}
@@ -749,11 +766,25 @@ function charts(id,B){
     const tot=st.done.reduce((s,t)=>s+VALOR*ret(t),0),op=L.filter(t=>!t.px),ot=op.reduce((s,t)=>s+VALOR*ret(t),0),h=document.getElementById('ct-hero');h.textContent='';
     if(st.done.length){h.append('Com '+brl(VALOR)+' em cada operação, seguindo o app você teria ');const b=document.createElement('b');b.className=tot>=0?'g':'r';b.textContent=(tot>=0?'ganho ':'perdido ')+'R$ '+nf(Math.abs(Math.round(tot)));h.append(b,' nas '+st.done.length+' operações encerradas'+(op.length?', e estaria com '+brs(ot)+' nas '+op.length+' em aberto.':'.'));}
     else h.textContent='Ainda não há operações encerradas neste filtro.';
-    tb.textContent='';if(!L.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhum sinal ainda neste filtro.</td></tr>';return;}
+    plans();tb.textContent='';if(!L.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhum sinal ainda neste filtro.</td></tr>';return;}
     L.slice().sort((a,b)=>(a.S.N-a.ne)*a.tf-(b.S.N-b.ne)*b.tf).forEach(t=>{const tr=document.createElement('tr'),r=ret(t),A=ASSETS[t.as],cells=[
-      ['Compra (bom momento)',when(t,t.ne)],['Ativo',t.as+' · '+TFN[t.tf]],['Preço de compra',nf(t.pe,A.d),'n'],['Venda (momento ruim)',t.px?when(t,t.nx):''],
+      ['Compra (bom momento)',when(t,t.ne)],['Ativo',t.as+' · '+TFN[t.tf]],['Preço de compra',nf(t.pe,A.d),'n'],['Venda',t.px?when(t,t.nx)+' · '+({alvo:'no alvo',stop:'no stop',sinal:'momento ruim'}[t.why]||'momento ruim'):''],
       ['Preço de venda',t.px?nf(t.px,A.d):'agora '+nf(t.S.c[t.S.c.length-1].c,A.d),'n'],['Tempo na posição',dur(((t.px?t.nx:t.S.N)-t.ne)*t.tf),'n'],['Resultado',pf(r),'n '+(r>=0?'g':'r')],['Em reais',brs(VALOR*r),'n '+(r>=0?'g':'r')]];
-      cells.forEach(c=>{const td=document.createElement('td');td.dataset.l=c[0];if(c[2])td.className=c[2];if(c[0]==='Venda (momento ruim)'&&!t.px){const s=document.createElement('span');s.className='op';s.textContent='em aberto';td.appendChild(s);}else td.textContent=c[1];tr.appendChild(td);});tb.appendChild(tr);});}
+      cells.forEach(c=>{const td=document.createElement('td');td.dataset.l=c[0];if(c[2])td.className=c[2];if(c[0]==='Venda'&&!t.px){const s=document.createElement('span');s.className='op';s.textContent='em aberto';td.appendChild(s);}else td.textContent=c[1];tr.appendChild(td);});tb.appendChild(tr);});}
+  /* próximas entradas: uma por ativo e tempo gráfico sem compra aberta, em ordem do tempo estimado */
+  const pb=document.getElementById('ct-pbd');
+  function plans(){const all=Object.values(SERIES).map(S=>S.plan).filter(Boolean),L=all.filter(q=>(!selA||q.as===selA)&&(!selT.size||selT.has(q.tf))).sort((a,b)=>a.nc*a.tf-b.nc*b.tf);
+    document.getElementById('ct-pn').textContent=all.length+(all.length===1?' indicação':' indicações')+' agora';pb.textContent='';
+    if(!L.length){pb.innerHTML='<tr><td colspan="8" class="empty">Nenhuma entrada à vista neste filtro: o preço está longe de um bom momento para compra.</td></tr>';return;}
+    L.forEach(q=>{const A=ASSETS[q.as],cur=q.S.c[q.S.c.length-1].c,g=q.T/q.E-1,l=q.SL/q.E-1,tr=document.createElement('tr');
+      const cells=[['Ativo',NAMES[q.as]+' · '+TFN[q.tf]],['Comprar se cair até',nf(q.E,A.d),'n',(cur<=q.E?'já está no preço: compra no fechamento da vela':pf(q.E/cur-1)+' do preço de agora')],
+        ['Alvo (vender com lucro)',nf(q.T,A.d),'n g',pf(g)+' sobre a compra'],['Lucro esperado',brs(VALOR*g),'n g','se chegar no alvo'],
+        ['Sair se cair até (stop)',nf(q.SL,A.d),'n r',pf(l)+' sobre a compra'],['Perda se der errado',brs(VALOR*l),'n r','se bater no stop'],
+        ['Quando pode acontecer','em ~'+dur(q.nc*q.tf),'n','estimativa'],['Atualizada',when(q,q.at)]];
+      cells.forEach(c=>{const td=document.createElement('td');td.dataset.l=c[0];if(c[2])td.className=c[2];td.textContent=c[1];
+        if(c[3]){const sm=document.createElement('small');sm.textContent=c[3];td.appendChild(sm);}
+        if(c[0]==='Atualizada'&&q.prev){const v=document.createElement('span');v.className='rv';v.textContent='revista';v.title='Antes era '+nf(q.prev,A.d);const sm=document.createElement('small');sm.textContent='antes: '+nf(q.prev,A.d);td.append(v,sm);}
+        tr.appendChild(td);});pb.appendChild(tr);});}
   function head(){const st=stats(CART);sum.innerHTML='';const a=document.createElement('span');a.className=st.m>=0?'g':'r';a.textContent=pf(st.m);
     a.textContent=brs(st.done.reduce((s,t)=>s+VALOR*ret(t),0));sum.append(st.done.length+' feitas · ',a);sum.title=st.done.length+' operações encerradas, resultado médio '+pf(st.m)+', '+CART.filter(t=>!t.px).length+' em aberto';}
   head();setInterval(()=>{head();if(dl.open)render();},2000);
@@ -761,8 +792,10 @@ function charts(id,B){
   vi.addEventListener('input',()=>{VALOR=+vi.value;vo.textContent=brl(VALOR);try{localStorage.setItem('valor-inv',VALOR);}catch(e){}render();head();deck.redraw('planos');});
   const mb=document.getElementById('ct-mb'),tw=document.getElementById('ct-tw'),mh=document.getElementById('ct-mh');
   const showH=o=>{tw.hidden=!o;mb.setAttribute('aria-expanded',o);mh.textContent=o?'Esconder histórico ▴':'Ver histórico ▾';if(o)tw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'nearest'});};
-  mb.addEventListener('click',()=>showH(tw.hidden));
-  document.getElementById('cart-open').addEventListener('click',()=>{selA=CART.some(t=>t.px&&t.as===AS)?AS:'';selT.clear();showH(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
+  const pbt=document.getElementById('ct-pb'),pw=document.getElementById('ct-pw'),ph=document.getElementById('ct-ph');
+  const showP=o=>{pw.hidden=!o;pbt.setAttribute('aria-expanded',o);ph.textContent=o?'Esconder indicações ▴':'Ver indicações ▾';if(o){showH(false);pw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'nearest'});}};
+  mb.addEventListener('click',()=>{if(tw.hidden)showP(false);showH(tw.hidden);});pbt.addEventListener('click',()=>showP(pw.hidden));
+  document.getElementById('cart-open').addEventListener('click',()=>{selA=CART.some(t=>t.px&&t.as===AS)?AS:'';selT.clear();showH(false);showP(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
   document.getElementById('ct-close').addEventListener('click',()=>dl.close());dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
 })();
 
