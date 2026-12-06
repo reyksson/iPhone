@@ -49,6 +49,14 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ct .nb em{display:block;margin-top:4px;font-style:normal;font-size:12px;font-weight:600;color:var(--accent)}.ct .nb:hover,.ct .nb[aria-expanded=true]{background:#13213d}.ct .nb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ct .pw{margin-bottom:10px}.ct .pw th,.ct .pw td{white-space:normal}.ct .pw small{white-space:nowrap}.ct .pi{margin:0;padding:10px 12px;font-size:12.5px;color:#c9d4ec;border-bottom:1px solid var(--line)}.ct .pw small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
 .ct .rv{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font-size:10.5px;color:var(--accent);border:1px solid rgba(79,195,255,.5)}
+.ct .wr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}.ct .wl{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:4px}
+.ct .wbx{position:relative;border:1px solid var(--line);border-radius:12px;background:#0f1830}
+.ct .wbx::after{content:"";position:absolute;left:6px;right:6px;top:44px;height:40px;border:1px solid rgba(61,220,151,.7);border-radius:9px;background:rgba(61,220,151,.08);pointer-events:none}
+.ct .wh{height:128px;overflow-y:auto;scroll-snap-type:y mandatory;padding:44px 0;box-sizing:border-box;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent)}
+.ct .wh::-webkit-scrollbar{display:none}.ct .wh:focus-visible{outline:2px solid var(--ok);outline-offset:2px;border-radius:12px}
+.ct .wh div{height:40px;display:flex;align-items:center;justify-content:center;gap:6px;scroll-snap-align:center;font:500 16px var(--body);color:var(--muted);cursor:pointer;user-select:none;transition:color .15s,transform .15s}
+.ct .wh div small{font-family:var(--mono);font-size:11px;color:var(--muted)}.ct .wh div.on{color:var(--fg);font-weight:700;transform:scale(1.08)}.ct .wh div.on small{color:var(--ok)}
+.ct .wn{margin:6px 0 0;font-size:12px;color:var(--muted)}
 .ct .fl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px}
 .ct .fh{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:7.5em}
 .ct .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -316,7 +324,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <div class="cc">
 <div class="tb" role="toolbar" aria-label="Opções do gráfico">
 <label class="sel"><span>Ativo</span><select id="c-asset" aria-label="Ativo"><option value="BTC">Bitcoin · BTC</option><option value="ETH">Ethereum · ETH</option><option value="NEAR">NEAR</option><option value="OURO">Ouro</option></select></label>
-<div class="seg" id="c-tf" role="group" aria-label="Tempo gráfico"><button type="button" data-v="1">1m</button><button type="button" data-v="5">5m</button><button type="button" data-v="15">15m</button><button type="button" data-v="60" aria-pressed="true">1h</button><button type="button" data-v="240">4h</button><button type="button" data-v="1440">1D</button></div>
+<div class="seg" id="c-tf" role="group" aria-label="Tempo gráfico"><button type="button" data-v="1">1m</button><button type="button" data-v="5">5m</button><button type="button" data-v="15">15m</button><button type="button" data-v="60" aria-pressed="true">1h</button><button type="button" data-v="240">4h</button><button type="button" data-v="1440">1D</button><button type="button" data-v="10080">1S</button></div>
 <div class="seg" id="c-ty" role="group" aria-label="Tipo de gráfico"><button type="button" data-v="line" aria-pressed="true"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 10 5 5l3 3 7-7"/></svg>Linha</button><button type="button" data-v="candle"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M4 1v10M11 2v9"/><rect x="2.5" y="3" width="3" height="5"/><rect x="9.5" y="4" width="3" height="4"/></svg>Candles</button></div>
 </div>
 <canvas id="spark" role="img" aria-label="Gráfico simulado do preço do Bitcoin"></canvas>
@@ -343,11 +351,12 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <p class="lead">Cada vez que uma vela fecha, o app lê o gráfico de cada ativo e tempo gráfico. Antes de entrar, ele indica <b>a que preço comprar</b>, o <b>alvo</b> e o <b>ponto de saída</b> (stop). Quando o preço chega na entrada, a carteira compra; vende no alvo, no stop ou quando o app diz <b>momento ruim para compra</b>. Aqui fica o histórico: quando foi, a que preço, quanto tempo durou e o resultado.</p>
 <div class="vi"><label for="ct-v">Quanto você investiria em cada operação?</label><output id="ct-vo" for="ct-v"></output>
 <input type="range" id="ct-v" min="0" max="100000" step="500"><div class="vs" aria-hidden="true"><span>R$ 0</span><span>R$ 50 mil</span><span>R$ 100 mil</span></div></div>
+<div class="wr"><div><span class="wl" id="ct-ah">Ativo</span><div class="wbx"><div class="wh" id="ct-ca" role="listbox" tabindex="0" aria-labelledby="ct-ah"></div></div></div>
+<div><span class="wl" id="ct-th">Tempo gráfico</span><div class="wbx"><div class="wh" id="ct-ct" role="listbox" tabindex="0" aria-labelledby="ct-th"></div></div></div></div>
+<p class="wn">Gire cada roda para escolher. Tudo daqui para baixo mostra só o que você escolheu: resultados, histórico e próximas entradas.</p>
 <p class="hero2" id="ct-hero" aria-live="polite"></p>
 <div class="kp"><div><b id="ct-n">—</b><span>operações encerradas</span></div><div><b id="ct-w">—</b><span>com lucro</span></div><button type="button" class="kb" id="ct-mb" aria-expanded="false" aria-controls="ct-tw"><b id="ct-m">—</b><span>resultado médio por operação</span><em id="ct-mh">Ver histórico ▾</em></button><div><b id="ct-d">—</b><span>tempo típico na posição</span></div></div>
 <button type="button" class="nb" id="ct-pb" aria-expanded="false" aria-controls="ct-pw"><b id="ct-pn">—</b><span><strong>Próximas entradas</strong> · o antes de entrar: a que preço comprar, o alvo e onde sair se der errado</span><em id="ct-ph">Ver indicações ▾</em></button>
-<div class="fl"><span class="fh" id="ct-ah">Ativo</span><div class="chips" id="ct-ca" role="group" aria-labelledby="ct-ah"></div></div>
-<div class="fl"><span class="fh" id="ct-th">Tempo gráfico</span><div class="chips" id="ct-ct" role="group" aria-labelledby="ct-th"></div></div>
 <div class="tw pw" id="ct-pw" hidden><p class="pi">Em ordem do que deve acontecer primeiro. A cada vela que fecha, o app refaz a conta: se o mercado mudou, a indicação antiga é <b>substituída</b> pela nova, para você não entrar num preço que já perdeu o sentido. Quando o preço chega na entrada, a indicação sai daqui e vira uma operação no histórico.</p><table class="stack"><thead><tr><th>Ativo</th><th class="n">Comprar se cair até</th><th class="n">Alvo (vender com lucro)</th><th class="n">Lucro esperado</th><th class="n">Sair se cair até (stop)</th><th class="n">Perda se der errado</th><th class="n">Quando pode acontecer</th><th>Atualizada</th></tr></thead><tbody id="ct-pbd"></tbody></table></div>
 <div class="tw" id="ct-tw" hidden><table class="stack"><thead><tr><th>Compra (bom momento)</th><th>Ativo</th><th class="n">Preço de compra</th><th>Venda</th><th class="n">Preço de venda</th><th class="n">Tempo na posição</th><th class="n">Resultado</th><th class="n">Em reais</th></tr></thead><tbody id="ct-b"></tbody></table></div>
 <p class="warn">Os preços são simulados e o histórico recomeça a cada visita: a carteira só vira um registro real quando a cotação ao vivo for ligada. A simulação puxa o preço de volta para o valor de referência, o que favorece esta regra de comprar barato e vender caro; no mercado real o resultado seria diferente. O tempo até cada entrada é só uma estimativa pela oscilação recente; o preço pode nunca chegar lá. Os valores em reais aplicam o % de cada operação ao valor escolhido, sem contar a variação do dólar. Não inclui taxas. Não é recomendação de investimento.</p>
@@ -608,7 +617,7 @@ function drawSpark(now){now=now||performance.now();
 }
 drawSpark();
 /* todas as combinações de ativo e tempo gráfico andam juntas, para a carteira registrar os sinais de todas */
-Object.keys(ASSETS).forEach(as=>[1,5,15,60,240,1440].forEach(tf=>series(as,tf)));
+Object.keys(ASSETS).forEach(as=>[1,5,15,60,240,1440,10080].forEach(tf=>series(as,tf)));
 setInterval(()=>{Object.values(SERIES).forEach(tick);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];},1000);
 (function sparkLoop(now){drawSpark(now);requestAnimationFrame(sparkLoop);})(performance.now());
 
@@ -744,8 +753,8 @@ function charts(id,B){
 
 /* ---------- Carteira de resultados: tela ---------- */
 (function(){const dl=document.getElementById('cart'),tb=document.getElementById('ct-b'),ca=document.getElementById('ct-ca'),ct=document.getElementById('ct-ct'),sum=document.getElementById('cart-sum');
-  let selA='',selT=new Set();const NAMES={BTC:'Bitcoin',ETH:'Ethereum',NEAR:'NEAR',OURO:'Ouro'},TFO=[1,5,15,60,240,1440];
-  const TFN={1:'1m',5:'5m',15:'15m',60:'1h',240:'4h',1440:'1D'};
+  let selA='',selT=0;const NAMES={BTC:'Bitcoin',ETH:'Ethereum',NEAR:'NEAR',OURO:'Ouro'},TFO=[1,5,15,60,240,1440,10080];
+  const TFN={1:'1m',5:'5m',15:'15m',60:'1h',240:'4h',1440:'1D',10080:'1S'};
   /* o gráfico simulado anda mais rápido que o relógio: a data de cada vela é contada para trás a partir de agora, uma vela por tempo gráfico */
   const when=(t,n)=>{const d=new Date(Date.now()-(t.S.N-n)*t.tf*60000),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(t.tf>=1440?'/'+d.getFullYear():' '+z(d.getHours())+':'+z(d.getMinutes()));};
   const dur=m=>m<60?Math.round(m)+' min':m<1440?nf(m/60,m<600?1:0)+' h':nf(m/1440,m<14400?1:0)+' dias';
@@ -754,18 +763,28 @@ function charts(id,B){
   function stats(L){const done=L.filter(t=>t.px),w=done.filter(t=>t.px>t.pe).length,m=done.length?done.reduce((s,t)=>s+ret(t),0)/done.length:0,ds=done.map(t=>(t.nx-t.ne)*t.tf).sort((a,b)=>a-b);return {done,w,m,dm:ds.length?ds[ds.length>>1]:0};}
   /* filtros: só aparecem ativos e tempos gráficos com pelo menos uma operação aberta e encerrada */
   function chip(box,label,n,on,fn){const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',on);b.textContent=label;if(n!=null){const s=document.createElement('small');s.textContent=n;b.appendChild(s);}b.addEventListener('click',fn);box.appendChild(b);}
-  function chips(){const done=CART.filter(t=>t.px),as=[...new Set(done.map(t=>t.as))].sort((a,b)=>Object.keys(ASSETS).indexOf(a)-Object.keys(ASSETS).indexOf(b));
-    if(selA&&!as.includes(selA))selA='';ca.textContent='';
-    if(!as.length){const s=document.createElement('span');s.className='none';s.textContent='Nenhuma operação encerrada ainda';ca.appendChild(s);}
-    else{chip(ca,'Todos',done.length,!selA,()=>{selA='';selT.clear();render();});as.forEach(a=>chip(ca,NAMES[a],done.filter(t=>t.as===a).length,selA===a,()=>{selA=a;selT.clear();render();}));}
-    const inA=done.filter(t=>!selA||t.as===selA),tfs=TFO.filter(f=>inA.some(t=>t.tf===f));[...selT].forEach(f=>{if(!tfs.includes(f))selT.delete(f);});ct.textContent='';
-    if(tfs.length){chip(ct,'Todos',null,!selT.size,()=>{selT.clear();render();});tfs.forEach(f=>chip(ct,TFN[f],inA.filter(t=>t.tf===f).length,selT.has(f),()=>{selT.has(f)?selT.delete(f):selT.add(f);render();}));}}
-  function render(){chips();const L=CART.filter(t=>(!selA||t.as===selA)&&(!selT.size||selT.has(t.tf))),st=stats(L);
+  /* roda (wheel picker): lista que gira e para com um item no centro; o item do centro é o escolhido */
+  const IH=40;
+  function wheel(box,items,sel,pick){const key=items.map(i=>i.v+':'+i.n).join('|');
+    if(box._key!==key){box._key=key;box.textContent='';items.forEach((it,i)=>{const d=document.createElement('div');d.setAttribute('role','option');d.id=box.id+'-'+i;d.dataset.v=it.v;d.textContent=it.label;
+        if(it.n!=null){const m=document.createElement('small');m.textContent=it.n;d.appendChild(m);}d.addEventListener('click',()=>box.scrollTo({top:i*IH,behavior:RM.matches?'auto':'smooth'}));box.appendChild(d);});
+      if(!box._wired){box._wired=1;
+        const mark=()=>{const k=Math.max(0,Math.min(box.children.length-1,Math.round(box.scrollTop/IH)));[...box.children].forEach((c,j)=>{c.classList.toggle('on',j===k);c.setAttribute('aria-selected',j===k);});box.setAttribute('aria-activedescendant',box.id+'-'+k);return k;};
+        box.addEventListener('scroll',()=>{box._busy=1;mark();clearTimeout(box._t);box._t=setTimeout(()=>{box._busy=0;const c=box.children[mark()];if(c&&c.dataset.v!==String(box._sel))box._pick(c.dataset.v);},160);},{passive:true});
+        box.addEventListener('keydown',e=>{const k=Math.round(box.scrollTop/IH)+(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();box.scrollTo({top:k*IH,behavior:'auto'});}});box._mark=mark;}}
+    box._sel=sel;box._pick=pick;if(!box._busy){const i=Math.max(0,items.findIndex(it=>String(it.v)===String(sel)));if(Math.round(box.scrollTop/IH)!==i)box.scrollTop=i*IH;box._mark();}}
+  /* só aparecem ativos e tempos gráficos com pelo menos uma operação aberta e encerrada */
+  function wheels(){const done=CART.filter(t=>t.px),as=Object.keys(ASSETS).filter(a=>done.some(t=>t.as===a));if(selA&&!as.includes(selA))selA='';
+    wheel(ca,[{v:'',label:'Todos',n:done.length}].concat(as.map(a=>({v:a,label:NAMES[a],n:done.filter(t=>t.as===a).length}))),selA,v=>{selA=v;selT=0;render();});
+    const inA=done.filter(t=>!selA||t.as===selA),tfs=TFO.filter(f=>inA.some(t=>t.tf===f));if(selT&&!tfs.includes(selT))selT=0;
+    wheel(ct,[{v:0,label:'Todos',n:inA.length}].concat(tfs.map(f=>({v:f,label:TFN[f],n:inA.filter(t=>t.tf===f).length}))),selT,v=>{selT=+v;render();});}
+  const keep=t=>(!selA||t.as===selA)&&(!selT||t.tf===selT),scope=()=>(selA?NAMES[selA]:'Todos os ativos')+' · '+(selT?TFN[selT]:'todos os tempos gráficos');
+  function render(){wheels();const L=CART.filter(keep),st=stats(L);
     document.getElementById('ct-n').textContent=st.done.length;document.getElementById('ct-w').textContent=st.done.length?st.w+' de '+st.done.length:'—';
     const m=document.getElementById('ct-m');m.textContent=st.done.length?pf(st.m):'—';m.style.color=st.m>=0?'var(--ok)':'var(--bad)';document.getElementById('ct-d').textContent=st.done.length?dur(st.dm):'—';
     const tot=st.done.reduce((s,t)=>s+VALOR*ret(t),0),op=L.filter(t=>!t.px),ot=op.reduce((s,t)=>s+VALOR*ret(t),0),h=document.getElementById('ct-hero');h.textContent='';
-    if(st.done.length){h.append('Com '+brl(VALOR)+' em cada operação, seguindo o app você teria ');const b=document.createElement('b');b.className=tot>=0?'g':'r';b.textContent=(tot>=0?'ganho ':'perdido ')+'R$ '+nf(Math.abs(Math.round(tot)));h.append(b,' nas '+st.done.length+' operações encerradas'+(op.length?', e estaria com '+brs(ot)+' nas '+op.length+' em aberto.':'.'));}
-    else h.textContent='Ainda não há operações encerradas neste filtro.';
+    if(st.done.length){h.append(scope()+': com '+brl(VALOR)+' em cada operação, seguindo o app você teria ');const b=document.createElement('b');b.className=tot>=0?'g':'r';b.textContent=(tot>=0?'ganho ':'perdido ')+'R$ '+nf(Math.abs(Math.round(tot)));h.append(b,' nas '+st.done.length+' operações encerradas'+(op.length?', e estaria com '+brs(ot)+' nas '+op.length+' em aberto.':'.'));}
+    else h.textContent=scope()+': ainda não há operações encerradas.';
     plans();tb.textContent='';if(!L.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhum sinal ainda neste filtro.</td></tr>';return;}
     L.slice().sort((a,b)=>(a.S.N-a.ne)*a.tf-(b.S.N-b.ne)*b.tf).forEach(t=>{const tr=document.createElement('tr'),r=ret(t),A=ASSETS[t.as],cells=[
       ['Compra (bom momento)',when(t,t.ne)],['Ativo',t.as+' · '+TFN[t.tf]],['Preço de compra',nf(t.pe,A.d),'n'],['Venda',t.px?when(t,t.nx)+' · '+({alvo:'no alvo',stop:'no stop',sinal:'momento ruim'}[t.why]||'momento ruim'):''],
@@ -773,8 +792,8 @@ function charts(id,B){
       cells.forEach(c=>{const td=document.createElement('td');td.dataset.l=c[0];if(c[2])td.className=c[2];if(c[0]==='Venda'&&!t.px){const s=document.createElement('span');s.className='op';s.textContent='em aberto';td.appendChild(s);}else td.textContent=c[1];tr.appendChild(td);});tb.appendChild(tr);});}
   /* próximas entradas: uma por ativo e tempo gráfico sem compra aberta, em ordem do tempo estimado */
   const pb=document.getElementById('ct-pbd');
-  function plans(){const all=Object.values(SERIES).map(S=>S.plan).filter(Boolean),L=all.filter(q=>(!selA||q.as===selA)&&(!selT.size||selT.has(q.tf))).sort((a,b)=>a.nc*a.tf-b.nc*b.tf);
-    document.getElementById('ct-pn').textContent=all.length+(all.length===1?' indicação':' indicações')+' agora';pb.textContent='';
+  function plans(){const L=Object.values(SERIES).map(S=>S.plan).filter(q=>q&&keep(q)).sort((a,b)=>a.nc*a.tf-b.nc*b.tf);
+    document.getElementById('ct-pn').textContent=L.length+(L.length===1?' indicação':' indicações')+' agora';pb.textContent='';
     if(!L.length){pb.innerHTML='<tr><td colspan="8" class="empty">Nenhuma entrada à vista neste filtro: o preço está longe de um bom momento para compra.</td></tr>';return;}
     L.forEach(q=>{const A=ASSETS[q.as],cur=q.S.c[q.S.c.length-1].c,g=q.T/q.E-1,l=q.SL/q.E-1,tr=document.createElement('tr');
       const cells=[['Ativo',NAMES[q.as]+' · '+TFN[q.tf]],['Comprar se cair até',nf(q.E,A.d),'n',(cur<=q.E?'já está no preço: compra no fechamento da vela':pf(q.E/cur-1)+' do preço de agora')],
@@ -795,7 +814,7 @@ function charts(id,B){
   const pbt=document.getElementById('ct-pb'),pw=document.getElementById('ct-pw'),ph=document.getElementById('ct-ph');
   const showP=o=>{pw.hidden=!o;pbt.setAttribute('aria-expanded',o);ph.textContent=o?'Esconder indicações ▴':'Ver indicações ▾';if(o){showH(false);pw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'nearest'});}};
   mb.addEventListener('click',()=>{if(tw.hidden)showP(false);showH(tw.hidden);});pbt.addEventListener('click',()=>showP(pw.hidden));
-  document.getElementById('cart-open').addEventListener('click',()=>{selA=CART.some(t=>t.px&&t.as===AS)?AS:'';selT.clear();showH(false);showP(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
+  document.getElementById('cart-open').addEventListener('click',()=>{selA=CART.some(t=>t.px&&t.as===AS)?AS:'';selT=0;showH(false);showP(false);render();if(dl.showModal)dl.showModal();else dl.setAttribute('open','');render();});
   document.getElementById('ct-close').addEventListener('click',()=>dl.close());dl.addEventListener('click',e=>{if(e.target===dl)dl.close();});
 })();
 
