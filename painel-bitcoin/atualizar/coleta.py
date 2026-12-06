@@ -133,7 +133,7 @@ def sd(a):
 
 # ---------- Regra da carteira: só vale onde o histórico real mostra 70% de acerto (exigência escolhida pelo dono do app) ----------
 ACERTO = 0; FATOR = 1.2  # ACERTO 0: o que aprova é o lucro, não a taxa de acerto
-# Duas regras são testadas em cada ativo e tempo gráfico com até 1.000 velas reais (Bitcoin diário e semanal: desde 2013):
+# Duas regras são testadas em cada ativo e tempo gráfico com até 1.000 velas reais (Bitcoin diário: últimos 2.000 dias; semanal: desde 2013):
 #  "rev"  (retorno à média): compra esticado para baixo (nota 0,6 / 0,8 / 0,95), alvo na média de 20 velas + 0, 0,5 ou
 #         1 desvio, stop 1,5 / 2,5 / 4 desvios abaixo da entrada;
 #  "tend" (seguir tendência): compra quando o fechamento passa do maior das 20 velas anteriores e sai quando fecha abaixo
@@ -172,7 +172,8 @@ def simula_tend(C, n, x):
 
 def _est(a):
     g = sum(r for r in a if r > 0); l = -sum(r for r in a if r < 0)
-    return {"n": len(a), "w": sum(1 for r in a if r > 0) / len(a), "m": sum(a) / len(a), "f": g / l if l else 9.0}
+    nw = sum(1 for r in a if r > 0)
+    return {"n": len(a), "w": nw / len(a), "m": sum(a) / len(a), "f": g / l if l else 9.0, "g": g / nw if nw else 0.0, "p": l / (len(a) - nw) if len(a) > nw else 0.0}
 
 
 def _passa(e): return e["w"] >= ACERTO and e["m"] > 0 and e["f"] >= FATOR
@@ -194,7 +195,7 @@ def aprova(C):
     if not ok: return None
     _, par, ea, eb, _ = max(ok, key=lambda v: v[4])  # se as duas regras passam, fica a de maior lucro na conferência
     return dict(par, nc=ea["n"], wc=round(ea["w"] * 100), nv=eb["n"], wv=round(eb["w"] * 100), mc=round(ea["m"] * 100, 2), mv=round(eb["m"] * 100, 2),
-                fc=round(ea["f"], 2), fv=round(eb["f"], 2))
+                fc=round(ea["f"], 2), fv=round(eb["f"], 2), gv=round(eb["g"] * 100, 2), pv=round(eb["p"] * 100, 2))
 
 
 IND = {}
@@ -243,7 +244,8 @@ def main():
     for x in dbtc: hist[x[0]] = x
     D = [hist[k] for k in sorted(hist)]
     C = [x[4] for x in D]; W = weekly(D); WC = [x[4] for x in W]
-    FULL["BTC|1440"] = C[:]; FULL["BTC|10080"] = WC[:]
+    FULL["BTC|1440"] = C[-2000:]  # só a fase atual (cerca de 5 anos e meio): o Bitcoin de 2013 a 2020 se comportava de outro jeito
+    FULL["BTC|10080"] = WC[:]
     out["regra"] = {}; out["regra_n"] = 0
     for key_, cl_ in FULL.items():
         if len(cl_) < 200 or int(key_.split("|")[1]) < 60: continue  # a leitura é de hora em hora: abaixo de 1h não dá para seguir a indicação
