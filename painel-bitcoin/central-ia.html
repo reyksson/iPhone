@@ -50,11 +50,11 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ct .pw{margin-bottom:10px}.ct .pw th,.ct .pw td{white-space:normal}.ct .pw small{white-space:nowrap}.ct .pi{margin:0;padding:10px 12px;font-size:12.5px;color:#c9d4ec;border-bottom:1px solid var(--line)}.ct .pw small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
 .ct .rv{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font-size:10.5px;color:var(--accent);border:1px solid rgba(79,195,255,.5)}
 .ct .wr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}.ct .wl{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:4px}
-.ct .wbx{position:relative;border:1px solid var(--line);border-radius:12px;background:#0f1830}
-.ct .wbx::after{content:"";position:absolute;left:6px;right:6px;top:44px;height:40px;border:1px solid rgba(61,220,151,.7);border-radius:9px;background:rgba(61,220,151,.08);pointer-events:none}
-.ct .wh{height:128px;overflow-y:auto;scroll-snap-type:y mandatory;padding:44px 0;box-sizing:border-box;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent)}
+.ct .wbx{position:relative;border:1px solid rgba(61,220,151,.7);border-radius:12px;background:rgba(61,220,151,.08)}
+.ct .wbx::after{content:"▴\A▾";white-space:pre;position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;line-height:12px;color:var(--ok);pointer-events:none}
+.ct .wh{height:46px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
 .ct .wh::-webkit-scrollbar{display:none}.ct .wh:focus-visible{outline:2px solid var(--ok);outline-offset:2px;border-radius:12px}
-.ct .wh div{height:40px;display:flex;align-items:center;justify-content:center;gap:6px;scroll-snap-align:center;font:500 16px var(--body);color:var(--muted);cursor:pointer;user-select:none;transition:color .15s,transform .15s}
+.ct .wh div{height:46px;display:flex;align-items:center;justify-content:center;gap:6px;scroll-snap-align:center;font:500 16px var(--body);color:var(--muted);cursor:pointer;user-select:none;transition:color .15s,transform .15s}
 .ct .wh div small{font-family:var(--mono);font-size:11px;color:var(--muted)}.ct .wh div.on{color:var(--fg);font-weight:700;transform:scale(1.08)}.ct .wh div.on small{color:var(--ok)}
 .ct .wn{margin:6px 0 0;font-size:12px;color:var(--muted)}
 .ct .fl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px}
@@ -353,7 +353,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <input type="range" id="ct-v" min="0" max="100000" step="500"><div class="vs" aria-hidden="true"><span>R$ 0</span><span>R$ 50 mil</span><span>R$ 100 mil</span></div></div>
 <div class="wr"><div><span class="wl" id="ct-ah">Ativo</span><div class="wbx"><div class="wh" id="ct-ca" role="listbox" tabindex="0" aria-labelledby="ct-ah"></div></div></div>
 <div><span class="wl" id="ct-th">Tempo gráfico</span><div class="wbx"><div class="wh" id="ct-ct" role="listbox" tabindex="0" aria-labelledby="ct-th"></div></div></div></div>
-<p class="wn">Gire cada roda para escolher. Tudo daqui para baixo mostra só o que você escolheu: resultados, histórico e próximas entradas.</p>
+<p class="wn">Gire cada roda (para cima ou para baixo) ou toque nela para ver a próxima opção. Tudo daqui para baixo mostra só o que você escolheu: resultados, histórico e próximas entradas.</p>
 <p class="hero2" id="ct-hero" aria-live="polite"></p>
 <div class="kp"><div><b id="ct-n">—</b><span>operações encerradas</span></div><div><b id="ct-w">—</b><span>com lucro</span></div><button type="button" class="kb" id="ct-mb" aria-expanded="false" aria-controls="ct-tw"><b id="ct-m">—</b><span>resultado médio por operação</span><em id="ct-mh">Ver histórico ▾</em></button><div><b id="ct-d">—</b><span>tempo típico na posição</span></div></div>
 <button type="button" class="nb" id="ct-pb" aria-expanded="false" aria-controls="ct-pw"><b id="ct-pn">—</b><span><strong>Próximas entradas</strong> · o antes de entrar: a que preço comprar, o alvo e onde sair se der errado</span><em id="ct-ph">Ver indicações ▾</em></button>
@@ -764,10 +764,10 @@ function charts(id,B){
   /* filtros: só aparecem ativos e tempos gráficos com pelo menos uma operação aberta e encerrada */
   function chip(box,label,n,on,fn){const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',on);b.textContent=label;if(n!=null){const s=document.createElement('small');s.textContent=n;b.appendChild(s);}b.addEventListener('click',fn);box.appendChild(b);}
   /* roda (wheel picker): lista que gira e para com um item no centro; o item do centro é o escolhido */
-  const IH=40;
+  const IH=46;
   function wheel(box,items,sel,pick){const key=items.map(i=>i.v+':'+i.n).join('|');
     if(box._key!==key){box._key=key;box.textContent='';items.forEach((it,i)=>{const d=document.createElement('div');d.setAttribute('role','option');d.id=box.id+'-'+i;d.dataset.v=it.v;d.textContent=it.label;
-        if(it.n!=null){const m=document.createElement('small');m.textContent=it.n;d.appendChild(m);}d.addEventListener('click',()=>box.scrollTo({top:i*IH,behavior:RM.matches?'auto':'smooth'}));box.appendChild(d);});
+        if(it.n!=null){const m=document.createElement('small');m.textContent=it.n;d.appendChild(m);}d.addEventListener('click',()=>box.scrollTo({top:((i+1)%items.length)*IH,behavior:RM.matches?'auto':'smooth'}));box.appendChild(d);});
       if(!box._wired){box._wired=1;
         const mark=()=>{const k=Math.max(0,Math.min(box.children.length-1,Math.round(box.scrollTop/IH)));[...box.children].forEach((c,j)=>{c.classList.toggle('on',j===k);c.setAttribute('aria-selected',j===k);});box.setAttribute('aria-activedescendant',box.id+'-'+k);return k;};
         box.addEventListener('scroll',()=>{box._busy=1;mark();clearTimeout(box._t);box._t=setTimeout(()=>{box._busy=0;const c=box.children[mark()];if(c&&c.dataset.v!==String(box._sel))box._pick(c.dataset.v);},160);},{passive:true});
