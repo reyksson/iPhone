@@ -6,7 +6,7 @@ Entrada: atualizar/classificacao.json, uma lista de objetos:
    "tipo": "FATO" | "RUMOR" | "AGENDA", "dir": 1 (alta) ou -1 (baixa), "forca": 1 | 0.6 | 0.3,
    "mexe": o que ela mexe (frase curta), "porque": por que importa (2 a 3 frases, só o que a manchete sustenta),
    "olhar": o que observar, "ind": [nomes de indicadores do app ligados a ela], "agenda_ts": epoch do evento (só AGENDA)}
-Item fora do formato é descartado com aviso; a fonte e o horário vêm de manchetes.json, não da classificação.
+Só classifique depois de ler o campo "texto" da matéria em manchetes.json. Item fora do formato é descartado com aviso; a fonte e o horário vêm de manchetes.json, não da classificação.
 """
 import json, os, re, sys
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(H)
@@ -23,7 +23,7 @@ for c in C:
     if not ok:
         print("descartado:", str(c)[:100]); continue
     it = {"t": c["t"].strip(), "tipo": c["tipo"], "dir": c["dir"], "forca": c["forca"], "mexe": c["mexe"].strip(), "porque": c["porque"].strip(), "olhar": c["olhar"].strip(),
-          "ind": [n for n in c.get("ind", []) if n in nomes], "fonte": m["fonte"], "ts": m["ts"], "original": m["t"]}
+          "ind": [n for n in c.get("ind", []) if n in nomes], "fonte": m["fonte"], "ts": m["ts"], "original": m["t"], "link": m.get("link", "")}
     fora = [n for n in c.get("ind", []) if n not in nomes]
     if fora: print("indicador desconhecido (ignorado):", fora)
     if c["tipo"] == "AGENDA" and isinstance(c.get("agenda_ts"), (int, float)) and c["agenda_ts"] > M["ts"] - 86400: it["agenda_ts"] = int(c["agenda_ts"])

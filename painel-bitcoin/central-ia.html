@@ -429,7 +429,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <button type="button" class="nb" id="ct-pb" aria-expanded="false" aria-controls="ct-pw"><b id="ct-pn">—</b><span><strong>Próximas entradas</strong> · o antes de entrar: a que preço comprar, o alvo e onde sair se der errado</span><em id="ct-ph">Ver indicações ▾</em></button>
 <div class="tw pw" id="ct-pw" hidden><p class="pi">Em ordem do que deve acontecer primeiro. A cada vela que fecha, o app refaz a conta: se o mercado mudou, a indicação antiga é <b>substituída</b> pela nova, para você não entrar num preço que já perdeu o sentido. Quando o preço chega na entrada, a indicação sai daqui e vira uma operação no histórico. <b>Risco × retorno</b> compara a perda possível com o ganho possível: 1 : 2 quer dizer arriscar R$ 1 para ganhar R$ 2. As que piscam em verde são as de melhor risco × retorno da lista (e todas com 1 : 2 ou mais).</p><table class="stack"><thead><tr><th>Ativo</th><th class="n">Preço agora</th><th class="n">Comprar se cair até</th><th class="n">Risco × retorno</th><th class="n">Alvo (vender com lucro)</th><th class="n">Lucro esperado</th><th class="n">Sair se cair até (stop)</th><th class="n">Perda se der errado</th><th class="n">Quando pode acontecer</th><th>Atualizada</th></tr></thead><tbody id="ct-pbd"></tbody></table></div>
 <div class="tw" id="ct-tw" hidden><table class="stack"><thead><tr><th>Compra (bom momento)</th><th>Ativo</th><th class="n">Preço de compra</th><th>Venda</th><th class="n">Preço de venda</th><th class="n">Tempo na posição</th><th class="n">Resultado</th><th class="n">Em reais</th></tr></thead><tbody id="ct-b"></tbody></table></div>
-<p class="warn">Os preços são reais (corretora Bitstamp) e são lidos de hora em hora; entre uma leitura e outra o gráfico fica parado. A cada leitura a carteira é refeita aplicando a regra às velas reais mais recentes de cada tempo gráfico (até 300 velas): é um teste da regra no passado recente, não um registro de operações feitas, e operações mais antigas saem da lista. Se aparecer o selo Simulação no topo, os dados reais não carregaram e os números são simulados. O tempo até cada entrada é só uma estimativa pela oscilação recente; o preço pode nunca chegar lá. Os valores em reais aplicam o % de cada operação ao valor escolhido, sem contar a variação do dólar. Não inclui taxas. Não é recomendação de investimento.</p>
+<p class="warn" id="ct-reg" hidden></p>
+<p class="warn">Os preços são reais (corretora Bitstamp) e são lidos de hora em hora; entre uma leitura e outra o gráfico fica parado. O app só indica entrada num ativo e tempo gráfico quando a regra, testada nas velas reais (até 1.000 por tempo gráfico; Bitcoin diário e semanal desde 2013), teve pelo menos 80% de operações no lucro e resultado médio positivo, já descontada a taxa, tanto na parte usada para ajustar a regra quanto na parte separada para conferir. Onde não passa, não há indicação nem operação. O histórico mostra a regra aprovada aplicada às últimas 300 velas: é teste no passado, não registro de operações feitas, e acerto passado não garante acerto futuro. Se aparecer o selo Simulação no topo, os dados reais não carregaram e os números são simulados. O tempo até cada entrada é só uma estimativa pela oscilação recente; o preço pode nunca chegar lá. Os valores em reais aplicam o % de cada operação ao valor escolhido, sem contar a variação do dólar. Não inclui taxas. Não é recomendação de investimento.</p>
 <div class="act"><button type="button" id="ct-close">Fechar</button></div>
 </div>
 </dialog>
@@ -676,17 +677,20 @@ function cartScore(a){if(a.length<30)return 0;const r=rsi(a,14)[a.length-1],w=a.
 /* Próxima entrada indicada: o preço em que a nota chegaria a +0,6 se a próxima vela fechasse ali (achado por bisseção).
    Alvo = média das últimas 20 velas + 1 desvio (o preço volta para cima da média). Proteção (stop) = entrada − 1,5 desvio.
    Tempo estimado: um passeio aleatório leva cerca de (distância ÷ oscilação por vela)² velas para percorrer a distância. */
-function cartPlan(S){const cl=S.cl,n=cl.length;if(n<30)return null;const cur=cl[n-1],sc=c=>cartScore(cl.concat(c));
+function cartPlan(S){const cl=S.cl,n=cl.length;if(n<30)return null;const par=S.par;if(LIVE&&!par)return null;const CTH=par?par.th:.6,KT=par?par.k:1,KS=par?par.m:1.5;const cur=cl[n-1],sc=c=>cartScore(cl.concat(c));
   let r=[];for(let i=1;i<n;i++)r.push(Math.log(cl[i]/cl[i-1]));const rm=r.reduce((a,v)=>a+v,0)/r.length,sg=Math.sqrt(r.reduce((a,v)=>a+(v-rm)**2,0)/r.length)||.001;
   let lo=cur*Math.exp(-10*sg),hi=cur;if(sc(lo)<CTH)return null;
   if(sc(hi)<CTH)for(let i=0;i<40;i++){const m=(lo+hi)/2;if(sc(m)>=CTH)lo=m;else hi=m;}else lo=hi;
   const E=lo,w=cl.slice(-20),mu=w.reduce((a,v)=>a+v,0)/20,d=Math.sqrt(w.reduce((a,v)=>a+(v-mu)**2,0)/20)||E*sg;
-  const T=Math.max(mu+d,E*(1+2*sg)),SL=E-1.5*d;return {S,as:S.as,tf:S.tf,E,T,SL,rr:Math.round((T-E)/(E-SL)*10)/10,nc:Math.max(1,(Math.log(cur/E)/sg)**2),at:S.N};}
+  const T=Math.max(mu+KT*d,E*(LIVE?1.002:1+2*sg)),SL=E-KS*d;return {S,as:S.as,tf:S.tf,E,T,SL,rr:Math.round((T-E)/(E-SL)*10)/10,nc:Math.max(1,(Math.log(cur/E)/sg)**2),at:S.N};}
 /* A carteira roda em paralelo para cada risco × retorno mínimo que a pessoa pode escolher (LV): em cada nível, só entra
    quando a indicação tem pelo menos aquele risco × retorno. Uma mesma operação pode valer para vários níveis (campo lv). */
 function cartClose(S,close){S.N++;S.cl.push(close);if(S.cl.length>40)S.cl.shift();const sc=cartScore(S.cl),P=S.plan;S.pos=S.pos||{};
   new Set(Object.values(S.pos)).forEach(o=>{const why=close>=o.T?'alvo':close<=o.SL?'stop':sc<=-CTH?'sinal':'';if(why){o.nx=S.N;o.px=close;o.why=why;o.lv.forEach(l=>{if(S.pos[l]===o)delete S.pos[l];});}});
-  if(P&&close<=P.E){const lv=LV.filter(l=>!S.pos[l]&&P.rr>=l);if(lv.length){const SL=close<P.SL?close-(P.E-P.SL):P.SL,o={S,as:S.as,tf:S.tf,ne:S.N,pe:close,se:sc,T:P.T,SL,pE:P.E,rr:P.rr,lv};lv.forEach(l=>S.pos[l]=o);CART.push(o);}}
+  if(LIVE){/* dados reais: só entra onde a regra foi aprovada no teste de 80% (S.par), com alvo e stop fixados no fechamento da entrada */
+    const par=S.par;if(par&&S.cl.length>=30&&sc>=par.th){const w=S.cl.slice(-20),mu=w.reduce((a,v)=>a+v,0)/20,d=Math.sqrt(w.reduce((a,v)=>a+(v-mu)**2,0)/20)||close*.001,T=Math.max(mu+par.k*d,close*1.002),SL=close-par.m*d,rr=Math.round((T-close)/(close-SL)*10)/10;
+      const lv=LV.filter(l=>!S.pos[l]&&rr>=l);if(lv.length){const o={S,as:S.as,tf:S.tf,ne:S.N,pe:close,se:sc,T,SL,pE:close,rr,lv};lv.forEach(l=>S.pos[l]=o);CART.push(o);}}}
+  else if(P&&close<=P.E){const lv=LV.filter(l=>!S.pos[l]&&P.rr>=l);if(lv.length){const SL=close<P.SL?close-(P.E-P.SL):P.SL,o={S,as:S.as,tf:S.tf,ne:S.N,pe:close,se:sc,T:P.T,SL,pE:P.E,rr:P.rr,lv};lv.forEach(l=>S.pos[l]=o);CART.push(o);}}
   const np=cartPlan(S);if(np&&P&&Math.abs(np.E/P.E-1)>.0005)np.prev=P.E;S.plan=np;}
 function useSeries(){A=ASSETS[AS];cur_s=series(AS,TF);hist=cur_s.c.map(c=>c.c);price=hist[hist.length-1];
   document.getElementById('lpair').textContent=A.pair;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'.');}
@@ -1844,7 +1848,7 @@ Estratégia da pessoa: `;
 /* ---------- Dados reais: lê live.json e noticias.json (arquivos desta página, regravados a cada hora) ---------- */
 (function(){const sim=document.getElementById('sim'),z=v=>String(v).padStart(2,'0');
   function loadSeries(key,arr){const [as,tf]=key.split('|'),S=series(as,+tf);for(let i=CART.length-1;i>=0;i--)if(CART[i].S===S)CART.splice(i,1);
-    S.c=[];S.cl=[];S.N=0;S.pos={};S.plan=null;S.real=true;arr.slice(0,-1).forEach(k=>cartClose(S,k[4]));
+    S.c=[];S.cl=[];S.N=0;S.pos={};S.plan=null;S.real=true;S.par=(LIVE.regra||{})[key]||null;arr.slice(0,-1).forEach(k=>cartClose(S,k[4]));
     S.c=arr.slice(-NC).map(k=>({o:k[1],h:k[2],l:k[3],c:k[4],n:0}));S.tl=arr[arr.length-1][0]*1000;}
   function status(){if(!LIVE)return;const d=new Date(LIVE.ts*1000),old=Date.now()-LIVE.ts*1000>2.5*36e5;sim.textContent=(old?'Dados atrasados · ':'Dados reais · ')+z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes());
     sim.title='Leitura feita nesse horário em fontes públicas. A próxima vem em até 1 hora; não é cotação em tempo real.';sim.style.animation='none';sim.style.color=old?'':'var(--ok)';sim.style.borderColor=old?'':'rgba(61,220,151,.5)';
@@ -1859,6 +1863,9 @@ Estratégia da pessoa: `;
     if(Q.length)fillTape('quotes',Q,mkQuote,Math.max(40,Q.length*5));
     /* série que não veio nesta leitura e nunca teve dado real: fica parada e fora da carteira, para não misturar simulação com dado real */
     Object.values(SERIES).forEach(S=>{if(!S.real){S.real=true;S.pos={};S.plan=null;for(let i=CART.length-1;i>=0;i--)if(CART[i].S===S)CART.splice(i,1);}});
+    {const R=j.regra||{},ks=Object.keys(R),TFN={1:'1m',5:'5m',15:'15m',60:'1h',240:'4h',1440:'1D',10080:'1S'},el=document.getElementById('ct-reg');el.hidden=false;
+      el.textContent=ks.length?'Regra aprovada no teste de 80% em '+ks.length+' de '+(j.regra_n||28)+' combinações de ativo e tempo gráfico: '+ks.map(k=>{const r=R[k],[a,t]=k.split('|');return a+' '+TFN[t]+' ('+r.wc+'% de acerto em '+r.nc+' operações no ajuste e '+r.wv+'% em '+r.nv+' na conferência)';}).join('; ')+'. Só essas recebem indicação.'
+        :'Sem indicações agora: nesta leitura a regra não chegou a 80% de acerto em nenhuma das '+(j.regra_n||28)+' combinações de ativo e tempo gráfico testadas com preços reais. O app prefere não indicar entrada a indicar sem essa margem.';}
     document.querySelectorAll('.cart-eb').forEach(e=>e.textContent='Carteira de resultados · preços reais, lidos de hora em hora');
     useSeries();status();}
   const TP={FATO:1,RUMOR:1,AGENDA:1};

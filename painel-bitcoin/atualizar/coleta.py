@@ -2,19 +2,20 @@
 """Coletor do Central IA Bitcoin.
 
 Busca dados públicos (Bitstamp, alternative.me, Deribit, mempool.space, blockchain.info, CoinGecko, bitcoin-data.com,
-Google Notícias), calcula as leituras dos indicadores e grava:
+os feeds de InfoMoney, Livecoins, Portal do Bitcoin, Money Times e g1), calcula as leituras dos indicadores e grava:
   painel-bitcoin/live.json            -> preços, velas reais, referências e leituras (vai para a página)
-  painel-bitcoin/atualizar/manchetes.json -> manchetes brutas, para o Claude classificar em noticias.json
+  painel-bitcoin/atualizar/manchetes.json -> matérias das últimas 24 h com o texto, para o Claude ler e classificar em noticias.json
 Nenhum valor é inventado: fonte que falha deixa o indicador sem leitura (e a falha vai para live.json em "falhas").
 Sinal: de -1 (aguarde) a +1 (compre); 0 = só informativo, não entra na nota.
 """
-import hashlib, json, math, os, subprocess, sys, time, urllib.parse, xml.etree.ElementTree as ET
+import hashlib, html, json, math, re, os, subprocess, sys, time, urllib.parse, xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NOW = int(time.time())
 FALHAS = []
+FULL = {}  # fechamentos longos de cada ativo e tempo gráfico, para testar a regra da carteira
 LIXO = {"Vietnam.vn", "SpaceMoney", "Mais Minas", "CoinMarketCap", "Changelly", "Coinbase"}  # fontes que só trazem ruído para o tema
 
 
@@ -130,6 +131,46 @@ def sd(a):
     return math.sqrt(sum((x - m) ** 2 for x in a) / len(a))
 
 
+# ---------- Regra da carteira: só vale onde o histórico real mostra 80% de acerto ----------
+# A regra (comprar esticado para baixo, vender na volta à média) é testada em cada ativo e tempo gráfico com até 1.000
+# velas reais (Bitcoin diário e semanal: desde 2013). Variações testadas: nota mínima para entrar (0,6 / 0,8 / 0,95),
+# alvo (média de 20 velas + 0, 0,5 ou 1 desvio) e stop (1,5 / 2,5 / 4 desvios abaixo da entrada). Desconta 0,1% de taxa
+# em cada ponta. Os primeiros 60% das velas escolhem a variação; os últimos 40% conferem. Só é aprovada a combinação
+# com pelo menos 80% de operações no lucro e resultado médio positivo nas DUAS partes. Passado não garante futuro.
+def notas(C):
+    sc = [0.0] * len(C); mu = [0.0] * len(C); dv = [0.0] * len(C)
+    for i in range(29, len(C)):
+        a = C[max(0, i - 39):i + 1]; r = rsi(a, 14); w = a[-20:]; m = sum(w) / 20; d = sd(w) or 1e-9
+        sc[i] = (cl((50 - r) / 20) + cl(-(a[-1] - m) / (2 * d))) / 2; mu[i] = m; dv[i] = d
+    return sc, mu, dv
+
+
+def simula(C, sc, mu, dv, th, k, m):
+    tr = []; pos = None
+    for i in range(30, len(C)):
+        c = C[i]
+        if pos and (c >= pos[1] or c <= pos[2] or sc[i] <= -0.6):
+            tr.append((pos[3], c / pos[0] - 1 - 0.002)); pos = None
+        if not pos and sc[i] >= th:
+            pos = (c, max(mu[i] + k * dv[i], c * 1.002), c - m * dv[i], i)
+    return tr
+
+
+def aprova(C):
+    sc, mu, dv = notas(C); corte = int(len(C) * .6); best = None
+    for th in (.6, .8, .95):
+        for k in (0, .5, 1):
+            for m in (1.5, 2.5, 4):
+                tr = simula(C, sc, mu, dv, th, k, m)
+                a = [r for i, r in tr if i < corte]; b = [r for i, r in tr if i >= corte]
+                if len(a) < 15 or len(b) < 8: continue
+                wa = sum(1 for r in a if r > 0) / len(a); wb = sum(1 for r in b if r > 0) / len(b); ma = sum(a) / len(a); mb = sum(b) / len(b)
+                if wa >= .8 and ma > 0 and (best is None or (wa, ma) > best[0]):
+                    best = ((wa, ma), {"th": th, "k": k, "m": m, "nc": len(a), "wc": round(wa * 100), "nv": len(b), "wv": round(wb * 100), "mc": round(ma * 100, 2), "mv": round(mb * 100, 2)})
+    if best and best[1]["wv"] >= 80 and best[1]["mv"] > 0: return best[1]
+    return None
+
+
 IND = {}
 
 
@@ -149,9 +190,12 @@ def main():
             tick[a] = t
             out["precos"][a] = {"p": last, "v24": chg, "ant": last / (1 + chg / 100) if chg > -99 else last}
         for tf, st in steps.items():
-            k = ohlc(pr, st, 1000 if (tf == 1440) else 300)
+            k = ohlc(pr, st, 1000)
+            if k: FULL[f"{a}|{tf}"] = [x[4] for x in k]
             if tf == 1440:
-                wk = weekly(k)[-150:]
+                wk = weekly(k)
+                if wk: FULL[f"{a}|10080"] = [x[4] for x in wk]
+                wk = wk[-150:]
                 if wk: out["velas"][f"{a}|10080"] = [[x[0], x[1], x[2], x[3], x[4]] for x in wk]
                 if a == "BTC": dbtc = k
                 if a == "OURO": dgold = k
@@ -173,6 +217,13 @@ def main():
     for x in dbtc: hist[x[0]] = x
     D = [hist[k] for k in sorted(hist)]
     C = [x[4] for x in D]; W = weekly(D); WC = [x[4] for x in W]
+    FULL["BTC|1440"] = C[:]; FULL["BTC|10080"] = WC[:]
+    out["regra"] = {}; out["regra_n"] = 0
+    for key_, cl_ in FULL.items():
+        if len(cl_) < 200: continue
+        out["regra_n"] += 1
+        r_ = aprova(cl_)
+        if r_: out["regra"][key_] = r_
     hoje = time.strftime("%d/%m", time.gmtime(NOW))
 
     # ----- Tendência -----
@@ -449,31 +500,30 @@ def main():
         put("Força relativa BTC vs ações", f"Bitcoin {pct(b30)} vs Nasdaq {pct(n30)} em 1 mês", cl((b30 - n30) / 20) * .4, "Bitcoin perdendo das ações mostra que o problema é específico de cripto; ganhando, que ele lidera.", dm(r_[-1][0]))
         put("Ações de inteligência artificial", f"Nasdaq {pct(n30)} em 1 mês", cl(n30 / 8) * .5, "O Bitcoin tem andado junto com as ações de tecnologia. Leitura pelo índice Nasdaq, onde elas pesam mais.", dm(r_[-1][0]))
 
-    # ----- manchetes -----
-    buscas = ["bitcoin", "criptomoedas mercado", "ethereum", "ETF bitcoin", "Fed juros", "dólar câmbio mercado", "petróleo preço", "inflação EUA", "bolsa Nasdaq", "ouro preço"]
+    # ----- matérias: veículos que publicam o texto na própria lista (RSS), para a classificação ler a matéria e não só o título -----
+    FEEDS = [("InfoMoney", "https://www.infomoney.com.br/feed/"), ("InfoMoney", "https://www.infomoney.com.br/tudo-sobre/bitcoin/feed/"), ("InfoMoney", "https://www.infomoney.com.br/tudo-sobre/criptomoedas/feed/"),
+             ("Livecoins", "https://livecoins.com.br/feed/"), ("Portal do Bitcoin", "https://portaldobitcoin.uol.com.br/feed/"), ("Money Times", "https://www.moneytimes.com.br/feed/"),
+             ("Money Times", "https://www.moneytimes.com.br/mercados/feed/"), ("g1 Economia", "https://g1.globo.com/rss/g1/economia/")]
+    TEMA = re.compile(r"bitcoin|btc|cripto|ethereum|stablecoin|blockchain|binance|coinbase|strategy|etf|\bfed\b|federal reserve|juros|treasur|d[óo]lar|petr[óo]leo|infla[çc][ãa]o|payroll|nasdaq|wall street|bolsas|guerra|ormuz|tarifa|qu[âa]ntic|\bsec\b|recess", re.I)
+    UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
     vistos = set(); man = []
-    for q_ in buscas:
-        u_ = "https://news.google.com/rss/search?q=" + urllib.parse.quote(q_ + " when:1d") + "&hl=pt-BR&gl=BR&ceid=BR:pt-419"
-        x = None
-        for _ in range(3):  # o Google às vezes devolve uma página de erro: espera e tenta de novo
-            x = get(u_, as_json=False)
-            if x and x.lstrip().startswith("<?xml"): break
-            x = None; time.sleep(4)
-        if not x: FALHAS.append("rss %s: sem resposta válida" % q_); continue
-        time.sleep(1)
+    for fonte, u_ in FEEDS:
+        x = get(u_, as_json=False, ua=UA)
+        if not x: continue
         try:
-            for it in ET.fromstring(x).iter("item"):
-                tt = (it.findtext("title") or "").strip(); src = (it.findtext("source") or "").strip()
+            for it in ET.fromstring(x.encode("utf-8")).iter("item"):
+                tt = (it.findtext("title") or "").strip(); lk = (it.findtext("link") or "").strip()
+                corpo = it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or it.findtext("description") or ""
+                txt = re.sub(r"\s+", " ", html.unescape(re.sub(r"<(script|style)[^>]*>.*?</\1>|<[^>]+>", " ", corpo, flags=re.S))).strip()
                 try: ts = int(parsedate_to_datetime(it.findtext("pubDate")).timestamp())
-                except Exception: ts = NOW
+                except Exception: continue
                 key = tt.lower()[:60]
-                if not tt or key in vistos or NOW - ts > 86400 or src in LIXO: continue
-                vistos.add(key); man.append({"t": tt, "fonte": src, "ts": ts, "busca": q_})
+                if not tt or key in vistos or NOW - ts > 86400 or len(txt) < 400 or not TEMA.search(tt + " " + txt[:1500]): continue
+                vistos.add(key); man.append({"i": hashlib.md5(tt.encode()).hexdigest()[:8], "t": tt, "fonte": fonte, "ts": ts, "link": lk, "texto": txt[:3500]})
         except Exception as e:
-            FALHAS.append("rss %s: %s" % (q_, e))
+            FALHAS.append("rss %s: %s" % (fonte, str(e)[:60]))
     man.sort(key=lambda m: -m["ts"])
-    for m_ in man[:160]: m_["i"] = hashlib.md5(m_["t"].encode()).hexdigest()[:8]  # identificador que não muda entre coletas
-    json.dump({"ts": NOW, "manchetes": man[:160]}, open(os.path.join(HERE, "manchetes.json"), "w"), ensure_ascii=False, indent=0)
+    json.dump({"ts": NOW, "manchetes": man[:40]}, open(os.path.join(HERE, "manchetes.json"), "w"), ensure_ascii=False, indent=0)
     # série ou indicador que falhou nesta rodada: reaproveita a última leitura boa (com no máximo 6 horas), em vez de deixar buraco
     try:
         old = json.load(open(os.path.join(ROOT, "live.json")))
@@ -485,7 +535,7 @@ def main():
     except Exception:
         pass
     json.dump(out, open(os.path.join(ROOT, "live.json"), "w"), ensure_ascii=False, separators=(",", ":"))
-    print(f"ok: BTC US$ {nf(p)} · {len(IND)} indicadores · {len(out['velas'])} séries · {len(man)} manchetes · falhas: {len(FALHAS)}")
+    print(f"ok: BTC US$ {nf(p)} · {len(IND)} indicadores · {len(out['velas'])} séries · regra aprovada em {len(out['regra'])} de {out['regra_n']} · {len(man)} matérias · falhas: {len(FALHAS)}")
     for f in FALHAS: print("  falha:", f)
 
 
