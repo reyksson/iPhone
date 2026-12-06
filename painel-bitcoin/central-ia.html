@@ -1004,7 +1004,7 @@ function charts(id,B){
     const m=document.getElementById('ct-m');m.textContent=st.done.length?pf(st.m):'—';m.style.color=st.m>=0?'var(--ok)':'var(--bad)';
     const tot=st.done.reduce((s,t)=>s+VALOR*ret(t),0),op=L.filter(t=>!t.px),ot=op.reduce((s,t)=>s+VALOR*ret(t),0),h=document.getElementById('ct-hero');h.textContent='';const sp=st.done.reduce((s,t)=>s+ret(t),0),eN=document.getElementById('ct-n'),eD=document.getElementById('ct-d'),col=v=>st.done.length?(v>=0?'var(--ok)':'var(--bad)'):'';eN.textContent=st.done.length?brs(tot):'—';eN.style.color=col(tot);eD.textContent=st.done.length?pf(sp):'—';eD.style.color=col(sp);document.getElementById('ct-dl').textContent=st.done.length?'retorno total: soma das '+st.done.length+' operações, sobre '+brl(VALOR)+' em cada uma':'retorno total somado';
     if(st.done.length){h.append(scope()+(MINRR?' · risco × retorno '+RRN(MINRR):'')+': com '+brl(VALOR)+' em cada operação, seguindo o app você teria ');const b=document.createElement('b');b.className=tot>=0?'g':'r';b.textContent=(tot>=0?'ganho ':'perdido ')+'R$ '+nf(Math.abs(Math.round(tot)));h.append(b,' nas '+st.done.length+' operações encerradas'+(op.length?', e estaria com '+brs(ot)+' nas '+op.length+' em aberto.':'.'));}
-    else h.textContent=LIVE?scope()+(MINRR?' · risco × retorno '+RRN(MINRR):'')+': ainda não há operações encerradas.':'Carregando os dados reais… As indicações e o histórico aparecem assim que a leitura chegar. Sem dado real o app não mostra indicação.';
+    else h.textContent=LIVE?scope()+(MINRR?' · risco × retorno '+RRN(MINRR):'')+': ainda não há operações encerradas.':(window.LIVEERR?'Não consegui carregar a leitura real agora (tentativa '+window.LIVEERR+'). Vou continuar tentando sozinho; se persistir, feche e abra o app. ':'Carregando os dados reais… As indicações e o histórico aparecem assim que a leitura chegar. ')+'Sem dado real o app não mostra indicação.';
     plans();tb.textContent='';if(!L.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhum sinal ainda neste filtro.</td></tr>';return;}
     L.slice().sort((a,b)=>(a.S.N-a.ne)*a.tf-(b.S.N-b.ne)*b.tf).forEach(t=>{const tr=document.createElement('tr'),r=ret(t),A=ASSETS[t.as],cells=[
       ['Compra (bom momento)',when(t,t.ne)],['Ativo',t.as+' · '+TFN[t.tf]],['Preço de compra',nf(t.pe,A.d),'n'],['Venda',t.px?when(t,t.nx)+' · '+({alvo:'no alvo',stop:'no stop',sinal:'momento ruim'}[t.why]||'momento ruim'):''],
@@ -1877,7 +1877,7 @@ Estratégia da pessoa: `;
     fillTape('news',NEWS,mkNews,Math.max(60,NEWS.length*11));document.querySelectorAll('#news .ni[aria-hidden]').forEach(e=>e.tabIndex=-1);
     const d=new Date(n.ts*1000);document.getElementById('news').parentNode.setAttribute('aria-label','Manchetes das últimas 24 horas, lidas às '+z(d.getHours())+':'+z(d.getMinutes()));}
   const get=f=>fetch(f,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  function load(){get('live.json').then(j=>{try{apply(j);}catch(e){console.warn(e);}return get('noticias.json');}).then(n=>{try{applyNews(n);}catch(e){console.warn(e);}status();});}
+  let rt=0;function load(){clearTimeout(rt);get('live.json').then(j=>{if(!j)throw new Error('sem leitura');window.LIVEERR=0;try{apply(j);}catch(e){console.warn(e);}return get('noticias.json');}).then(n=>{try{applyNews(n);}catch(e){console.warn(e);}status();}).catch(e=>{console.warn(e);if(!LIVE){window.LIVEERR=(window.LIVEERR||0)+1;rt=setTimeout(load,Math.min(60000,8000*window.LIVEERR));}});}
   load();setInterval(load,5*60000);setInterval(status,60000);})();
 </script>
 <script>
