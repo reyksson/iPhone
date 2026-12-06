@@ -131,12 +131,13 @@ def sd(a):
     return math.sqrt(sum((x - m) ** 2 for x in a) / len(a))
 
 
-# ---------- Regra da carteira: só vale onde o histórico real mostra 80% de acerto ----------
+# ---------- Regra da carteira: só vale onde o histórico real mostra 70% de acerto (exigência escolhida pelo dono do app) ----------
+ACERTO = .7
 # A regra (comprar esticado para baixo, vender na volta à média) é testada em cada ativo e tempo gráfico com até 1.000
 # velas reais (Bitcoin diário e semanal: desde 2013). Variações testadas: nota mínima para entrar (0,6 / 0,8 / 0,95),
 # alvo (média de 20 velas + 0, 0,5 ou 1 desvio) e stop (1,5 / 2,5 / 4 desvios abaixo da entrada). Desconta 0,1% de taxa
 # em cada ponta. Os primeiros 60% das velas escolhem a variação; os últimos 40% conferem. Só é aprovada a combinação
-# com pelo menos 80% de operações no lucro e resultado médio positivo nas DUAS partes. Passado não garante futuro.
+# com pelo menos 70% de operações no lucro e resultado médio positivo nas DUAS partes. Passado não garante futuro.
 def notas(C):
     sc = [0.0] * len(C); mu = [0.0] * len(C); dv = [0.0] * len(C)
     for i in range(29, len(C)):
@@ -163,11 +164,11 @@ def aprova(C):
             for m in (1.5, 2.5, 4):
                 tr = simula(C, sc, mu, dv, th, k, m)
                 a = [r for i, r in tr if i < corte]; b = [r for i, r in tr if i >= corte]
-                if len(a) < 15 or len(b) < 8: continue
+                if len(a) < 10 or len(b) < 8: continue  # amostra mínima: 10 operações no ajuste e 8 na conferência
                 wa = sum(1 for r in a if r > 0) / len(a); wb = sum(1 for r in b if r > 0) / len(b); ma = sum(a) / len(a); mb = sum(b) / len(b)
-                if wa >= .8 and ma > 0 and (best is None or (wa, ma) > best[0]):
+                if wa >= ACERTO and ma > 0 and (best is None or (wa, ma) > best[0]):
                     best = ((wa, ma), {"th": th, "k": k, "m": m, "nc": len(a), "wc": round(wa * 100), "nv": len(b), "wv": round(wb * 100), "mc": round(ma * 100, 2), "mv": round(mb * 100, 2)})
-    if best and best[1]["wv"] >= 80 and best[1]["mv"] > 0: return best[1]
+    if best and best[1]["wv"] >= ACERTO * 100 and best[1]["mv"] > 0: return best[1]
     return None
 
 
