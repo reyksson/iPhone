@@ -6,9 +6,9 @@ import json, os, sys
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(H)
 html = open(os.path.join(R, "central-ia.html"), encoding="utf-8").read()
 tags = ""
-for nome in ("live", "noticias", "carteira"):
+for nome in ("live", "noticias", "carteira", "btc"):
     if nome == "carteira" and "--sem-carteira" in sys.argv: continue
-    try: d = json.load(open(os.path.join(R, nome + ".json")))
+    try: d = json.load(open(os.path.join(R, ("data-btc-diario" if nome == "btc" else nome) + ".json")))
     except Exception as e: print("sem", nome, e); continue
     tags += '<script type="application/json" id="emb-%s">%s</script>\n' % (nome, json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
 marca = "<!--DADOS-->"

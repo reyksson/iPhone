@@ -1778,7 +1778,7 @@ Estratégia da pessoa: `;
     return local(text);}
 
   /* ---- dados e indicadores ---- */
-  async function data(){if(D)return D;const r=await fetch('data-btc-diario.json');const j=await r.json();D={t0:j.t0,o:j.o,h:j.h,l:j.l,c:j.c,N:j.c.length,cache:{}};return D;}
+  async function data(){if(D)return D;let j=null;const e=document.getElementById('emb-btc');if(e)try{j=JSON.parse(e.textContent);}catch(x){}if(!j){const r=await fetch('data-btc-diario.json');j=await r.json();}D={t0:j.t0,o:j.o,h:j.h,l:j.l,c:j.c,N:j.c.length,cache:{}};return D;}
   function ser(ind,n){const k=ind+n;if(D.cache[k])return D.cache[k];const c=D.c,N=D.N,a=new Float64Array(N).fill(NaN);
     if(ind==='preco')for(let i=0;i<N;i++)a[i]=c[i];
     else if(ind==='sma'||ind==='bb_inf'||ind==='bb_sup'){let s=0,q=0;for(let i=0;i<N;i++){s+=c[i];q+=c[i]*c[i];if(i>=n){s-=c[i-n];q-=c[i-n]*c[i-n];}if(i>=n-1){const m=s/n;a[i]=ind==='sma'?m:m+(ind==='bb_sup'?2:-2)*Math.sqrt(Math.max(0,q/n-m*m));}}}
