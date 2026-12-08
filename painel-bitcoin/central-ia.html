@@ -86,7 +86,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ct .fl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px}
 .ct .fh{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:7.5em}
 .ct .chips{display:flex;flex-wrap:wrap;gap:6px}
-.ct .per{margin:14px 0 0}#cart.ativ .kp,#cart.ativ #ct-tw,#cart.ativ .vi>label,#cart.ativ .vi>output,#cart.ativ .vi>input,#cart.ativ .vi>.vs,#cart.ativ .rrs{display:none!important}
+.ct .per{margin:14px 0 0}
+.ct .mais{margin:6px 0 0}.ct .mais summary{display:inline-block;list-style:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--ok);padding:6px 0;min-height:32px}.ct .mais summary::-webkit-details-marker{display:none}.ct .mais summary::after{content:" ▾"}.ct .mais[open] summary::after{content:" ▴"}.ct .mais summary:focus-visible{outline:2px solid var(--ok);outline-offset:2px}.ct .mais .wn{margin-top:0}#cart.ativ .kp,#cart.ativ #ct-tw,#cart.ativ .vi>label,#cart.ativ .vi>output,#cart.ativ .vi>input,#cart.ativ .vi>.vs,#cart.ativ .rrs{display:none!important}
 .ct .chips button{font:500 13px var(--body);color:var(--fg);background:#0f1830;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
 .ct .chips button small{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:5px}
 .ct .chips button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#03140c}.ct .chips button[aria-pressed=true] small{color:#03140c}
@@ -444,8 +445,8 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <p class="wn" id="ct-rn"></p></div>
 <div class="wr"><div><span class="wl" id="ct-ah">Ativo</span><div class="wbx"><div class="wh" id="ct-ca" role="listbox" tabindex="0" aria-labelledby="ct-ah"></div></div></div>
 <div><span class="wl" id="ct-th">Tempo gráfico</span><div class="wbx"><div class="wh" id="ct-ct" role="listbox" tabindex="0" aria-labelledby="ct-th"></div></div></div></div>
-<p class="wn">Gire cada roda (para cima ou para baixo) ou toque nela para ver a próxima opção. Tudo daqui para baixo mostra só o que você escolheu: resultados, histórico e próximas entradas.</p>
-<div class="per"><span class="wl" id="ct-perh">Período analisado</span><div class="chips" id="ct-per" role="group" aria-labelledby="ct-perh"></div><p class="wn" id="ct-pern"></p></div>
+<details class="mais"><summary>Como usar as rodas</summary><p class="wn">Gire cada roda (para cima ou para baixo) ou toque nela para ver a próxima opção. Tudo daqui para baixo mostra só o que você escolheu: resultados, histórico e próximas entradas.</p></details>
+<div class="per"><span class="wl" id="ct-perh">Período analisado</span><div class="chips" id="ct-per" role="group" aria-labelledby="ct-perh"></div><details class="mais"><summary id="ct-perq">Como este período é calculado</summary><p class="wn" id="ct-pern"></p></details></div>
 <p class="hero2" id="ct-hero" aria-live="polite"></p>
 <div class="kp"><div><b id="ct-n">—</b><span>ganho em reais nas operações encerradas</span></div><div><b id="ct-w">—</b><span>com lucro</span></div><button type="button" class="kb" id="ct-mb" aria-expanded="false" aria-controls="ct-tw"><b id="ct-m">—</b><span>resultado médio por operação</span><em id="ct-mh">Ver histórico ▾</em></button><button type="button" class="kb" id="ct-tb" aria-expanded="false" aria-controls="ct-tw"><b id="ct-d">—</b><span id="ct-dl">retorno total somado</span><em id="ct-te">Ver operações ▾</em></button></div>
 <button type="button" class="tri ev evb" id="ct-ev" aria-haspopup="dialog"><span class="evh"><b>Evolução da carteira</b><small id="ev-bs"></small></span><strong id="ev-br">—</strong><canvas id="ev-bc" height="44" aria-hidden="true"></canvas><em>Toque para ver os detalhes ▸</em></button>
