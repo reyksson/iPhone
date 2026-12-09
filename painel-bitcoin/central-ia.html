@@ -83,7 +83,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ct .wh div{height:46px;display:flex;align-items:center;justify-content:center;gap:6px;scroll-snap-align:center;font:500 16px var(--body);color:var(--muted);cursor:pointer;user-select:none;transition:color .15s,transform .15s}
 .ct .wh div small{font-family:var(--mono);font-size:11px;color:var(--muted)}.ct .wh div.on{color:var(--fg);font-weight:700;transform:scale(1.08)}.ct .wh div.on small{color:var(--ok)}
 .ct .rrs{margin:14px 0 0}.ct .rrs .wl{font-family:var(--body);font-size:13px;color:#c9d4ec}
-.ct .cs label{display:block;margin-top:8px;font-size:13px;color:#c9d4ec}.ct .cs output{display:block;font:700 22px var(--mono);margin:2px 0 6px}.ct .cs input[type=range]{width:100%}.ct .cs .tw{margin-top:10px;max-height:340px;overflow:auto}.ct .cs table{font-size:12px}.ct .cs td.n{font-size:11px;letter-spacing:-.3px}.ct .cs th.n{font-size:9.5px}.ct .cs th,.ct .cs td{padding:6px 3px}.ct .cs th{letter-spacing:0;font-size:10px}.ct .cs td small{max-width:84px}.ct .cs td small{display:block;font-size:10px;color:var(--muted);white-space:normal;max-width:84px;overflow:hidden;text-overflow:ellipsis}.ct .cs td.up{color:var(--ok)}.ct .cs td.dn{color:#ff5d6c}
+.ct .cst label{display:block;margin-top:8px;font-size:13px;color:#c9d4ec}.ct .cst output{display:block;font:700 22px var(--mono);margin:2px 0 6px}.ct .cst input[type=range]{width:100%}.ct .cst .tw{margin-top:10px;max-height:340px;overflow:auto}.ct .cst table{font-size:12px}.ct .cst td.n{font-size:11px;letter-spacing:-.3px}.ct .cst th.n{font-size:9.5px}.ct .cst th,.ct .cst td{padding:6px 3px}.ct .cst th{letter-spacing:0;font-size:10px}.ct .cst td small{max-width:84px}.ct .cst td small{display:block;font-size:10px;color:var(--muted);white-space:normal;max-width:84px;overflow:hidden;text-overflow:ellipsis}.ct .cst td.up{color:var(--ok)}.ct .cst td.dn{color:#ff5d6c}
 .ct .wn{margin:6px 0 0;font-size:12px;color:var(--muted)}
 .ct .fl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px}
 .ct .fh{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:7.5em}
@@ -343,7 +343,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .foot{font-size:12px;color:var(--muted)}
 .foot a{color:var(--accent)}
 @media (prefers-reduced-motion:no-preference){
-  .tape .track{animation:roll var(--dur,60s) linear infinite}
+  .tape .track{animation:roll var(--dur,60s) linear infinite;will-change:transform}
   .tape:hover .track{animation-play-state:paused}
   @keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
   .sim{animation:blink 1.8s ease-in-out infinite}
@@ -448,7 +448,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <li><b>Risco controlado.</b> <span id="p4-2"></span></li>
 <li><b>Disciplina.</b> Siga a entrada, o stop e a saída como indicados; não mexa no stop nem dobre a mão depois de uma perda. Testamos pausar a regra depois de uma sequência ruim e o resultado piorou: as operações puladas rendiam tanto quanto as outras.</li>
 <li><b>Reserva separada.</b> Mantenha de 6 a 12 meses do seu custo de vida fora da corretora. O capital acima é só o dinheiro que pode ficar meses parado ou no negativo sem fazer falta.</li></ol></details>
-<details class="mais cs" id="ct-cs"><summary>Cesta de ativos</summary>
+<details class="mais cst" id="ct-cs"><summary>Cesta de ativos</summary>
 <label for="cs-v">Quanto do capital vai para a cesta?</label><output id="cs-vo" for="cs-v"></output>
 <input type="range" id="cs-v" min="0" step="500">
 <div class="rk"><span>Fatia em cada ativo</span><div class="chips" id="cs-f"></div></div>
