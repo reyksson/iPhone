@@ -205,34 +205,6 @@ def put(nome, leitura, sinal, expl=None, data=None):
     IND[nome] = [leitura, round(cl(sinal), 2), expl, data]
 
 
-# Cesta de ativos: todos os pares em dólar da Bitstamp com pelo menos 100 dias de história e volume mediano de
-# US$ 20 mil por dia (os dois limites são escolha do autor), fora moedas estáveis e moedas de governo (oscilação
-# diária abaixo de 0,5%). Para cada um: retorno de 90 e 30 dias ("eficácia"), oscilação diária e retorno de 90 dias
-# dividido pela oscilação do período ("eficiência"). Vão para a página os 60 de maior volume; a página ordena.
-# No teste de 22 meses (dez/2026) nenhum critério escolheu ativos que ganhassem da média com consistência.
-def cesta():
-    ms = get("https://www.bitstamp.net/api/v2/markets/", t=15)
-    if not ms: return None
-    it = []; ruins = 0
-    for m in ms:
-        if m.get("counter_currency") != "USD" or m.get("market_type", "SPOT") != "SPOT" or m.get("trading") != "Enabled": continue
-        j = get(f"https://www.bitstamp.net/api/v2/ohlc/{m['market_symbol']}/?step=86400&limit=120", t=12)
-        try: k = [(float(x["close"]), float(x["volume"])) for x in j["data"]["ohlc"]]
-        except Exception:
-            ruins += 1
-            if ruins >= 5: FALHAS.append("cesta: fonte falhando, lista incompleta"); break
-            continue
-        time.sleep(.1)
-        if len(k) < 100: continue
-        c = [x[0] for x in k[-91:]]; r = [c[i] / c[i - 1] - 1 for i in range(1, len(c))]; dv = sd(r)
-        v = sorted(x[0] * x[1] for x in k[-30:])[15]
-        if dv < .005 or v < 20000: continue
-        it.append({"a": m["base_currency"], "nome": m.get("description", "").split(" / ")[0], "px": c[-1], "r90": round((c[-1] / c[0] - 1) * 100, 1),
-                   "r30": round((c[-1] / c[-31] - 1) * 100, 1), "osc": round(dv * 100, 2), "ef": round((c[-1] / c[0] - 1) / (dv * 90 ** .5), 2), "vol": round(v)})
-    it.sort(key=lambda x: -x["vol"])
-    return {"ts": NOW, "n": len(it), "itens": it[:60]} if it else None
-
-
 def main():
     out = {"ts": NOW, "precos": {}, "velas": {}, "ref": {}, "ind": IND, "falhas": FALHAS}
     pares = {"BTC": "btcusd", "ETH": "ethusd", "NEAR": "nearusd", "OURO": "paxgusd"}
@@ -274,10 +246,6 @@ def main():
     C = [x[4] for x in D]; W = weekly(D); WC = [x[4] for x in W]
     FULL["BTC|1440"] = C[-2000:]  # só a fase atual (cerca de 5 anos e meio): o Bitcoin de 2013 a 2020 se comportava de outro jeito
     FULL["BTC|10080"] = WC[:]
-    try:
-        cs = cesta()
-        if cs: out["cesta"] = cs
-    except Exception as e: FALHAS.append("cesta: %s" % str(e)[:60])
     out["regra"] = {}; out["regra_n"] = 0
     for key_, cl_ in FULL.items():
         if len(cl_) < 200 or int(key_.split("|")[1]) < 60: continue  # a leitura é de hora em hora: abaixo de 1h não dá para seguir a indicação

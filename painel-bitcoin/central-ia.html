@@ -83,7 +83,6 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ct .wh div{height:46px;display:flex;align-items:center;justify-content:center;gap:6px;scroll-snap-align:center;font:500 16px var(--body);color:var(--muted);cursor:pointer;user-select:none;transition:color .15s,transform .15s}
 .ct .wh div small{font-family:var(--mono);font-size:11px;color:var(--muted)}.ct .wh div.on{color:var(--fg);font-weight:700;transform:scale(1.08)}.ct .wh div.on small{color:var(--ok)}
 .ct .rrs{margin:14px 0 0}.ct .rrs .wl{font-family:var(--body);font-size:13px;color:#c9d4ec}
-.ct .cst label{display:block;margin-top:8px;font-size:13px;color:#c9d4ec}.ct .cst output{display:block;font:700 22px var(--mono);margin:2px 0 6px}.ct .cst input[type=range]{width:100%}.ct .cst .tw{margin-top:10px;max-height:340px;overflow:auto}.ct .cst table{font-size:12px}.ct .cst td.n{font-size:11px;letter-spacing:-.3px}.ct .cst th.n{font-size:9.5px}.ct .cst th,.ct .cst td{padding:6px 3px}.ct .cst th{letter-spacing:0;font-size:10px}.ct .cst td small{max-width:84px}.ct .cst td small{display:block;font-size:10px;color:var(--muted);white-space:normal;max-width:84px;overflow:hidden;text-overflow:ellipsis}.ct .cst td.up{color:var(--ok)}.ct .cst td.dn{color:#ff5d6c}
 .ct .wn{margin:6px 0 0;font-size:12px;color:var(--muted)}
 .ct .fl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px}
 .ct .fh{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:7.5em}
@@ -439,7 +438,6 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <div class="ct" tabindex="-1" autofocus>
 <p class="k cart-eb">Carteira de resultados · simulação</p>
 <h2 id="ct-t">Se você seguisse cada sinal do app, como estaria?</h2>
-<p class="lead">Cada vez que uma vela fecha, o app lê o gráfico de cada ativo e tempo gráfico. Antes de entrar, ele indica <b>a que preço comprar</b>, o <b>alvo</b> e o <b>ponto de saída</b> (stop). Quando o preço chega na entrada, a carteira compra; vende no alvo, no stop, quando o app diz <b>momento ruim para compra</b> ou, na regra de tendência, quando a tendência vira. Aqui fica o histórico: quando foi, a que preço, quanto tempo durou e o resultado.</p>
 <div class="vi"><label for="ct-v">Quanto você pretende investir?</label><output id="ct-vo" for="ct-v"></output>
 <input type="range" id="ct-v" min="500" max="100000" step="500"><div class="vs" aria-hidden="true"><span>R$ 500</span><span>R$ 50 mil</span><span>R$ 100 mil</span></div>
 <div class="rk"><span id="p4-rh">Risco máximo por operação</span><div class="chips" id="p4-r" role="group" aria-labelledby="p4-rh"></div></div>
@@ -447,18 +445,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <details class="mais p4" id="ct-p4"><summary>Os 4 pilares de quem opera</summary><ol><li><b>Expectativa positiva.</b> <span id="p4-1">O app só indica onde a regra ganhou mais do que perdeu no teste.</span></li>
 <li><b>Risco controlado.</b> <span id="p4-2"></span></li>
 <li><b>Disciplina.</b> Siga a entrada, o stop e a saída como indicados; não mexa no stop nem dobre a mão depois de uma perda. Testamos pausar a regra depois de uma sequência ruim e o resultado piorou: as operações puladas rendiam tanto quanto as outras.</li>
-<li><b>Reserva separada.</b> Mantenha de 6 a 12 meses do seu custo de vida fora da corretora. O capital acima é só o dinheiro que pode ficar meses parado ou no negativo sem fazer falta.</li></ol></details>
-<details class="mais cst" id="ct-cs"><summary>Cesta de ativos</summary>
-<label for="cs-v">Quanto do capital vai para a cesta?</label><output id="cs-vo" for="cs-v"></output>
-<input type="range" id="cs-v" min="0" step="500">
-<div class="rk"><span>Fatia em cada ativo</span><div class="chips" id="cs-f"></div></div>
-<div class="rk"><span>Ordenar por</span><div class="chips" id="cs-o"></div></div>
-<p class="vc" id="cs-calc"></p>
-<div class="tw" id="cs-tw"><table><thead><tr><th>Ativo</th><th class="n">Colocar</th><th class="n">90 dias</th><th class="n">Efic.</th><th class="n">US$/dia</th></tr></thead><tbody id="cs-b"></tbody></table></div>
-<p class="wn" id="cs-n"></p>
-<details class="mais"><summary>O que o ranking consegue e o que não consegue</summary><p class="wn"><b>Eficácia</b> é quanto o ativo rendeu em 90 dias. <b>Eficiência</b> é esse retorno dividido pelo quanto o preço balançou no caminho: quanto maior, mais retorno com menos susto. <b>US$/dia</b> é o volume negociado por dia, em dólar, na corretora, que mostra se dá para entrar e sair sem mexer no preço.</p>
-<p class="wn">Testamos esses rankings em 22 períodos de 30 dias, com todos os ativos em dólar da Bitstamp. Nenhum escolheu ganhadores com consistência: no período, a média de todos os ativos caiu 5,9% por mês, os 10 mais eficientes caíram 5,0% e o Bitcoin sozinho caiu 3,4%. O critério que mais vezes ficou acima da média foi o volume negociado (15 de 22 meses). Criptomoedas costumam cair juntas: no pior mês, qualquer cesta perdeu mais de 30%. Espalhar o dinheiro reduz o estrago de um ativo quebrar, não o de o mercado inteiro cair.</p>
-<p class="wn">A fatia é o tamanho da posição, não o limite da perda: sem stop, um ativo pode perder quase tudo o que foi colocado nele. A cesta não entra no resultado da carteira acima. Isto não é recomendação de compra.</p></details></details></div>
+<li><b>Reserva separada.</b> Mantenha de 6 a 12 meses do seu custo de vida fora da corretora. O capital acima é só o dinheiro que pode ficar meses parado ou no negativo sem fazer falta.</li></ol></details></div>
 <div class="rrs"><span class="wl" id="ct-rh">Risco × retorno mínimo: só acompanhar operações com pelo menos</span><div class="wbx"><div class="wh" id="ct-rr" role="listbox" tabindex="0" aria-labelledby="ct-rh"></div></div>
 <p class="wn" id="ct-rn"></p></div>
 <div class="wr"><div><span class="wl" id="ct-ah">Ativo</span><div class="wbx"><div class="wh" id="ct-ca" role="listbox" tabindex="0" aria-labelledby="ct-ah"></div></div></div>
@@ -1032,8 +1019,7 @@ function charts(id,B){
   const when=(t,n)=>{const d=new Date((t.S.tl||Date.now())-(t.S.N-n)*t.tf*60000),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(t.tf>=1440?'/'+d.getFullYear():' '+z(d.getHours())+':'+z(d.getMinutes()));};
   const dur=m=>m<60?Math.round(m)+' min':m<1440?nf(m/60,m<600?1:0)+' h':nf(m/1440,m<14400?1:0)+' dias';
   const pf=v=>(v>=0?'+':'−')+nf(Math.abs(v)*100,2)+'%';
-  let CS=0;try{CS=+localStorage.getItem('cs-v')||0;}catch(e){}const KAP=()=>Math.max(VALOR-Math.min(CS,VALOR-500),500);
-  const TETO=.25,tam=d=>Math.min(KAP()*TETO,KAP()*RSK/Math.max(d||.05,.005)),vop=t=>tam(t.dz);/* quanto entrar: perde no máximo RSK do capital se sair no stop, com teto de 25% do capital */
+  const TETO=.25,tam=d=>Math.min(VALOR*TETO,VALOR*RSK/Math.max(d||.05,.005)),vop=t=>tam(t.dz);/* quanto entrar: perde no máximo RSK do capital se sair no stop, com teto de 25% do capital */
   const ret=t=>(t.px||t.S.c[t.S.c.length-1].c)/t.pe-1-(t.px?.002:.001);/* já com taxa de 0,1% na compra e na venda (aberta: só a da compra) */
   function stats(L){const done=L.filter(t=>t.px),w=done.filter(t=>ret(t)>0).length,m=done.length?done.reduce((s,t)=>s+ret(t),0)/done.length:0,ds=done.map(t=>(t.nx-t.ne)*t.tf).sort((a,b)=>a-b);return {done,w,m,dm:ds.length?ds[ds.length>>1]:0};}
   /* filtros: só aparecem ativos e tempos gráficos com pelo menos uma operação aberta e encerrada */
@@ -1067,8 +1053,8 @@ function charts(id,B){
     const L=MYC().filter(keep),st=stats(L);
     document.getElementById('ct-w').textContent=st.done.length?st.w+' de '+st.done.length:'—';
     const m=document.getElementById('ct-m');m.textContent=st.done.length?pf(st.m):'—';m.style.color=st.m>=0?'var(--ok)':'var(--bad)';
-    const tot=st.done.reduce((s,t)=>s+vop(t)*ret(t),0),op=L.filter(t=>!t.px),ot=op.reduce((s,t)=>s+vop(t)*ret(t),0),h=document.getElementById('ct-hero');h.textContent='';const sp=tot/KAP(),eN=document.getElementById('ct-n'),eD=document.getElementById('ct-d'),col=v=>st.done.length?(v>=0?'var(--ok)':'var(--bad)'):'';eN.textContent=st.done.length?brs(tot):'—';eN.style.color=col(tot);eD.textContent=st.done.length?pf(sp):'—';eD.style.color=col(sp);document.getElementById('ct-dl').textContent=st.done.length?'retorno sobre o capital de '+brl(KAP())+' nas '+st.done.length+' operações':'retorno sobre o capital';
-    if(st.done.length){h.append(scope()+(MINRR?' · risco × retorno '+RRN(MINRR):'')+' · '+PERN[+PER]+': no teste com preços passados, com '+brl(KAP())+' de capital e risco de '+nf(RSK*100,0)+'% por operação, as regras de hoje teriam ');const b=document.createElement('b');b.className=tot>=0?'g':'r';b.textContent=(tot>=0?'ganho ':'perdido ')+'R$ '+nf(Math.abs(Math.round(tot)));h.append(b,' nas '+st.done.length+' operações encerradas'+(op.length?', e estariam com '+brs(ot)+' nas '+op.length+' em aberto':'')+', já com as taxas.');}
+    const tot=st.done.reduce((s,t)=>s+vop(t)*ret(t),0),op=L.filter(t=>!t.px),ot=op.reduce((s,t)=>s+vop(t)*ret(t),0),h=document.getElementById('ct-hero');h.textContent='';const sp=tot/VALOR,eN=document.getElementById('ct-n'),eD=document.getElementById('ct-d'),col=v=>st.done.length?(v>=0?'var(--ok)':'var(--bad)'):'';eN.textContent=st.done.length?brs(tot):'—';eN.style.color=col(tot);eD.textContent=st.done.length?pf(sp):'—';eD.style.color=col(sp);document.getElementById('ct-dl').textContent=st.done.length?'retorno sobre o capital de '+brl(VALOR)+' nas '+st.done.length+' operações':'retorno sobre o capital';
+    if(st.done.length){h.append(scope()+(MINRR?' · risco × retorno '+RRN(MINRR):'')+' · '+PERN[+PER]+': no teste com preços passados, com '+brl(VALOR)+' de capital e risco de '+nf(RSK*100,0)+'% por operação, as regras de hoje teriam ');const b=document.createElement('b');b.className=tot>=0?'g':'r';b.textContent=(tot>=0?'ganho ':'perdido ')+'R$ '+nf(Math.abs(Math.round(tot)));h.append(b,' nas '+st.done.length+' operações encerradas'+(op.length?', e estariam com '+brs(ot)+' nas '+op.length+' em aberto':'')+', já com as taxas.');}
     else h.textContent=LIVE?scope()+(MINRR?' · risco × retorno '+RRN(MINRR):'')+' · '+PERN[+PER]+': nenhuma operação encerrada neste período.':(window.LIVEERR?'Não consegui carregar a leitura real agora (tentativa '+window.LIVEERR+'). Vou continuar tentando sozinho; se persistir, feche e abra o app. ':'Carregando os dados reais… As indicações e o histórico aparecem assim que a leitura chegar. ')+'Sem dado real o app não mostra indicação.';
     plans();tb.textContent='';if(!L.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhum sinal ainda neste filtro.</td></tr>';return;}
     L.slice().sort((a,b)=>(a.S.N-a.ne)*a.tf-(b.S.N-b.ne)*b.tf).forEach(t=>{const tr=document.createElement('tr'),r=ret(t),A=ASSETS[t.as],cells=[
@@ -1087,34 +1073,13 @@ function charts(id,B){
     document.getElementById('ct-trn').textContent=f+' a favor · '+(T.length-f-c)+' neutros · '+c+' contra';
     document.getElementById('ct-trp').textContent='Mostra o que o resto do mercado diz além do gráfico: os 100 indicadores por grupo, as notícias e o termômetro. Os grupos medem o mercado do Bitcoin, que costuma puxar os outros ativos. Serve para embasar cada indicação; quem decide a entrada continua sendo a regra aprovada no teste de lucro, porque no histórico a soma dos pilares ainda não provou dar lucro. O app grava esta leitura a cada hora para medir isso com dado real.';return {f,c,n:T.length};}
   if(VALOR<500)VALOR=500;let RSK=.01;try{if(+localStorage.getItem('p4-rsk')===.02)RSK=.02;}catch(e){}
-  let CSF=.02,CSO='ef';try{CSF=+localStorage.getItem('cs-f')||.02;CSO=localStorage.getItem('cs-o')||'ef';}catch(e){}
-  const usd=v=>(v>=1e6?nf(v/1e6,1)+' mi':nf(Math.round(v/1e3))+' mil'),sgp=v=>(v>=0?'+':'−')+nf(Math.abs(v),1)+'%';
-  function csUI(){const sv=document.getElementById('cs-v'),mx=Math.max(VALOR-500,0);sv.max=mx;if(CS>mx)CS=mx;sv.value=CS;sv.disabled=!mx;document.getElementById('cs-vo').textContent=brl(CS);
-    const set=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}},fb=document.getElementById('cs-f'),ob=document.getElementById('cs-o');fb.textContent='';ob.textContent='';
-    [.02,.04,.1].forEach(v=>chip(fb,nf(v*100,0)+'% · '+Math.round(1/v)+' ativos',null,CSF===v,()=>{CSF=v;set('cs-f',v);csUI();}));
-    [['ef','Eficiência'],['r90','Eficácia (90 dias)'],['vol','Volume negociado']].forEach(([k,n])=>chip(ob,n,null,CSO===k,()=>{CSO=k;set('cs-o',k);csUI();}));
-    const c=LIVE&&LIVE.cesta,el=document.getElementById('cs-calc'),tb=document.getElementById('cs-b'),nt=document.getElementById('cs-n'),tw=document.getElementById('cs-tw');el.textContent='';tb.textContent='';nt.textContent='';
-    if(!c||!c.itens||!c.itens.length){tw.hidden=true;el.textContent='O ranking de ativos ainda não foi carregado. Ele chega na próxima atualização de dados.';return;}
-    const N=Math.round(1/CSF),R=c.itens.slice().sort((a,b)=>b[CSO]-a[CSO]).slice(0,N),q=CS*CSF;tw.hidden=false;
-    if(CS){el.append(brl(CS)+' na cesta: ');const b=document.createElement('b');b.textContent=brl(q);el.append(b,' em cada um dos '+N+' ativos ('+nf(CSF*100,0)+'% da cesta em cada). Sobram '+brl(VALOR-CS)+' para as operações indicadas pelo app.');}
-    else el.textContent='Deslize para separar uma parte do capital. O app divide esse valor em fatias iguais entre os ativos do ranking.';
-    R.forEach((x,i)=>{const tr=document.createElement('tr');[[(i+1)+'. '+x.a,'',x.nome],[CS?brl(q):'—','n'],[sgp(x.r90),'n '+(x.r90>=0?'up':'dn')],[nf(x.ef,2),'n'],[usd(x.vol),'n']].forEach(([t,k,sm])=>{const td=document.createElement('td');td.textContent=t;if(k)td.className=k;if(sm){const e=document.createElement('small');e.textContent=sm;td.appendChild(e);}tr.appendChild(td);});tb.appendChild(tr);});
-    const ng=R.filter(x=>x.r90<0).length,ms=[];
-    if(R.length<N)ms.push('Hoje só '+R.length+' ativos passam no filtro (100 dias de história e US$ 20 mil negociados por dia)'+(CS?', então sobram '+brl(q*(N-R.length))+' sem destino.':'.'));
-    if(ng)ms.push(ng===R.length?'Todos os '+ng+' ativos da lista caíram nos últimos 90 dias: o ranking mostra quem caiu menos, não quem subiu.':ng+' dos '+R.length+' ativos da lista caíram nos últimos 90 dias.');
-    if(CS&&q<100)ms.push('Fatias pequenas podem ficar abaixo do valor mínimo por ordem da corretora.');
-    ms.push('Ranking de '+c.n+' ativos da Bitstamp, atualizado '+new Date(c.ts*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.');nt.textContent=ms.join(' ');}
-  function p4UI(){csUI();{const rb=document.getElementById('p4-r');rb.textContent='';[.01,.02].forEach(v=>chip(rb,nf(v*100,0)+'% do capital',null,RSK===v,()=>{RSK=v;try{localStorage.setItem('p4-rsk',v);}catch(e){}render();head();}));
-      const el=document.getElementById('vi-calc'),zs=MYC().map(t=>tam(t.dz)).sort((a,b)=>a-b),md=zs.length?zs[zs.length>>1]:0;el.textContent='';
-      if(md){el.append('Com '+brl(KAP())+' e risco de '+nf(RSK*100,0)+'%, o app indica entrar com cerca de ');const b=document.createElement('b');b.textContent=brl(md);el.append(b,' em cada operação, para perder no máximo ');const c=document.createElement('b');c.textContent=brl(KAP()*RSK);el.append(c,' se o stop for atingido.');}
-      else{el.append('Com '+brl(KAP())+' e risco de '+nf(RSK*100,0)+'%, cada operação pode perder no máximo ');const c=document.createElement('b');c.textContent=brl(KAP()*RSK);el.append(c,'.');}
-      const sm=document.createElement('small');sm.textContent=(md?'É o valor do meio das operações do histórico (de '+brl(zs[0])+' a '+brl(zs[zs.length-1])+'). ':'')+'O valor exato muda a cada indicação: quanto mais longe o stop, menor a entrada. Nunca mais de 25% do capital em uma operação só.';el.appendChild(sm);}
-    const R=(LIVE&&LIVE.regra)||{},ks=Object.keys(R),e1=document.getElementById('p4-1'),mx=KAP()*RSK;
+  function p4UI(){{const rb=document.getElementById('p4-r');rb.textContent='';[.01,.02].forEach(v=>chip(rb,nf(v*100,0)+'% do capital',null,RSK===v,()=>{RSK=v;try{localStorage.setItem('p4-rsk',v);}catch(e){}render();head();}));}
+    const R=(LIVE&&LIVE.regra)||{},ks=Object.keys(R),e1=document.getElementById('p4-1'),mx=VALOR*RSK;
     if(ks.length){e1.textContent='Não importa acertar sempre, e sim ganhar mais nos acertos do que perder nos erros. Nas regras aprovadas agora, na parte de conferência do teste: '+ks.map(k=>{const r=R[k],[a,t]=k.split('|');return a+' '+TFN[t]+' acertou '+r.wv+'% das vezes, ganhando em média '+nf(r.gv,1)+'% nos acertos e perdendo '+nf(r.pv,1)+'% nos erros (R$ '+nf(r.fv,2)+' ganhos para cada R$ 1 perdido)';}).join('; ')+'.';}
     else e1.textContent=LIVE?'Nenhuma regra tem expectativa positiva comprovada agora; por isso não há indicação.':'O app só indica onde a regra ganhou mais do que perdeu no teste.';
-    document.getElementById('p4-2').textContent='Com '+brl(KAP())+' de capital e risco de '+nf(RSK*100,0)+'%, cada operação pode perder no máximo '+brl(mx)+'. Cada indicação em Próximas entradas mostra quanto colocar para respeitar esse limite. Sugestão de limite por dia: '+brl(3*mx)+' (três perdas cheias); ao chegar nele, pare até o dia seguinte.';}
+    document.getElementById('p4-2').textContent='Com '+brl(VALOR)+' de capital e risco de '+nf(RSK*100,0)+'%, cada operação pode perder no máximo '+brl(mx)+'. Cada indicação em Próximas entradas mostra quanto colocar para respeitar esse limite. Sugestão de limite por dia: '+brl(3*mx)+' (três perdas cheias); ao chegar nele, pare até o dia seguinte.';}
   function evSim(){/* simulação do período escolhido: R$ 1.000 no início, mesmas regras de tamanho da carteira (1% de risco, teto de 25%, taxa 0,1%) */
-    const L=MYC().filter(keep),A=KAP(),now=Date.now(),ev=[];L.forEach(t=>{ev.push([tEnt(t),1,t]);if(t.px)ev.push([tSai(t),0,t]);});ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const L=MYC().filter(keep),A=VALOR,now=Date.now(),ev=[];L.forEach(t=>{ev.push([tEnt(t),1,t]);if(t.px)ev.push([tSai(t),0,t]);});ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
     let cx=A;const ab=new Map(),ops=[],t0=perIni()||(ev.length?ev[0][0]:now),cv=[[t0/1000,A]],pat=()=>cx+[...ab.values()].reduce((s,o)=>s+o.v,0);
     ev.forEach(([tm,e,t])=>{if(e){const p=pat(),v=Math.min(p*RSK/Math.max(t.dz||.05,.005),p*TETO,cx/1.001);if(v<10)return;cx-=v*1.001;const o={k:t.as+'|'+t.tf,tp:t.tp||'rev',te:tm/1000,pe:t.pe,v,q:v/t.pe,pa:t.S.c[t.S.c.length-1].c};ab.set(t,o);ops.push(o);}
       else{const o=ab.get(t);if(!o)return;const lq=o.q*t.px*.999;cx+=lq;o.ts_s=tm/1000;o.ps=t.px;o.why=t.why;o.r=lq-o.v*1.001;o.rp=(lq/(o.v*1.001)-1)*100;ab.delete(t);cv.push([tm/1000,pat()]);}});
@@ -1152,7 +1117,7 @@ function charts(id,B){
         ['Risco × retorno','1 : '+rrs,'n rr'+(rr>=2?' g':rr<1.5?' r':''),(rr>=2?'vale a pena: ':rr<1.5?'fraco: ':'razoável: ')+'arrisca R$ 1 para ganhar R$ '+rrs],
         ['Alvo (vender com lucro)',nf(q.T,A.d),'n g',pf(g)+' sobre a compra'],['Lucro esperado',brs(SZ*g),'n g','se chegar no alvo, com a entrada indicada'],
         ['Sair se cair até (stop)',nf(q.SL,A.d),'n r',pf(l)+' sobre a compra'],['Perda se der errado',brs(SZ*l),'n r','se bater no stop, com a entrada indicada'],
-        ['Quando pode acontecer','em ~'+dur(q.nc*q.tf),'n','estimativa'],['Atualizada',when(q,q.at)]];{const sz=SZ;cells.push(['Quanto colocar',brl(sz),'n','para perder no máximo '+brl(sz*-l)+' se sair no stop'+(sz>=KAP()*TETO-.5?' · limitado a 25% do seu capital':' · '+nf(RSK*100,0)+'% de '+brl(KAP()))]);}if(TR)cells.push(['Triangulação',TR.f+' de '+TR.n+' a favor','n'+(TR.f>TR.c?' g':TR.c>TR.f?' r':''),TR.c+' contra · veja o quadro acima']);
+        ['Quando pode acontecer','em ~'+dur(q.nc*q.tf),'n','estimativa'],['Atualizada',when(q,q.at)]];{const sz=SZ;cells.push(['Quanto colocar',brl(sz),'n','para perder no máximo '+brl(sz*-l)+' se sair no stop'+(sz>=VALOR*TETO-.5?' · limitado a 25% do seu capital':' · '+nf(RSK*100,0)+'% de '+brl(VALOR))]);}if(TR)cells.push(['Triangulação',TR.f+' de '+TR.n+' a favor','n'+(TR.f>TR.c?' g':TR.c>TR.f?' r':''),TR.c+' contra · veja o quadro acima']);
       if(td_){cells[2]=['Comprar se fechar acima de',nf(q.E,A.d),'n',pf(q.E/cur-1)+' do preço de agora · rompimento do maior fechamento das últimas 20 velas'];cells[3]=['Risco × retorno','sem alvo fixo','n rr','segue a tendência: ganha pouco na maioria e muito quando ela dura'];cells[4]=['Alvo (vender com lucro)','—','n','vende quando a tendência virar'];cells[5]=['Lucro esperado','—','n','depende de quanto a tendência durar'];cells[6]=['Sair se fechar abaixo de',nf(q.SL,A.d),'n r',pf(l)+' sobre a compra · esse piso sobe junto com o preço'];cells[7]=['Perda se der errado',brs(SZ*l),'n r','se a tendência virar logo, com a entrada indicada'];}
       cells.forEach(c=>{const td=document.createElement('td');td.dataset.l=c[0];if(c[2])td.className=c[2];td.textContent=c[1];
         if(c[3]){const sm=document.createElement('small');sm.textContent=c[3];td.appendChild(sm);}
@@ -1167,7 +1132,6 @@ function charts(id,B){
     const mx=Math.max(0,...Object.values(SERIES).map(S=>S.plan?S.plan.rr:0),...CART.map(t=>t.rr||0));
     rrn.textContent=(MINRR?'O app só entra quando o ganho possível é pelo menos '+nf(MINRR,MINRR%1?1:0)+' vezes a perda possível. Menos operações, mas cada uma com mais a ganhar do que a perder. Os resultados abaixo mostram como teria sido com essa regra.':'O app entra em toda indicação, seja qual for o risco × retorno.')+' O número ao lado de cada opção é quantas operações já foram encerradas com ela.'+(MINRR>mx?' Até agora a maior indicação foi de 1 : '+nf(mx,1)+': com a regra atual de alvo e stop, o app ainda não gerou nenhuma entrada com '+'1 : '+nf(MINRR,MINRR%1?1:0)+'.':'');}
   const vi=document.getElementById('ct-v'),vo=document.getElementById('ct-vo');vi.value=VALOR;vo.textContent=brl(VALOR);
-  document.getElementById('cs-v').addEventListener('input',e=>{CS=+e.target.value;try{localStorage.setItem('cs-v',CS);}catch(e){}render();head();});csUI();
   vi.addEventListener('input',()=>{VALOR=+vi.value;vo.textContent=brl(VALOR);try{localStorage.setItem('valor-inv',VALOR);}catch(e){}render();head();deck.redraw('planos');});
   const mb=document.getElementById('ct-mb'),tw=document.getElementById('ct-tw'),mh=document.getElementById('ct-mh'),tbn=document.getElementById('ct-tb');
   const showH=o=>{tw.hidden=!o;mb.setAttribute('aria-expanded',o);mh.textContent=o?'Esconder histórico ▴':'Ver histórico ▾';tbn.setAttribute('aria-expanded',o);document.getElementById('ct-te').textContent=o?'Esconder operações ▴':'Ver operações ▾';if(o)tw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'nearest'});};
