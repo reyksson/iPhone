@@ -1772,8 +1772,7 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
   const open=()=>{if(dl.open)return;if(dl.showModal)dl.showModal();else dl.setAttribute('open','');};
   const close=()=>dl.close?dl.close():dl.removeAttribute('open');
   document.getElementById('pz-fg').textContent=FG;
-  if(FG<=20){btn.hidden=false;let seen=false;try{seen=sessionStorage.getItem('anti-panico')==='1';sessionStorage.setItem('anti-panico','1');}catch(e){}
-    if(!seen)setTimeout(open,2500);}
+  if(FG<=20)btn.hidden=false;/* só abre quando o usuário toca no botão */
   btn.addEventListener('click',open);document.getElementById('pan-close').addEventListener('click',close);
   document.getElementById('pan-ind').addEventListener('click',()=>{close();document.getElementById('ag-open').click();});
   dl.addEventListener('click',e=>{if(e.target===dl)close();});
