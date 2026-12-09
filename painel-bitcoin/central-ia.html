@@ -200,7 +200,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ag-pan:hover{background:rgba(255,181,71,.18)}.ag-pan b{color:var(--amber)}
 .ag-pan[hidden],.ag-fomo[hidden]{display:none}
 .ag-cat{margin:6px 0 8px;border-color:rgba(255,181,71,.35)}.ag-cat .track{padding:6px 0;gap:28px}.ag-cat .ci{display:inline-flex;gap:14px;align-items:center;font-size:12.5px;color:#c9d4ec}
-.ag-cat b.up{color:var(--ok)}.ag-cat b.dn{color:var(--bad)}.ag-cat .vol{white-space:nowrap;font-family:var(--mono);font-size:11.5px;padding:0 6px;border-radius:999px;border:1px solid currentColor}.ag-cat .v-alta{color:var(--bad)}.ag-cat .v-moderada{color:#ff9f43}.ag-cat .v-baixa{color:var(--ok)}
+.ag-cat .ci>b{display:inline-block;min-width:21ch;white-space:nowrap}.ag-cat .ci>span:nth-child(3){display:inline-block;min-width:30ch;white-space:nowrap}.ag-cat .vol{display:inline-block;min-width:22ch;text-align:center}.ag-cat b.up{color:var(--ok)}.ag-cat b.dn{color:var(--bad)}.ag-cat .vol{white-space:nowrap;font-family:var(--mono);font-size:11.5px;padding:0 6px;border-radius:999px;border:1px solid currentColor}.ag-cat .v-alta{color:var(--bad)}.ag-cat .v-moderada{color:#ff9f43}.ag-cat .v-baixa{color:var(--ok)}
 .ag-cat .bo{color:#ffe2b3}.ag-cat button{font:inherit;font-size:12.5px;color:#ffe2b3;background:none;border:0;border-left:1px solid rgba(255,181,71,.35);padding:2px 0 2px 14px;cursor:pointer}.ag-cat button:hover{text-decoration:underline}.ag-cat button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .ag-rad{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:12.5px;color:#cfe9ff;background:rgba(79,195,255,.08);border:1px solid rgba(79,195,255,.45);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
 .ag-rad:hover{background:rgba(79,195,255,.14)}.ag-rad:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -1728,7 +1728,11 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
     catLine(S.cat);drawHist();if(dl.open){const y=dl.scrollTop;renderList(S);dl.scrollTop=y;}}
   const cb=document.getElementById('ag-cat');let catKey='';
   const ctk=document.getElementById('ag-ct');
-  function catLine(C){const key=[NV,C.pts,C.mode,C.lvl,C.boato,C.top.map(t=>t.i).join()].join('|');if(key===catKey)return;catKey=key;ctk.textContent='';ctk.style.setProperty('--dur','30s');
+  const catTxt=C=>{/* a nota muda a cada leitura: só os textos são trocados, sem refazer a faixa, para ela não piscar nem recomeçar */
+    ctk.querySelectorAll('.ci').forEach(box=>{const b=box.children[0],v=box.children[1],m=box.children[2],t='📰 Notícias e rumores: '+(C.pts>0?'+':C.pts<0?'−':'')+Math.abs(C.pts)+(Math.abs(C.pts)===1?' ponto':' pontos'),c=C.pts>0?'up':C.pts<0?'dn':'',
+      vt='volatilidade '+C.lvl,mt=({confirma:'o preço confirma as notícias',contra:'o preço anda contra as notícias: vale o preço',espera:'o preço ainda não reagiu'})[C.mode];
+      if(b.textContent!==t)b.textContent=t;if(b.className!==c)b.className=c;if(v.textContent!==vt){v.textContent=vt;v.className='vol v-'+C.lvl;}if(m.textContent!==mt)m.textContent=mt;});};
+  function catLine(C){const key=[NV,C.boato,C.top.map(t=>t.i).join()].join('|');if(key===catKey){catTxt(C);return;}catKey=key;ctk.textContent='';if(ctk.style.getPropertyValue('--dur')!=='30s')ctk.style.setProperty('--dur','30s');
     cb.title='Bloco Catalisadores: 7% da nota. Cada notícia pesa pela nota de relevância; rumor vale metade; agenda só mexe na volatilidade; o peso cai pela metade a cada dia; se o preço andar contra as notícias, vale o lado do preço. Toque numa notícia para abrir.';
     for(let r=0;r<2;r++){const box=document.createElement('span');box.className='ci';if(r)box.setAttribute('aria-hidden','true');
       const b=document.createElement('b');b.textContent='📰 Notícias e rumores: '+(C.pts>0?'+':C.pts<0?'−':'')+Math.abs(C.pts)+(Math.abs(C.pts)===1?' ponto':' pontos');b.className=C.pts>0?'up':C.pts<0?'dn':'';
