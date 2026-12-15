@@ -1707,7 +1707,7 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
     const Z=zoneOf(SC);if(shown!==Z[0]){z.textContent=Z[0];dot.style.background=Z[1];dot.style.boxShadow='0 0 12px '+Z[1];if(shown){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}shown=Z[0];}
     tween(prev,SC);mk.style.left=SC+'%';
     const d=SCH.length>20?SC-SCH[SCH.length-21]:null;dd.textContent=d==null?'':(d>0?'▲ '+d:d<0?'▼ '+(-d):'= 0')+' em 1 min';dd.className='ag-d '+(d>0?'up':d<0?'dn':'');
-    tt.innerHTML='Bitcoin a <b></b>: <b>'+S.neg+'</b> de <b>'+S.wd.length+'</b> sinais negativos e <b>'+S.pos+'</b> positivos.';tt.querySelector('b').textContent='US$ '+nf(S.p);
+    const lid=S.all.filter(x=>x[3]!=null&&x[0]!=='Sentimento das notícias').length;tt.innerHTML='Bitcoin a <b></b>. Dos <b>'+lid+'</b> indicadores com leitura agora, <b>'+S.neg+'</b> apontam para queda, <b>'+S.pos+'</b> para alta e <b>'+(lid-S.wd.length)+'</b> estão neutros. A nota pesa a força de cada sinal e a confiança do estudo por trás dele, mais as notícias.';tt.querySelector('b').textContent='US$ '+nf(S.p);
     catLine(S.cat);drawHist();if(dl.open){const y=dl.scrollTop;renderList(S);dl.scrollTop=y;}}
   const cb=document.getElementById('ag-cat');let catKey='';
   const ctk=document.getElementById('ag-ct');
