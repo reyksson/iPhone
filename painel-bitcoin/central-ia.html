@@ -171,7 +171,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .ag-dot{width:12px;height:12px;border-radius:50%;flex:none}
 .ag-z{font-family:var(--display);font-weight:600;font-size:24px;line-height:1}
 .ag-n{margin-left:auto;font-family:var(--mono);font-size:22px;color:var(--fg)}.ag-n small{font-size:11px;color:var(--muted)}
-.ag-t{margin:0;font-size:12.5px;color:#c9d4ec}.ag-t b{color:var(--fg)}
+.ag-t{margin:0;font-size:12.5px;color:#c9d4ec}.ag-t b{color:var(--fg)}.ag-t{cursor:pointer}.ag-t em{font-style:normal;color:var(--accent);margin-left:4px}.ag-t small{display:block;margin-top:4px;font-size:12px;color:var(--muted);line-height:1.45}
 .ag-bar{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,#ff5d6c 0 40%,#f2c14e 40% 60%,#3ddc97 60% 100%);margin-top:4px}
 .ag-mk{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px #050913;transition:left .7s cubic-bezier(.2,.8,.2,1)}
 .ag-d{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}.ag-d.up{color:var(--ok)}.ag-d.dn{color:var(--bad)}
@@ -425,7 +425,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <section class="agir" id="agir" aria-label="Devo agir agora?">
 <h2>Devo agir agora? <small style="font-weight:400;font-size:11px;color:var(--muted)">· Bitcoin</small></h2>
 <div class="ag-top"><span class="ag-dot" id="ag-dot"></span><span class="ag-z" id="ag-z" aria-live="polite">—</span><span class="ag-d" id="ag-d"></span><span class="ag-n"><span id="ag-n">—</span><small> /100</small></span></div>
-<p class="ag-t" id="ag-t"></p>
+<p class="ag-t" id="ag-t" role="button" tabindex="0" aria-expanded="false"></p>
 <div class="tape ag-cat" id="ag-cat" aria-label="Notícias e rumores na nota"><div class="track" id="ag-ct"></div></div>
 <div class="ag-bar" role="img" aria-label="Escala de 0 a 100: aguarde até 40, neutro de 40 a 60, compre acima de 60"><span class="ag-mk" id="ag-mk"></span></div>
 <div class="ag-sc"><span>0 · Aguarde</span><span>Neutro</span><span>Compre · 100</span></div>
@@ -1707,7 +1707,7 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
     const Z=zoneOf(SC);if(shown!==Z[0]){z.textContent=Z[0];dot.style.background=Z[1];dot.style.boxShadow='0 0 12px '+Z[1];if(shown){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}shown=Z[0];}
     tween(prev,SC);mk.style.left=SC+'%';
     const d=SCH.length>20?SC-SCH[SCH.length-21]:null;dd.textContent=d==null?'':(d>0?'▲ '+d:d<0?'▼ '+(-d):'= 0')+' em 1 min';dd.className='ag-d '+(d>0?'up':d<0?'dn':'');
-    const lid=S.all.filter(x=>x[3]!=null&&x[0]!=='Sentimento das notícias').length;tt.innerHTML='Bitcoin a <b></b>. Dos <b>'+lid+'</b> indicadores com leitura agora, <b>'+S.neg+'</b> apontam para queda, <b>'+S.pos+'</b> para alta e <b>'+(lid-S.wd.length)+'</b> estão neutros. A nota pesa a força de cada sinal e a confiança do estudo por trás dele, mais as notícias.';tt.querySelector('b').textContent='US$ '+nf(S.p);
+    const lid=S.all.filter(x=>x[3]!=null&&x[0]!=='Sentimento das notícias').length;tt.innerHTML='Bitcoin a <b></b>: <b>'+S.neg+'</b> em queda · <b>'+S.pos+'</b> em alta · <b>'+(lid-S.wd.length)+'</b> neutros <em>'+(ttOpen?'▴':'ⓘ')+'</em>'+(ttOpen?'<small>São os '+lid+' indicadores com leitura agora (dos 100, alguns não têm fonte gratuita, mais 5 do gráfico ao vivo). A nota não é a contagem: pesa a força de cada sinal e a confiança do estudo por trás dele (evidência forte vale 3 vezes a fraca), e as notícias entram com 7%.</small>':'');tt.setAttribute('aria-expanded',ttOpen);tt.querySelector('b').textContent='US$ '+nf(S.p);
     catLine(S.cat);drawHist();if(dl.open){const y=dl.scrollTop;renderList(S);dl.scrollTop=y;}}
   const cb=document.getElementById('ag-cat');let catKey='';
   const ctk=document.getElementById('ag-ct');
@@ -1725,6 +1725,7 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
       C.top.forEach(t=>{const x=document.createElement('button');x.type='button';if(r)x.tabIndex=-1;x.textContent=NEWS[t.i][0]+' ('+t.v+'/10)';x.addEventListener('click',()=>{if(window.openNews)window.openNews(t.i);});box.append(x);});
       ctk.appendChild(box);}}
   function age(){const R=IND.filter(x=>x[3]!=null).length;if(LIVE){const m=Math.max(0,Math.round((Date.now()-LIVE.ts*1000)/60000));cc.textContent='Dados reais · lidos há '+(m<60?m+' min':nf(m/60,1)+' h')+' · '+R+' de '+IND.length+' com leitura + 5 do gráfico';return;}const s=Math.round((Date.now()-agT0)/1000);cc.textContent='Simulação · atualizado '+(s<2?'agora':'há '+s+' s')+' · '+R+' de '+IND.length+' com leitura + 5 do gráfico';}
+  let ttOpen=false;const ttT=()=>{ttOpen=!ttOpen;update();};tt.addEventListener('click',ttT);tt.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ttT();}});
   update();age();setInterval(update,3000);setInterval(age,1000);
   new ResizeObserver(drawHist).observe(hc);
   document.getElementById('ag-open').addEventListener('click',()=>{renderList(lastSnap);if(dl.showModal)dl.showModal();else dl.setAttribute('open','');});
