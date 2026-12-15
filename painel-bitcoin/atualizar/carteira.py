@@ -16,19 +16,20 @@ import json, os, re, math, time
 # Cinco pilares: tendência e momento, on-chain, sentimento e fluxo, macro e notícias; a favor acima de +0,2, contra abaixo de -0,2.
 # Entrada: nota acima de 60, ao menos 3 pilares a favor e no máximo 1 contra. Saída: nota abaixo de 40, 3 ou mais pilares contra, ou o stop.
 # Limites escolhidos pelo autor, sem teste no passado: a maior parte dos indicadores e as notícias não têm histórico para refazer a conta.
-# Ativos: Bitcoin, Ethereum e NEAR. On-chain, sentimento e fluxo, macro e notícias medem o mercado (puxado pelo Bitcoin) e valem
-# para os três. O pilar de tendência e momento do Ethereum e da NEAR é o do Bitcoin no painel, ajustado pela diferença entre o gráfico
-# diário de cada moeda e o do Bitcoin (6 medidas de preço: média de 200 dias, cruzamento 50/200, média de 20 semanas, canal de 20 dias,
-# retorno de 30 dias e IFR de 14 dias). Ajuste escolhido pelo autor, sem teste no passado.
-ATIVOS = ("BTC", "ETH", "NEAR")
+# Ativos: Bitcoin, Ethereum e NEAR, cada um em 7 tempos gráficos (1h, 4h, 12h, 1 dia, 3 dias, 1 semana e 1 mês): 21 indicações.
+# On-chain, sentimento e fluxo, macro e notícias têm uma leitura só, que vale para todos. O pilar de tendência e momento de cada moeda
+# em cada tempo gráfico é o do Bitcoin no painel, ajustado pela diferença entre as velas daquele tempo gráfico e o diário do Bitcoin
+# (6 medidas de preço: média longa, cruzamento de médias, média intermediária, canal de 20 velas, retorno de 30 velas e IFR de 14).
+# Ajuste escolhido pelo autor, sem teste no passado.
+ATIVOS = ("BTC", "ETH", "NEAR"); TFS = (60, 240, 720, 1440, 4320, 10080, 43200)
 
 
 def _cl(x): return max(-1.0, min(1.0, x))
 
 
 def tend_preco(C):
-    c = C[-1]; m = lambda n: sum(C[-n:]) / len(C[-n:])
-    m200, m50, m140 = m(200), m(50), m(140); w = C[-20:]; hi, lo = max(w), min(w)
+    c = C[-1]; m = lambda n: sum(C[-n:]) / len(C[-n:]); n = len(C)
+    lg = min(200, n - 1); m200, m50, m140 = m(lg), m(max(10, lg // 4)), m(max(15, int(lg * .7))); w = C[-20:]; hi, lo = max(w), min(w)
     g = [C[i] - C[i - 1] for i in range(len(C) - 14, len(C))]; up = sum(x for x in g if x > 0); dn = -sum(x for x in g if x < 0)
     rsi = 100 if dn == 0 else 100 - 100 / (1 + up / dn)
     v = [_cl((c / m200 - 1) / .2), _cl((m50 / m200 - 1) / .1), _cl((c / m140 - 1) / .15), (c - lo) / (hi - lo) * 2 - 1 if hi > lo else 0,
@@ -43,7 +44,7 @@ PIL = {"tend": ("Tendência", "Momento"), "onchain": ("On-chain",), "sent": ("Se
 COMPRA = 60; VENDA = 40
 
 
-def coquetel(L, R):
+def coquetel(L, R, tfc=None):
     html = open(os.path.join(R, "central-ia.html"), encoding="utf-8").read()
     a = html.index("const IND=["); meta = {n: (g, e) for n, g, e in re.findall(
         r"\['([^']+)','(Tendência|Momento|Volatilidade|On-chain|Derivativos|Fluxo|Sentimento|Macro)','([ABC])'", html[a:html.index("];", a)])}
@@ -63,22 +64,21 @@ def coquetel(L, R):
     pil["noticias"] = round(s / mx, 3) if mx else 0
     tw = [r for r in wd if r[1] in PIL["tend"]]; wt = sum(TW[r[2]] for r in tw); st = sum(TW[r[2]] * r[3] for r in tw)
     Cb = diario(L, "BTC"); tb = tend_preco(Cb) if len(Cb) >= 200 else None
-    out = {"ts": now, "n": len(rows), "ativos": {}}
+    out = {"ts": now, "n": len(rows), "pil": pil, "sinais": {}}
     for a in ATIVOS:
-        P = dict(pil); s_a = st; ajuste = 0
-        if a != "BTC":
-            C = diario(L, a)
-            if tb is None or len(C) < 200: continue
-            ajuste = tend_preco(C) - tb; P["tend"] = round(_cl(pil["tend"] + ajuste), 3)
+        for tf in TFS:
+            C = [x[1] for x in (tfc or {}).get(f"{a}|{tf}", [])]
+            if tb is None or len(C) < 31: continue
+            ajuste = tend_preco(C) - tb; P = dict(pil); P["tend"] = round(_cl(pil["tend"] + ajuste), 3)
             s_a = sum(TW[r[2]] * _cl(r[3] + ajuste) for r in tw)  # cada leitura de tendência e momento leva o mesmo ajuste
-        b = (sum(TW[r[2]] * r[3] for r in wd) - st + s_a) / w if w else 0
-        nota = round(50 + 50 * ((1 - NEWS_W) * b + NEWS_W * P["noticias"]))
-        fav = sum(v > .2 for v in P.values()); con = sum(v < -.2 for v in P.values())
-        sinal = "compra" if nota > COMPRA and fav >= 3 and con <= 1 else "venda" if nota < VENDA or con >= 3 else "espera"
-        Cd = diario(L, a)[-31:]; rr = [Cd[k] / Cd[k - 1] - 1 for k in range(1, len(Cd))]
-        sd = (sum((x - sum(rr) / len(rr)) ** 2 for x in rr) / len(rr)) ** .5 if len(rr) > 5 else .03
-        out["ativos"][a] = {"nota": nota, "pil": P, "fav": fav, "con": con, "sinal": sinal, "dz": round(max(.03, 2.5 * sd), 4),
-                            "px": L.get("precos", {}).get(a, {}).get("p"), "ajuste": round(ajuste, 3)}
+            b = (sum(TW[r[2]] * r[3] for r in wd) - st + s_a) / w if w else 0
+            nota = round(50 + 50 * ((1 - NEWS_W) * b + NEWS_W * P["noticias"]))
+            fav = sum(v > .2 for v in P.values()); con = sum(v < -.2 for v in P.values())
+            sinal = "compra" if nota > COMPRA and fav >= 3 and con <= 1 else "venda" if nota < VENDA or con >= 3 else "espera"
+            Cd = C[-31:]; rr = [Cd[k] / Cd[k - 1] - 1 for k in range(1, len(Cd))]
+            sd = (sum((x - sum(rr) / len(rr)) ** 2 for x in rr) / len(rr)) ** .5
+            out["sinais"][f"{a}|{tf}"] = {"nota": nota, "tend": P["tend"], "fav": fav, "con": con, "sinal": sinal,
+                                          "dz": round(min(.5, max(.01, 2.5 * sd)), 4), "px": L.get("precos", {}).get(a, {}).get("p")}
     return out
 
 APORTE = 1000.0; RISCO = .01; TETO = .25; TAXA = .001
@@ -91,7 +91,7 @@ def fecha(S, o, t, c, why, Q=None):
     if Q: o["qs"] = {"nota": Q["nota"], "fav": Q["fav"], "con": Q["con"]}
 
 
-def atualiza(L, caminho, notas, R=None):
+def atualiza(L, caminho, notas, R=None, tfc=None):
     ts = L["ts"]
     try: S = json.load(open(caminho))
     except Exception: S = None
@@ -120,19 +120,18 @@ def atualiza(L, caminho, notas, R=None):
         S["proc"][k] = fech[-1][0]
     # ---------- coquetel ----------
     R = R or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    Q = coquetel(L, R); S.setdefault("coq_inicio", ts)
-    for a, A in Q["ativos"].items():
-        kq = a + "|coq"; px = A["px"]; ult[kq] = px; o = abertas.get(kq)
+    Q = coquetel(L, R, tfc); S.setdefault("coq_inicio", ts)
+    for kk, A in Q["sinais"].items():
+        a = kk.split("|")[0]; kq = kk + "|coq"; px = A["px"]; ult[kq] = px; o = abertas.get(kq)
         h1v = velas.get(a + "|60") or []
         if o and px:  # stop: velas de 1 hora fechadas desde a leitura anterior
             for x in h1v:
                 if x[0] > S["proc"].get(kq, o["te"]) and x[0] + 3600 <= ts and x[4] <= o["SL"]:
-                    fecha(S, o, x[0] + 3600, x[4], "stop", A); del abertas[kq]; break
+                    fecha(S, o, x[0] + 3600, x[4], "stop", A); del abertas[kq]; o = None; break
         if h1v: S["proc"][kq] = max(x[0] for x in h1v)
-        if A["sinal"] == "venda":  # o coquetel manda sair: vale para a posição do coquetel e para a antiga do mesmo ativo
-            for k in [k for k in abertas if k.split("|")[0] == a]:
-                if px: fecha(S, abertas[k], ts, px, "coquetel", A); ult[k] = px; del abertas[k]
-        if A["sinal"] == "compra" and not any(k.split("|")[0] == a for k in abertas) and px:
+        if o and A["sinal"] == "venda" and px:
+            fecha(S, o, ts, px, "coquetel", A); del abertas[kq]; o = None
+        if not o and A["sinal"] == "compra" and px:
             dz = A["dz"]
             pat = S["caixa"] + sum(x["q"] * (ult.get(x["k"]) or x["pe"]) for x in abertas.values())
             val = min(pat * RISCO / dz, pat * TETO, S["caixa"] / (1 + TAXA))

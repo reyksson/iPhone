@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NOW = int(time.time())
 FALHAS = []
+TFC = {}  # velas fechadas [início, fechamento] de cada ativo nos tempos gráficos do coquetel (1h a 1 mês); não vão para a página
 FULL = {}  # fechamentos longos de cada ativo e tempo gráfico, para testar a regra da carteira
 LIXO = {"Vietnam.vn", "SpaceMoney", "Mais Minas", "CoinMarketCap", "Changelly", "Coinbase"}  # fontes que só trazem ruído para o tema
 
@@ -59,6 +60,15 @@ def ohlc(pair, step, limit):
         return [[int(x["timestamp"]), float(x["open"]), float(x["high"]), float(x["low"]), float(x["close"]), float(x["volume"])] for x in j["data"]["ohlc"]]
     except Exception:
         return []
+
+
+def mensal(d):
+    out = {}
+    for t, o, h, l, c, v in d:
+        k = time.strftime("%Y-%m", time.gmtime(t))
+        if k not in out: out[k] = [t, o, h, l, c, v]
+        else: x = out[k]; x[2] = max(x[2], h); x[3] = min(x[3], l); x[4] = c; x[5] += v
+    return [out[k] for k in sorted(out)]
 
 
 def weekly(d):
@@ -229,6 +239,17 @@ def main():
                 if a == "ETH": deth = k
                 k = k[-300:]
             if k: out["velas"][f"{a}|{tf}"] = [[x[0], x[1], x[2], x[3], x[4]] for x in k]
+        if a in ("BTC", "ETH", "NEAR"):  # tempos gráficos do coquetel: 1h, 4h, 12h, 1 dia, 3 dias, 1 semana e 1 mês (só velas já fechadas)
+            try:
+                d1 = ohlc(pr, 86400, 1000)
+                fontes = {60: ohlc(pr, 3600, 1000), 240: ohlc(pr, 14400, 1000), 720: ohlc(pr, 43200, 1000), 1440: d1,
+                          4320: ohlc(pr, 259200, 1000), 10080: weekly(d1), 43200: mensal(d1)}
+                for tf, kk in fontes.items():
+                    fe = [[x[0], x[4]] for x in kk if tf == 43200 or x[0] + tf * 60 <= NOW]
+                    if tf == 43200 and fe: fe = fe[:-1]  # o mês corrente ainda não fechou
+                    if len(fe) >= 30: TFC[f"{a}|{tf}"] = fe
+            except Exception as e:
+                FALHAS.append("coquetel %s: %s" % (a, str(e)[:60]))
     if "BTC" not in out["precos"] or not locals().get("dbtc"):
         print("sem preço do Bitcoin: nada gravado"); sys.exit(1)
     p = out["precos"]["BTC"]["p"]
@@ -243,6 +264,8 @@ def main():
         FALHAS.append("histórico local: %s" % e)
     for x in dbtc: hist[x[0]] = x
     D = [hist[k] for k in sorted(hist)]
+    mb = [[x[0], x[4]] for x in mensal(D)][:-1]
+    if len(mb) >= 30: TFC["BTC|43200"] = mb  # Bitcoin mensal com o histórico longo (2013+)
     C = [x[4] for x in D]; W = weekly(D); WC = [x[4] for x in W]
     FULL["BTC|1440"] = C[-2000:]  # só a fase atual (cerca de 5 anos e meio): o Bitcoin de 2013 a 2020 se comportava de outro jeito
     FULL["BTC|10080"] = WC[:]
@@ -565,7 +588,7 @@ def main():
     json.dump(out, open(os.path.join(ROOT, "live.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     try:
         import carteira
-        cs = carteira.atualiza(out, os.path.join(ROOT, "carteira.json"), notas)
+        cs = carteira.atualiza(out, os.path.join(ROOT, "carteira.json"), notas, tfc=TFC)
         print("carteira: patrimônio R$ %.2f · %d operações · %d leituras" % (cs["patrimonio"], len(cs["ops"]), len(cs["curva"])))
     except Exception as e:
         FALHAS.append("carteira: %s" % e)
