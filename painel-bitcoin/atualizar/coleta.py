@@ -249,7 +249,7 @@ def main():
                     if tf == 43200 and fe: fe = fe[:-1]  # o mês corrente ainda não fechou
                     if len(fe) >= 30: TFC[f"{a}|{tf}"] = fe
             except Exception as e:
-                FALHAS.append("coquetel %s: %s" % (a, str(e)[:60]))
+                FALHAS.append("tempos gráficos %s: %s" % (a, str(e)[:60]))
     if "BTC" not in out["precos"] or not locals().get("dbtc"):
         print("sem preço do Bitcoin: nada gravado"); sys.exit(1)
     p = out["precos"]["BTC"]["p"]
