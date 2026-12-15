@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NOW = int(time.time())
 FALHAS = []
-TFC = {}  # velas fechadas [início, fechamento] de cada ativo nos tempos gráficos do coquetel (1h a 1 mês); não vão para a página
+TFC = {}  # velas fechadas [início, abertura, máxima, mínima, fechamento, volume] de cada ativo nos tempos gráficos do Spectral (1h a 1 mês); não vão para a página
 FULL = {}  # fechamentos longos de cada ativo e tempo gráfico, para testar a regra da carteira
 LIXO = {"Vietnam.vn", "SpaceMoney", "Mais Minas", "CoinMarketCap", "Changelly", "Coinbase"}  # fontes que só trazem ruído para o tema
 
@@ -245,7 +245,7 @@ def main():
                 fontes = {60: ohlc(pr, 3600, 1000), 240: ohlc(pr, 14400, 1000), 720: ohlc(pr, 43200, 1000), 1440: d1,
                           4320: ohlc(pr, 259200, 1000), 10080: weekly(d1), 43200: mensal(d1)}
                 for tf, kk in fontes.items():
-                    fe = [[x[0], x[4]] for x in kk if tf == 43200 or x[0] + tf * 60 <= NOW]
+                    fe = [list(x[:6]) for x in kk if tf == 43200 or x[0] + tf * 60 <= NOW]
                     if tf == 43200 and fe: fe = fe[:-1]  # o mês corrente ainda não fechou
                     if len(fe) >= 30: TFC[f"{a}|{tf}"] = fe
             except Exception as e:
@@ -264,7 +264,7 @@ def main():
         FALHAS.append("histórico local: %s" % e)
     for x in dbtc: hist[x[0]] = x
     D = [hist[k] for k in sorted(hist)]
-    mb = [[x[0], x[4]] for x in mensal(D)][:-1]
+    mb = [list(x[:6]) for x in mensal(D)][:-1]
     if len(mb) >= 30: TFC["BTC|43200"] = mb  # Bitcoin mensal com o histórico longo (2013+)
     C = [x[4] for x in D]; W = weekly(D); WC = [x[4] for x in W]
     FULL["BTC|1440"] = C[-2000:]  # só a fase atual (cerca de 5 anos e meio): o Bitcoin de 2013 a 2020 se comportava de outro jeito
