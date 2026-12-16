@@ -24,6 +24,11 @@ import json, os, re, math, time
 # Confluência geral: parcela dos indicadores com leitura que aponta para cima, dentro de cada pilar, somada com o peso do pilar.
 # Entrada: nota acima de 60, ao menos 3 dos 6 pilares a favor, no máximo 1 contra, confluência de pelo menos 60% e nenhum
 # tempo gráfico maior de confirmação contra (nota abaixo de 45). Saída: nota abaixo de 40, 3 ou mais pilares contra, ou o stop.
+# Venda a descoberto (short, decisão do dono do app, 16/12/2026): espelho da compra. Entra vendido com nota abaixo de 40, ao menos
+# 3 pilares contra, no máximo 1 a favor, confluência de no máximo 40% (60% apontando para baixo) e nenhum tempo gráfico maior de
+# confirmação a favor (nota acima de 55). Recompra com nota acima de 60, 3 ou mais pilares a favor, ou no stop acima da entrada.
+# Mesmo tamanho: perda máxima de 1% do patrimônio se bater no stop. Conta de papel: o valor da posição fica reservado no caixa e o
+# resultado é a diferença entre o preço de venda e o de recompra, menos 0,1% de taxa em cada ponta (sem custo de aluguel/financiamento).
 # Limites, pesos e medidas escolhidos pelo autor, sem teste no passado: a maior parte dos indicadores e as notícias não têm
 # histórico para refazer a conta.
 ATIVOS = ("BTC", "ETH", "NEAR"); TFS = (60, 240, 720, 1440, 4320, 10080, 43200)
@@ -33,7 +38,7 @@ PESO_TF = {60: (.35, .35, .025, .15, .025, .10), 240: (.35, .35, .025, .15, .025
            1440: (.28, .27, .10, .15, .10, .10), 4320: (.20, .20, .25, .10, .20, .05), 10080: (.20, .20, .25, .10, .20, .05),
            43200: (.20, .20, .25, .10, .20, .05)}
 PILN = ("gtend", "gmom", "onchain", "sent", "macro", "noticias")
-CONC = .6; CONF_MIN = .6; MAIOR_CONTRA = 45
+CONC = .6; CONF_MIN = .6; MAIOR_CONTRA = 45; MAIOR_FAVOR = 55; CONF_MAX_S = .4
 
 
 def _cl(x): return max(-1.0, min(1.0, x))
@@ -151,6 +156,10 @@ def coquetel(L, R, tfc=None):
         a, tf = kk.split("|"); tf = int(tf)
         bloq = [t for t in CONFIRMA[tf] if f"{a}|{t}" in out["sinais"] and out["sinais"][f"{a}|{t}"]["nota"] < MAIOR_CONTRA]
         A["bloq"] = bloq
+        bloq_s = [t for t in CONFIRMA[tf] if f"{a}|{t}" in out["sinais"] and out["sinais"][f"{a}|{t}"]["nota"] > MAIOR_FAVOR]
+        A["bloq_s"] = bloq_s
+        A["ss"] = ("short" if A["nota"] < VENDA and A["con"] >= 3 and A["fav"] <= 1 and A["conf"] <= CONF_MAX_S and not bloq_s
+                   else "cobre" if A["nota"] > COMPRA or A["fav"] >= 3 else "")
         A["sinal"] = ("compra" if A["nota"] > COMPRA and A["fav"] >= 3 and A["con"] <= 1 and A["conf"] >= CONF_MIN and not bloq
                       else "venda" if A["nota"] < VENDA or A["con"] >= 3 else "espera")
     return out
@@ -158,8 +167,14 @@ def coquetel(L, R, tfc=None):
 APORTE = 1000.0; RISCO = .01; TETO = .25; TAXA = .001
 
 
+def vale(o, c):
+    """Quanto a posição vale agora, já descontada a taxa de saída."""
+    if o.get("lado") == "s": return o["v"] + o["q"] * (o["pe"] - c) - o["q"] * c * TAXA
+    return o["q"] * c * (1 - TAXA)
+
+
 def fecha(S, o, t, c, why, Q=None):
-    liq = o["q"] * c * (1 - TAXA); S["caixa"] += liq
+    liq = vale(o, c); S["caixa"] += liq
     o.update(ts_s=t, ps=c, why=why, r=round(liq - o["v"] * (1 + TAXA), 2), rp=round((liq / (o["v"] * (1 + TAXA)) - 1) * 100, 2))
     o.pop("pa", None)
     if Q: o["qs"] = {"nota": Q["nota"], "fav": Q["fav"], "con": Q["con"], "conf": Q.get("conf")}
@@ -195,27 +210,32 @@ def atualiza(L, caminho, notas, R=None, tfc=None):
     # ---------- coquetel ----------
     R = R or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     Q = coquetel(L, R, tfc); S.setdefault("coq_inicio", ts)
+    def patr():
+        return S["caixa"] + sum(vale(x, ult.get(x["k"]) or x["pe"]) for x in abertas.values())
     for kk, A in Q["sinais"].items():
-        a = kk.split("|")[0]; kq = kk + "|coq"; px = A["px"]; ult[kq] = px; o = abertas.get(kq)
-        h1v = velas.get(a + "|60") or []
-        if o and px:  # stop: velas de 1 hora fechadas desde a leitura anterior
-            for x in h1v:
-                if x[0] > S["proc"].get(kq, o["te"]) and x[0] + 3600 <= ts and x[4] <= o["SL"]:
-                    fecha(S, o, x[0] + 3600, x[4], "stop", A); del abertas[kq]; o = None; break
-        if h1v: S["proc"][kq] = max(x[0] for x in h1v)
-        if o and A["sinal"] == "venda" and px:
-            fecha(S, o, ts, px, "coquetel", A); del abertas[kq]; o = None
-        if not o and A["sinal"] == "compra" and px:
-            dz = A["dz"]
-            pat = S["caixa"] + sum(x["q"] * (ult.get(x["k"]) or x["pe"]) for x in abertas.values())
-            val = min(pat * RISCO / dz, pat * TETO, S["caixa"] / (1 + TAXA))
-            if val >= 10:
-                S["seq"] += 1; S["caixa"] -= val * (1 + TAXA)
-                o = dict(id=S["seq"], k=kq, tp="coq", te=ts, pe=px, v=round(val, 2), q=val / px, d=round(dz * 100, 2), SL=px * (1 - dz),
-                         qe={"nota": A["nota"], "fav": A["fav"], "con": A["con"], "conf": A.get("conf")})
-                S["ops"].append(o); abertas[kq] = o
+        a = kk.split("|")[0]; px = A["px"]; h1v = velas.get(a + "|60") or []
+        for kq, lado in ((kk + "|coq", "l"), (kk + "|coqS", "s")):
+            ult[kq] = px; o = abertas.get(kq)
+            if o and px:  # stop: velas de 1 hora fechadas desde a leitura anterior (compra: fechou abaixo; venda: fechou acima)
+                for x in h1v:
+                    if x[0] > S["proc"].get(kq, o["te"]) and x[0] + 3600 <= ts and (x[4] >= o["SL"] if lado == "s" else x[4] <= o["SL"]):
+                        fecha(S, o, x[0] + 3600, x[4], "stop", A); del abertas[kq]; o = None; break
+            if h1v: S["proc"][kq] = max(x[0] for x in h1v)
+            sai = (A["ss"] == "cobre") if lado == "s" else (A["sinal"] == "venda")
+            if o and sai and px:
+                fecha(S, o, ts, px, "coquetel", A); del abertas[kq]; o = None
+            entra = (A["ss"] == "short") if lado == "s" else (A["sinal"] == "compra")
+            if not o and entra and px:
+                dz = A["dz"]; pat = patr()
+                val = min(pat * RISCO / dz, pat * TETO, S["caixa"] / (1 + TAXA))
+                if val >= 10:
+                    S["seq"] += 1; S["caixa"] -= val * (1 + TAXA)
+                    o = dict(id=S["seq"], k=kq, tp="coq", lado=lado, te=ts, pe=px, v=round(val, 2), q=val / px, d=round(dz * 100, 2),
+                             SL=px * (1 + dz) if lado == "s" else px * (1 - dz),
+                             qe={"nota": A["nota"], "fav": A["fav"], "con": A["con"], "conf": A.get("conf")})
+                    S["ops"].append(o); abertas[kq] = o
     S["coq"] = Q
-    pat = S["caixa"] + sum(a["q"] * ult.get(a["k"], a["pe"]) * (1 - TAXA) for a in abertas.values())
+    pat = S["caixa"] + sum(vale(a, ult.get(a["k"], a["pe"])) for a in abertas.values())
     S["patrimonio"] = round(pat, 2); S["caixa"] = round(S["caixa"], 4); S["ts"] = ts
     for a in abertas.values(): a["pa"] = ult.get(a["k"], a["pe"])
     S["curva"] = [p for p in S["curva"] if p[0] != ts] + [[ts, round(pat, 2)]]
