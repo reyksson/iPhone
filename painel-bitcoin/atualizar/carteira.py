@@ -29,8 +29,11 @@ import json, os, re, math, time
 # confirmação a favor (nota acima de 55). Recompra com nota acima de 60, 3 ou mais pilares a favor, ou no stop acima da entrada.
 # Mesmo tamanho: perda máxima de 1% do patrimônio se bater no stop. Conta de papel: o valor da posição fica reservado no caixa e o
 # resultado é a diferença entre o preço de venda e o de recompra, menos 0,1% de taxa em cada ponta (sem custo de aluguel/financiamento).
-# Alvo (decisão do dono do app, 16/12/2026): toda posição sai com lucro quando uma vela de 1 hora fecha a 2 vezes a distância do stop
-# (compra: acima; venda a descoberto: abaixo, no máximo 60% abaixo da entrada).
+# Alvos em etapas (decisão do dono do app, 16/12/2026), medidos em múltiplos do risco (distância até o stop), nas velas de 1 hora:
+#   1:2 realiza 1/3 e leva o stop ao preço de entrada; 1:5 realiza metade do que sobrou e leva o stop ao nível de 1:2;
+#   1:10 realiza o resto. Depois de 1:2 o stop acompanha o melhor preço (stop móvel): fica a 1 vez o risco enquanto a nota
+#   daquele tempo gráfico segue do lado da operação (50 ou mais na compra, 50 ou menos na venda) e a meia vez quando vira.
+#   A saída pelo sinal continua valendo para o que sobrar. Na venda a descoberto, alvo abaixo de 5% do preço de entrada não existe.
 # Gatilhos: a página mostra em que preço de fechamento da próxima vela o sinal mudaria, com as outras leituras paradas.
 # Limites, pesos e medidas escolhidos pelo autor, sem teste no passado: a maior parte dos indicadores e as notícias não têm
 # histórico para refazer a conta.
@@ -41,7 +44,7 @@ PESO_TF = {60: (.35, .35, .025, .15, .025, .10), 240: (.35, .35, .025, .15, .025
            1440: (.28, .27, .10, .15, .10, .10), 4320: (.20, .20, .25, .10, .20, .05), 10080: (.20, .20, .25, .10, .20, .05),
            43200: (.20, .20, .25, .10, .20, .05)}
 PILN = ("gtend", "gmom", "onchain", "sent", "macro", "noticias")
-ALVO_R = 2.0
+RS = (2, 5, 10); PARC = (1 / 3, 1 / 2)
 CONC = .6; CONF_MIN = .6; MAIOR_CONTRA = 45; MAIOR_FAVOR = 55; CONF_MAX_S = .4
 
 
@@ -204,8 +207,18 @@ def coquetel(L, R, tfc=None):
 APORTE = 1000.0; RISCO = .01; TETO = .25; TAXA = .001
 
 
-def alvo(pe, dz, lado):
-    return pe * max(.4, 1 - ALVO_R * dz) if lado == "s" else pe * (1 + ALVO_R * dz)
+def niveis(pe, dz, lado):
+    """Preços dos alvos 1:2, 1:5 e 1:10 (None quando a venda a descoberto exigiria preço perto de zero)."""
+    if lado == "s": return [pe * (1 - r * dz) if 1 - r * dz > .05 else None for r in RS]
+    return [pe * (1 + r * dz) for r in RS]
+
+
+def parcial(S, o, t, c, frac, nivel):
+    qp, vp = o["q"] * frac, o["v"] * frac
+    liq = vp + qp * (o["pe"] - c) - qp * c * TAXA if o.get("lado") == "s" else qp * c * (1 - TAXA)
+    S["caixa"] += liq; rp = liq - vp * (1 + TAXA)
+    o["q"] -= qp; o["v"] -= vp; o["rr"] = o.get("rr", 0) + rp
+    o.setdefault("parc", []).append({"t": t, "p": c, "n": nivel, "v": round(vp, 2), "r": round(rp, 2)})
 
 
 def vale(o, c):
@@ -215,8 +228,9 @@ def vale(o, c):
 
 
 def fecha(S, o, t, c, why, Q=None):
-    liq = vale(o, c); S["caixa"] += liq
-    o.update(ts_s=t, ps=c, why=why, r=round(liq - o["v"] * (1 + TAXA), 2), rp=round((liq / (o["v"] * (1 + TAXA)) - 1) * 100, 2))
+    liq = vale(o, c); S["caixa"] += liq; v0 = o.get("v0", o["v"])
+    r = liq - o["v"] * (1 + TAXA) + o.get("rr", 0)
+    o.update(ts_s=t, ps=c, why=why, r=round(r, 2), rp=round(r / (v0 * (1 + TAXA)) * 100, 2))
     o.pop("pa", None)
     if Q: o["qs"] = {"nota": Q["nota"], "fav": Q["fav"], "con": Q["con"], "conf": Q.get("conf")}
 
@@ -257,14 +271,26 @@ def atualiza(L, caminho, notas, R=None, tfc=None):
         a = kk.split("|")[0]; px = A["px"]; h1v = velas.get(a + "|60") or []
         for kq, lado in ((kk + "|coq", "l"), (kk + "|coqS", "s")):
             ult[kq] = px; o = abertas.get(kq)
-            if o and "TP" not in o: o["TP"] = alvo(o["pe"], o["d"] / 100, lado)
-            if o and px:  # stop e alvo: velas de 1 hora fechadas desde a leitura anterior
+            if o and "fase" not in o:  # posições abertas antes dos alvos em etapas
+                o.pop("TP", None); o.update(fase=0, v0=o["v"], rr=0, best=o["pe"], parc=[])
+            if o and px:  # stop, alvos e stop móvel: velas de 1 hora fechadas desde a leitura anterior
+                dz = o["d"] / 100; N = niveis(o["pe"], dz, lado); s_ = lado == "s"
+                fav = A["nota"] <= 50 if s_ else A["nota"] >= 50
                 for x in h1v:
-                    if x[0] > S["proc"].get(kq, o["te"]) and x[0] + 3600 <= ts:
-                        st = x[4] >= o["SL"] if lado == "s" else x[4] <= o["SL"]
-                        tp = x[4] <= o["TP"] if lado == "s" else x[4] >= o["TP"]
-                        if st or tp:
-                            fecha(S, o, x[0] + 3600, x[4], "stop" if st else "alvo", A); del abertas[kq]; o = None; break
+                    if not (x[0] > S["proc"].get(kq, o["te"]) and x[0] + 3600 <= ts): continue
+                    c = x[4]; t1 = x[0] + 3600
+                    o["best"] = min(o["best"], c) if s_ else max(o["best"], c)
+                    if (c >= o["SL"]) if s_ else (c <= o["SL"]):
+                        fecha(S, o, t1, c, "stop" if o["fase"] == 0 else "movel", A); del abertas[kq]; o = None; break
+                    while o["fase"] < 3 and N[o["fase"]] is not None and ((c <= N[o["fase"]]) if s_ else (c >= N[o["fase"]])):
+                        if o["fase"] == 2:
+                            fecha(S, o, t1, c, "alvo", A); del abertas[kq]; o = None; break
+                        parcial(S, o, t1, c, PARC[o["fase"]], RS[o["fase"]]); o["fase"] += 1
+                        o["SL"] = o["pe"] if o["fase"] == 1 else N[0]
+                    if not o: break
+                    if o["fase"] >= 1:  # stop móvel
+                        k = dz * (1 if fav else .5)
+                        o["SL"] = min(o["SL"], o["best"] * (1 + k)) if s_ else max(o["SL"], o["best"] * (1 - k))
             if h1v: S["proc"][kq] = max(x[0] for x in h1v)
             sai = (A["ss"] == "cobre") if lado == "s" else (A["sinal"] == "venda")
             if o and sai and px:
@@ -276,7 +302,7 @@ def atualiza(L, caminho, notas, R=None, tfc=None):
                 if val >= 10:
                     S["seq"] += 1; S["caixa"] -= val * (1 + TAXA)
                     o = dict(id=S["seq"], k=kq, tp="coq", lado=lado, te=ts, pe=px, v=round(val, 2), q=val / px, d=round(dz * 100, 2),
-                             SL=px * (1 + dz) if lado == "s" else px * (1 - dz), TP=alvo(px, dz, lado),
+                             SL=px * (1 + dz) if lado == "s" else px * (1 - dz), fase=0, v0=round(val, 2), rr=0, best=px, parc=[],
                              qe={"nota": A["nota"], "fav": A["fav"], "con": A["con"], "conf": A.get("conf")})
                     S["ops"].append(o); abertas[kq] = o
     S["coq"] = Q
