@@ -29,6 +29,9 @@ import json, os, re, math, time
 # confirmação a favor (nota acima de 55). Recompra com nota acima de 60, 3 ou mais pilares a favor, ou no stop acima da entrada.
 # Mesmo tamanho: perda máxima de 1% do patrimônio se bater no stop. Conta de papel: o valor da posição fica reservado no caixa e o
 # resultado é a diferença entre o preço de venda e o de recompra, menos 0,1% de taxa em cada ponta (sem custo de aluguel/financiamento).
+# Alvo (decisão do dono do app, 16/12/2026): toda posição sai com lucro quando uma vela de 1 hora fecha a 2 vezes a distância do stop
+# (compra: acima; venda a descoberto: abaixo, no máximo 60% abaixo da entrada).
+# Gatilhos: a página mostra em que preço de fechamento da próxima vela o sinal mudaria, com as outras leituras paradas.
 # Limites, pesos e medidas escolhidos pelo autor, sem teste no passado: a maior parte dos indicadores e as notícias não têm
 # histórico para refazer a conta.
 ATIVOS = ("BTC", "ETH", "NEAR"); TFS = (60, 240, 720, 1440, 4320, 10080, 43200)
@@ -38,6 +41,7 @@ PESO_TF = {60: (.35, .35, .025, .15, .025, .10), 240: (.35, .35, .025, .15, .025
            1440: (.28, .27, .10, .15, .10, .10), 4320: (.20, .20, .25, .10, .20, .05), 10080: (.20, .20, .25, .10, .20, .05),
            43200: (.20, .20, .25, .10, .20, .05)}
 PILN = ("gtend", "gmom", "onchain", "sent", "macro", "noticias")
+ALVO_R = 2.0
 CONC = .6; CONF_MIN = .6; MAIOR_CONTRA = 45; MAIOR_FAVOR = 55; CONF_MAX_S = .4
 
 
@@ -81,7 +85,7 @@ def medidas(K, Kb=None):
     rsi = 100 if dn == 0 else 100 - 100 / (1 + up / dn); M.append(("IFR 14", _cl((rsi - 50) / 25)))
     k = min(30, n - 2); M.append(("Retorno de %d velas" % k, _cl((c / C[-1 - k] - 1) / (vol * k ** .5 * 1.5))))
     if n >= 40:
-        mac = [a - b for a, b in zip(_ema(C, 12), _ema(C, 26))]; sig = _ema(mac, 9); h = mac[-1] - sig[-1]
+        Ce = C[-300:]; mac = [a - b for a, b in zip(_ema(Ce, 12), _ema(Ce, 26))]; sig = _ema(mac, 9); h = mac[-1] - sig[-1]
         M.append(("MACD", _cl(h / (c * vol * .5))))
     hi, lo = max(H[-14:]), min(Lo[-14:])
     if hi > lo: M.append(("Estocástico 14", _cl(((c - lo) / (hi - lo) - .5) * 2)))
@@ -133,38 +137,75 @@ def coquetel(L, R, tfc=None):
     out = {"ts": now, "n": len(rows), "pil": {k: PC[k][0] for k in ("onchain", "sent", "macro", "noticias")},
            "pilc": {k: list(PC[k][:3]) for k in ("onchain", "sent", "macro", "noticias")}, "sinais": {}}
     out["pil"]["tend"] = PC["tend"][0]
-    for a in ATIVOS:
+    px_now = {a: L.get("precos", {}).get(a, {}).get("p") for a in ATIVOS}
+
+    def avalia(a, KM):
+        """Sinais de uma moeda nos 7 tempos gráficos a partir das velas KM[tf] (e KM['BTC', tf] para a força contra o Bitcoin)."""
+        res = {}
         for tf in TFS:
-            K = (tfc or {}).get(f"{a}|{tf}", [])
+            K = KM.get(tf, [])
             if len(K) < 31: continue
-            T, M = medidas(K, None if a == "BTC" else (tfc or {}).get(f"BTC|{tf}"))
+            T, M = medidas(K, None if a == "BTC" else KM.get(("BTC", tf)))
             gt = [(v, 1) for _, v in T]; gm = [(v, 1) for _, v in M]
             if a == "BTC" and tf >= 1440:  # indicadores diários do painel também valem para o Bitcoin de 1 dia para cima
                 gt += [(r[3], TW[r[2]] / 2) for r in rows if r[1] == "Tendência"]
                 gm += [(r[3], TW[r[2]] / 2) for r in rows if r[1] == "Momento"]
             P = {"gtend": pilar(gt), "gmom": pilar(gm), **{k: PC[k] for k in ("onchain", "sent", "macro", "noticias")}}
-            pw = PESO_TF[tf]; b = sum(pw[i] * P[k][0] for i, k in enumerate(PILN)) / sum(pw[i] for i, k in enumerate(PILN))
-            nota = round(50 + 50 * b)
+            pw = PESO_TF[tf]; b = sum(pw[i] * P[k][0] for i, k in enumerate(PILN)) / sum(pw)
             fav = sum(P[k][2] == "f" for k in PILN); con = sum(P[k][2] == "c" for k in PILN)
             conf = round(sum(pw[i] * P[k][3] for i, k in enumerate(PILN)) / sum(pw), 2)  # parcela que aponta para cima, com o peso de cada pilar
             C = [x[4] for x in K]; Cd = C[-31:]; rr = [Cd[k] / Cd[k - 1] - 1 for k in range(1, len(Cd))]
-            out["sinais"][f"{a}|{tf}"] = {"nota": nota, "tend": P["gtend"][0], "mom": P["gmom"][0], "fav": fav, "con": con, "conf": conf,
-                                          "pc": {k: list(P[k][:3]) for k in ("gtend", "gmom")},
-                                          "ni": len(T) + len(M), "dz": round(min(.5, max(.01, 2.5 * _sd(rr))), 4),
-                                          "px": L.get("precos", {}).get(a, {}).get("p")}
-    for kk, A in out["sinais"].items():  # regras, com a confirmação dos tempos gráficos maiores
-        a, tf = kk.split("|"); tf = int(tf)
-        bloq = [t for t in CONFIRMA[tf] if f"{a}|{t}" in out["sinais"] and out["sinais"][f"{a}|{t}"]["nota"] < MAIOR_CONTRA]
-        A["bloq"] = bloq
-        bloq_s = [t for t in CONFIRMA[tf] if f"{a}|{t}" in out["sinais"] and out["sinais"][f"{a}|{t}"]["nota"] > MAIOR_FAVOR]
-        A["bloq_s"] = bloq_s
-        A["ss"] = ("short" if A["nota"] < VENDA and A["con"] >= 3 and A["fav"] <= 1 and A["conf"] <= CONF_MAX_S and not bloq_s
-                   else "cobre" if A["nota"] > COMPRA or A["fav"] >= 3 else "")
-        A["sinal"] = ("compra" if A["nota"] > COMPRA and A["fav"] >= 3 and A["con"] <= 1 and A["conf"] >= CONF_MIN and not bloq
-                      else "venda" if A["nota"] < VENDA or A["con"] >= 3 else "espera")
+            res[tf] = {"nota": round(50 + 50 * b), "tend": P["gtend"][0], "mom": P["gmom"][0], "fav": fav, "con": con, "conf": conf,
+                       "pc": {k: list(P[k][:3]) for k in ("gtend", "gmom")},
+                       "ni": len(T) + len(M), "dz": round(min(.5, max(.01, 2.5 * _sd(rr))), 4), "px": px_now[a]}
+        for tf, A in res.items():  # regras, com a confirmação dos tempos gráficos maiores
+            bloq = [t for t in CONFIRMA[tf] if t in res and res[t]["nota"] < MAIOR_CONTRA]
+            bloq_s = [t for t in CONFIRMA[tf] if t in res and res[t]["nota"] > MAIOR_FAVOR]
+            A["bloq"], A["bloq_s"] = bloq, bloq_s
+            A["ss"] = ("short" if A["nota"] < VENDA and A["con"] >= 3 and A["fav"] <= 1 and A["conf"] <= CONF_MAX_S and not bloq_s
+                       else "cobre" if A["nota"] > COMPRA or A["fav"] >= 3 else "")
+            A["sinal"] = ("compra" if A["nota"] > COMPRA and A["fav"] >= 3 and A["con"] <= 1 and A["conf"] >= CONF_MIN and not bloq
+                          else "venda" if A["nota"] < VENDA or A["con"] >= 3 else "espera")
+        return res
+
+    def velas(a):
+        KM = {tf: (tfc or {}).get(f"{a}|{tf}", []) for tf in TFS}
+        if a != "BTC": KM.update({("BTC", tf): (tfc or {}).get(f"BTC|{tf}", []) for tf in TFS})
+        return KM
+
+    for a in ATIVOS:
+        KM = velas(a); res = avalia(a, KM)
+        for tf, A in res.items(): out["sinais"][f"{a}|{tf}"] = A
+        if not res or not px_now[a]: continue
+        # Gatilhos: em que preço de fechamento da próxima vela o sinal muda, com as outras leituras como estão agora.
+        # Testa preços de -40% a +40% do preço atual, de 0,5 em 0,5%, acrescentando uma vela nova em cada tempo gráfico.
+        p0 = px_now[a]; grade = sorted((round(k * .005, 3) for k in range(-80, 81) if k), key=abs)
+        g = {tf: {} for tf in res}
+        for d in grade:
+            P = p0 * (1 + d); KS = {}
+            for key, K in KM.items():
+                if not K: KS[key] = K; continue
+                passo = K[-1][0] - K[-2][0] if len(K) > 1 else 0; c0 = K[-1][4]
+                pc = p0 if isinstance(key, tuple) else P  # o Bitcoin de referência fica parado
+                vm = sum((x[5] if len(x) > 5 else 0) for x in K[-20:]) / 20
+                KS[key] = K + [[K[-1][0] + passo, c0, max(c0, pc), min(c0, pc), pc, vm]]
+            R2 = avalia(a, KS)
+            for tf, B in R2.items():
+                if tf not in g: continue
+                for nome, ok in (("compra", B["sinal"] == "compra"), ("short", B["ss"] == "short"),
+                                 ("venda", B["sinal"] == "venda"), ("cobre", B["ss"] == "cobre")):
+                    if ok and nome not in g[tf]: g[tf][nome] = round(P, 6)
+        for tf, A in res.items():
+            A["gat"] = {k: v for k, v in g[tf].items()
+                        if not ((k == "compra" and A["sinal"] == "compra") or (k == "short" and A["ss"] == "short")
+                                or (k == "venda" and A["sinal"] == "venda") or (k == "cobre" and A["ss"] == "cobre"))}
     return out
 
 APORTE = 1000.0; RISCO = .01; TETO = .25; TAXA = .001
+
+
+def alvo(pe, dz, lado):
+    return pe * max(.4, 1 - ALVO_R * dz) if lado == "s" else pe * (1 + ALVO_R * dz)
 
 
 def vale(o, c):
@@ -216,10 +257,14 @@ def atualiza(L, caminho, notas, R=None, tfc=None):
         a = kk.split("|")[0]; px = A["px"]; h1v = velas.get(a + "|60") or []
         for kq, lado in ((kk + "|coq", "l"), (kk + "|coqS", "s")):
             ult[kq] = px; o = abertas.get(kq)
-            if o and px:  # stop: velas de 1 hora fechadas desde a leitura anterior (compra: fechou abaixo; venda: fechou acima)
+            if o and "TP" not in o: o["TP"] = alvo(o["pe"], o["d"] / 100, lado)
+            if o and px:  # stop e alvo: velas de 1 hora fechadas desde a leitura anterior
                 for x in h1v:
-                    if x[0] > S["proc"].get(kq, o["te"]) and x[0] + 3600 <= ts and (x[4] >= o["SL"] if lado == "s" else x[4] <= o["SL"]):
-                        fecha(S, o, x[0] + 3600, x[4], "stop", A); del abertas[kq]; o = None; break
+                    if x[0] > S["proc"].get(kq, o["te"]) and x[0] + 3600 <= ts:
+                        st = x[4] >= o["SL"] if lado == "s" else x[4] <= o["SL"]
+                        tp = x[4] <= o["TP"] if lado == "s" else x[4] >= o["TP"]
+                        if st or tp:
+                            fecha(S, o, x[0] + 3600, x[4], "stop" if st else "alvo", A); del abertas[kq]; o = None; break
             if h1v: S["proc"][kq] = max(x[0] for x in h1v)
             sai = (A["ss"] == "cobre") if lado == "s" else (A["sinal"] == "venda")
             if o and sai and px:
@@ -231,7 +276,7 @@ def atualiza(L, caminho, notas, R=None, tfc=None):
                 if val >= 10:
                     S["seq"] += 1; S["caixa"] -= val * (1 + TAXA)
                     o = dict(id=S["seq"], k=kq, tp="coq", lado=lado, te=ts, pe=px, v=round(val, 2), q=val / px, d=round(dz * 100, 2),
-                             SL=px * (1 + dz) if lado == "s" else px * (1 - dz),
+                             SL=px * (1 + dz) if lado == "s" else px * (1 - dz), TP=alvo(px, dz, lado),
                              qe={"nota": A["nota"], "fav": A["fav"], "con": A["con"], "conf": A.get("conf")})
                     S["ops"].append(o); abertas[kq] = o
     S["coq"] = Q
