@@ -44,7 +44,10 @@ PESO_TF = {60: (.35, .35, .025, .15, .025, .10), 240: (.35, .35, .025, .15, .025
            1440: (.28, .27, .10, .15, .10, .10), 4320: (.20, .20, .25, .10, .20, .05), 10080: (.20, .20, .25, .10, .20, .05),
            43200: (.20, .20, .25, .10, .20, .05)}
 PILN = ("gtend", "gmom", "onchain", "sent", "macro", "noticias")
-RS = (2, 5, 10); PARC = (1 / 3, 1 / 2)
+# Saída das operações (estudos/alvos.py, teste no histórico com taxas e separação escolha/validação; ver estudos/ALVOS.md):
+# stop inicial a 1,5 desvio-padrão dos últimos 30 retornos e stop móvel a 6 desvios do melhor preço, sem alvo fixo e sem
+# encerrar pelo sinal contrário. Os alvos fixos (1:2, 1:5, 1:10) cortavam as altas longas e perderam na validação.
+STOP_SIG = 1.5; MOVEL_SIG = 6.0
 CONC = .6; CONF_MIN = .6; MAIOR_CONTRA = 45; MAIOR_FAVOR = 55; CONF_MAX_S = .4
 
 
@@ -160,7 +163,7 @@ def coquetel(L, R, tfc=None):
             C = [x[4] for x in K]; Cd = C[-31:]; rr = [Cd[k] / Cd[k - 1] - 1 for k in range(1, len(Cd))]
             res[tf] = {"nota": round(50 + 50 * b), "tend": P["gtend"][0], "mom": P["gmom"][0], "fav": fav, "con": con, "conf": conf,
                        "pc": {k: list(P[k][:3]) for k in ("gtend", "gmom")},
-                       "ni": len(T) + len(M), "dz": round(min(.5, max(.01, 2.5 * _sd(rr))), 4), "px": px_now[a]}
+                       "ni": len(T) + len(M), "dz": round(min(.5, max(.01, STOP_SIG * _sd(rr))), 4), "px": px_now[a]}
         for tf, A in res.items():  # regras, com a confirmação dos tempos gráficos maiores
             bloq = [t for t in CONFIRMA[tf] if t in res and res[t]["nota"] < MAIOR_CONTRA]
             bloq_s = [t for t in CONFIRMA[tf] if t in res and res[t]["nota"] > MAIOR_FAVOR]
@@ -207,10 +210,9 @@ def coquetel(L, R, tfc=None):
 APORTE = 1000.0; RISCO = .01; TETO = .25; TAXA = .001
 
 
-def niveis(pe, dz, lado):
-    """Preços dos alvos 1:2, 1:5 e 1:10 (None quando a venda a descoberto exigiria preço perto de zero)."""
-    if lado == "s": return [pe * (1 - r * dz) if 1 - r * dz > .05 else None for r in RS]
-    return [pe * (1 + r * dz) for r in RS]
+def km(o):
+    """Distância do stop móvel em múltiplos de dz. Posições abertas com o stop antigo (2,5 desvios) usam 6/2,5."""
+    return o.get("km") or MOVEL_SIG / 2.5
 
 
 def parcial(S, o, t, c, frac, nivel):
@@ -273,36 +275,26 @@ def atualiza(L, caminho, notas, R=None, tfc=None):
             ult[kq] = px; o = abertas.get(kq)
             if o and "fase" not in o:  # posições abertas antes dos alvos em etapas
                 o.pop("TP", None); o.update(fase=0, v0=o["v"], rr=0, best=o["pe"], parc=[])
-            if o and px:  # stop, alvos e stop móvel: velas de 1 hora fechadas desde a leitura anterior
-                dz = o["d"] / 100; N = niveis(o["pe"], dz, lado); s_ = lado == "s"
-                fav = A["nota"] <= 50 if s_ else A["nota"] >= 50
+            if o and px:  # stop inicial e stop móvel: velas de 1 hora fechadas desde a leitura anterior
+                dz = o["d"] / 100; s_ = lado == "s"; k = km(o) * dz
                 for x in h1v:
                     if not (x[0] > S["proc"].get(kq, o["te"]) and x[0] + 3600 <= ts): continue
                     c = x[4]; t1 = x[0] + 3600
-                    o["best"] = min(o["best"], c) if s_ else max(o["best"], c)
                     if (c >= o["SL"]) if s_ else (c <= o["SL"]):
-                        fecha(S, o, t1, c, "stop" if o["fase"] == 0 else "movel", A); del abertas[kq]; o = None; break
-                    while o["fase"] < 3 and N[o["fase"]] is not None and ((c <= N[o["fase"]]) if s_ else (c >= N[o["fase"]])):
-                        if o["fase"] == 2:
-                            fecha(S, o, t1, c, "alvo", A); del abertas[kq]; o = None; break
-                        parcial(S, o, t1, c, PARC[o["fase"]], RS[o["fase"]]); o["fase"] += 1
-                        o["SL"] = o["pe"] if o["fase"] == 1 else N[0]
-                    if not o: break
-                    if o["fase"] >= 1:  # stop móvel
-                        k = dz * (1 if fav else .5)
-                        o["SL"] = min(o["SL"], o["best"] * (1 + k)) if s_ else max(o["SL"], o["best"] * (1 - k))
+                        mv = (o["SL"] < o["pe"]) if s_ else (o["SL"] > o["pe"])
+                        fecha(S, o, t1, c, "movel" if mv or o.get("fase") else "stop", A); del abertas[kq]; o = None; break
+                    o["best"] = min(o["best"], c) if s_ else max(o["best"], c)
+                    o["SL"] = min(o["SL"], o["best"] * (1 + k)) if s_ else max(o["SL"], o["best"] * (1 - k))
             if h1v: S["proc"][kq] = max(x[0] for x in h1v)
-            sai = (A["ss"] == "cobre") if lado == "s" else (A["sinal"] == "venda")
-            if o and sai and px:
-                fecha(S, o, ts, px, "coquetel", A); del abertas[kq]; o = None
             entra = (A["ss"] == "short") if lado == "s" else (A["sinal"] == "compra")
-            if not o and entra and px:
+            oposta = abertas.get(kk + ("|coq" if lado == "s" else "|coqS"))  # uma posição por moeda e tempo gráfico
+            if not o and not oposta and entra and px:
                 dz = A["dz"]; pat = patr()
                 val = min(pat * RISCO / dz, pat * TETO, S["caixa"] / (1 + TAXA))
                 if val >= 10:
                     S["seq"] += 1; S["caixa"] -= val * (1 + TAXA)
                     o = dict(id=S["seq"], k=kq, tp="coq", lado=lado, te=ts, pe=px, v=round(val, 2), q=val / px, d=round(dz * 100, 2),
-                             SL=px * (1 + dz) if lado == "s" else px * (1 - dz), fase=0, v0=round(val, 2), rr=0, best=px, parc=[],
+                             SL=px * (1 + dz) if lado == "s" else px * (1 - dz), fase=0, km=MOVEL_SIG / STOP_SIG, v0=round(val, 2), rr=0, best=px, parc=[],
                              qe={"nota": A["nota"], "fav": A["fav"], "con": A["con"], "conf": A.get("conf")})
                     S["ops"].append(o); abertas[kq] = o
     S["coq"] = Q
