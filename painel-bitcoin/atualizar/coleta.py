@@ -587,8 +587,8 @@ def main():
         pass
     json.dump(out, open(os.path.join(ROOT, "live.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     try:
-        import carteira
-        cs = carteira.atualiza(out, os.path.join(ROOT, "carteira.json"), notas, tfc=TFC)
+        import media50  # indicações e carteira pela média móvel de 50 velas (estudos/MEDIA50.md)
+        cs = media50.atualiza(os.path.join(ROOT, "carteira.json"), out["ts"])
         print("carteira: patrimônio R$ %.2f · %d operações · %d leituras" % (cs["patrimonio"], len(cs["ops"]), len(cs["curva"])))
     except Exception as e:
         FALHAS.append("carteira: %s" % e)
