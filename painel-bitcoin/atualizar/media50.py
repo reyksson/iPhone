@@ -81,14 +81,18 @@ def _roda(EV, D, MM, W, inicio=None):
         if o is not None: o["pa"] = c
         up = c > M[i] and c0 <= M[i - 1]; dn = c < M[i] and c0 >= M[i - 1]
         if o is not None and ((o["lado"] == "l" and c < M[i]) or (o["lado"] == "s" and c > M[i])):
-            W["caixa"] += _fecha(o, t, c); del ab[kq]; o = None; W["curva"].append([t, round(pat(), 2)])
+            W["caixa"] += _fecha(o, t, c); del ab[kq]; o = None
         if o is None and (up or dn):
             v = min(pat() / PARTES, W["caixa"] / (1 + TAXA))
             if v >= 1:
                 W["seq"] += 1; W["caixa"] -= v * (1 + TAXA)
                 o = dict(id=W["seq"], k=kq, tp="m50", lado="l" if up else "s", te=t, pe=c, v=round(v, 2), q=v / c, pa=c, sma=round(M[i], 6))
                 if W.get("aovivo"): o["sim"] = t < W["aovivo"]
-                W["ops"].append(o); ab[kq] = o; W["curva"].append([t, round(pat(), 2)])
+                W["ops"].append(o); ab[kq] = o
+        # curva: patrimônio a cada fechamento de vela, com as posições abertas a preço de mercado
+        cv = W["curva"]
+        if cv and cv[-1][0] == t: cv[-1][1] = round(pat(), 2)
+        else: cv.append([t, round(pat(), 2)])
     return pat()
 
 
