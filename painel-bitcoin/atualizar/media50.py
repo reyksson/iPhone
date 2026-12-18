@@ -131,7 +131,16 @@ def atualiza(caminho, agora=None):
             c, m, c0, m0 = K[-1][4], M[-1], K[-2][4], M[-2]
             acao = "comprar" if (c > m and c0 <= m0) else "short" if (c < m and c0 >= m0) else "manter" if c > m else "vendido"
             ult = T[-1] if T and T[-1][3] is None else None
-            sinais[k] = dict(px=c, sma=round(m, 6), acao=acao, fecha=K[-1][0] + tf * 60, prox=K[-1][0] + 2 * tf * 60,
+            C = [x[4] for x in K]
+            # gatilho exato da próxima vela: a média nova inclui o próprio fechamento, então cruza quando o fechamento
+            # passa da média dos últimos 49 fechamentos
+            gat = sum(C[-(N - 1):]) / (N - 1)
+            # projeção: se o preço ficar parado no valor de agora, em quantas velas a média alcança o preço (sinal contrário)
+            proj = None
+            for j in range(1, N + 1):
+                mj = (sum(C[-(N - j):]) + j * c) / N if j < N else c
+                if (c > mj) != (c > m) or j == N: proj = dict(velas=j, ts=K[-1][0] + (j + 1) * tf * 60, media=round(mj, 6)); break
+            sinais[k] = dict(px=c, sma=round(m, 6), acao=acao, fecha=K[-1][0] + tf * 60, prox=K[-1][0] + 2 * tf * 60, gat=round(gat, 6), proj=proj,
                              lado=ult[0] if ult else None, desde=(K[ult[1]][0] + tf * 60) if ult else None, pe=ult[2] if ult else None)
     # ---- carteira de acompanhamento: vela fechada a vela fechada, em ordem de tempo entre todas as moedas ----
     W = dict(caixa=S["caixa"], ops=S["ops"], abertas={o["k"]: o for o in S["ops"] if "ts_s" not in o}, curva=S["curva"], seq=S["seq"], aovivo=S.get("aovivo"))
