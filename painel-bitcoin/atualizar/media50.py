@@ -1,6 +1,8 @@
-"""Regra das indicações e da carteira: preço contra a média móvel simples de 50 velas (só compra).
+"""Regra das indicações e da carteira: preço contra a média móvel simples de 50 velas, comprado e vendido a descoberto.
 
-Compra quando a vela FECHA acima da média de 50 velas, vindo de baixo; vende quando uma vela fecha abaixo dela.
+Compra quando a vela FECHA acima da média de 50 velas, vindo de baixo; sai quando uma vela fecha abaixo dela e, nesse
+mesmo fechamento, vende a descoberto (short); recompra quando uma vela fecha acima. O short foi conferido do mesmo jeito
+(estudos/MEDIA50.md): lucrou em 12h e 1 dia nas três moedas, nos dois períodos; perdeu em 4h.
 Só nos tempos gráficos de 12 horas e 1 dia, de Bitcoin, Ethereum e NEAR.
 
 Por que esta regra: foi a que o módulo "Testar estratégia" testou no Bitcoin diário (05/12/2023 a 05/12/2026: 34
@@ -48,99 +50,95 @@ def media(C):
 
 
 def operacoes(K):
-    """Operações da regra em velas fechadas: [(t_entrada, p_entrada, t_saida ou None, p_saida ou None)]. Tempo = fechamento da vela."""
+    """Operações da regra em velas fechadas: [(lado, i_entrada, p_entrada, i_saida ou None, p_saida ou None)].
+    Cruzou para cima: sai do vendido e compra. Cruzou para baixo: sai da compra e vende a descoberto."""
     C = [x[4] for x in K]; M = media(C); T = []; p = None
     for i in range(N, len(C)):
-        if p is None and C[i] > M[i] and C[i - 1] <= M[i - 1]: p = (i, C[i])
-        elif p is not None and C[i] < M[i]: T.append((p[0], p[1], i, C[i])); p = None
-    if p is not None: T.append((p[0], p[1], None, None))
+        up = C[i] > M[i] and C[i - 1] <= M[i - 1]; dn = C[i] < M[i] and C[i - 1] >= M[i - 1]
+        if p and ((p[0] == "l" and C[i] < M[i]) or (p[0] == "s" and C[i] > M[i])): T.append(p + (i, C[i])); p = None
+        if p is None and (up or dn): p = ("l" if up else "s", i, C[i])
+    if p is not None: T.append(p + (None, None))
     return T, M
 
 
-def simula(D, t0, agora):
-    """Carteira de papel com R$ 1.000 a partir de t0, entrando só em operações que começam depois de t0."""
-    ev = []
+def vale(o, c):
+    """Quanto a posição vale agora, já descontada a taxa de saída. Vendido: ganha quando o preço cai."""
+    if o["lado"] == "s": return o["v"] + o["q"] * (o["pe"] - c) - o["q"] * c * TAXA
+    return o["q"] * c * (1 - TAXA)
+
+
+def _fecha(o, t, c):
+    lq = vale(o, c)
+    o.update(ts_s=t, ps=c, why="m50", r=round(lq - o["v"] * (1 + TAXA), 2), rp=round((lq / (o["v"] * (1 + TAXA)) - 1) * 100, 2))
+    o.pop("pa", None); return lq
+
+
+def _roda(EV, D, MM, W, inicio=None):
+    """Aplica a regra em ordem de tempo. W: estado da carteira (caixa, ops, abertas, curva, seq)."""
+    ab = W["abertas"]; pat = lambda: W["caixa"] + sum(vale(o, o["pa"]) for o in ab.values())
+    for t, k, i in EV:
+        K = D[k][0]; M = MM[k]; c, c0 = K[i][4], K[i - 1][4]; kq = k + "|m50"; o = ab.get(kq)
+        if o is not None: o["pa"] = c
+        up = c > M[i] and c0 <= M[i - 1]; dn = c < M[i] and c0 >= M[i - 1]
+        if o is not None and ((o["lado"] == "l" and c < M[i]) or (o["lado"] == "s" and c > M[i])):
+            W["caixa"] += _fecha(o, t, c); del ab[kq]; o = None; W["curva"].append([t, round(pat(), 2)])
+        if o is None and (up or dn):
+            v = min(pat() / PARTES, W["caixa"] / (1 + TAXA))
+            if v >= 1:
+                W["seq"] += 1; W["caixa"] -= v * (1 + TAXA)
+                o = dict(id=W["seq"], k=kq, tp="m50", lado="l" if up else "s", te=t, pe=c, v=round(v, 2), q=v / c, pa=c, sma=round(M[i], 6))
+                if W.get("aovivo"): o["sim"] = t < W["aovivo"]
+                W["ops"].append(o); ab[kq] = o; W["curva"].append([t, round(pat(), 2)])
+    return pat()
+
+
+def _eventos(D, MM, desde):
+    EV = []
     for k, (K, T) in D.items():
-        tf = int(k.split("|")[1]) * 60
-        for (ie, pe, isx, ps) in T:
-            te = K[ie][0] + tf
-            if te < t0: continue
-            ev.append((te, 1, k, pe, None))
-            if isx is not None: ev.append((K[isx][0] + tf, 0, k, ps, te))
-    ev.sort(key=lambda e: (e[0], e[1]))
-    TS = {k: ([x[0] + int(k.split("|")[1]) * 60 for x in K], [x[4] for x in K]) for k, (K, T) in D.items()}
-    def preco(k, tm):
-        ts, cs = TS[k]; j = bisect.bisect_right(ts, tm) - 1
-        return cs[max(j, 0)]
-    cx = APORTE; ab = {}; ops = []; cv = [[t0, APORTE]]
-    pat = lambda: cx + sum(o["q"] * o["pa"] * (1 - TAXA) for o in ab.values())
-    for tm, e, k, px, te in ev:
-        for kk, o in ab.items(): o["pa"] = preco(kk, tm)
-        if e:
-            v = min(pat() / PARTES, cx / (1 + TAXA))
-            if v < 1: continue
-            cx -= v * (1 + TAXA); o = dict(k=k + "|m50", tp="m50", lado="l", te=tm, pe=px, v=round(v, 2), q=v / px, pa=px); ab[k] = o; ops.append(o)
-        else:
-            o = ab.pop(k, None)
-            if not o: continue
-            lq = o["q"] * px * (1 - TAXA); cx += lq
-            o.update(ts_s=tm, ps=px, why="m50", r=round(lq - o["v"] * (1 + TAXA), 2), rp=round((lq / (o["v"] * (1 + TAXA)) - 1) * 100, 2))
-            o.pop("pa", None); cv.append([tm, round(pat(), 2)])
-    for k, o in ab.items(): o["pa"] = D[k][0][-1][4]
-    fim = pat(); cv.append([agora, round(fim, 2)])
-    return dict(sim=1, inicio=t0, aporte=APORTE, caixa=round(cx, 2), patrimonio=round(fim, 2), ts=agora, curva=cv, ops=ops)
+        tf = int(k.split("|")[1]) * 60; ini = desde(k, tf)
+        for i in range(N, len(K)):
+            if K[i][0] > ini: EV.append((K[i][0] + tf, k, i))
+    return sorted(EV)
+
+
+def simula(D, MM, t0, agora):
+    """Carteira de papel com R$ 1.000 a partir de t0: só entra em cruzamentos que acontecem depois de t0."""
+    W = dict(caixa=APORTE, ops=[], abertas={}, curva=[[t0, APORTE]], seq=0)
+    fim = _roda(_eventos(D, MM, lambda k, tf: t0 - tf), D, MM, W)
+    W["curva"].append([agora, round(fim, 2)])
+    for o in W["ops"]: o.pop("id", None)
+    return dict(sim=1, inicio=t0, aporte=APORTE, caixa=round(W["caixa"], 2), patrimonio=round(fim, 2), ts=agora, curva=W["curva"], ops=W["ops"])
 
 
 def atualiza(caminho, agora=None):
     agora = int(agora or time.time())
     try: S = json.load(open(caminho))
     except Exception: S = None
-    if not S or S.get("regra") != "m50":  # começa 30 dias antes da ativação (combinado com o dono do app), refeito com velas reais
-        S = {"regra": "m50", "ativacao": ATIVACAO, "inicio": INICIO, "aovivo": agora, "aporte": APORTE, "caixa": APORTE, "ops": [], "proc": {},
+    if not S or S.get("regra") != "m50ls":  # começa 30 dias antes da ativação (combinado com o dono do app), refeito com velas reais
+        S = {"regra": "m50ls", "ativacao": ATIVACAO, "inicio": INICIO, "aovivo": agora, "aporte": APORTE, "caixa": APORTE, "ops": [], "proc": {},
              "curva": [[INICIO, APORTE]], "seq": 0}
-    D, sinais = {}, {}
+    D, MM, sinais = {}, {}, {}
     for a, par in ATIVOS.items():
         for tf in TFS:
             K = velas(par, tf)
             if not K or len(K) < N + 2: continue
             K = [x for x in K if x[0] + tf * 60 <= agora]  # só velas fechadas
-            T, M = operacoes(K); k = f"{a}|{tf}"; D[k] = (K, T)
+            T, M = operacoes(K); k = f"{a}|{tf}"; D[k] = (K, T); MM[k] = M
             c, m, c0, m0 = K[-1][4], M[-1], K[-2][4], M[-2]
-            acao = "comprar" if (c > m and c0 <= m0) else "vender" if (c < m and c0 >= m0) else "manter" if c > m else "fora"
-            ult = T[-1] if T else None
-            desde = (K[ult[0]][0] + tf * 60) if (ult and ult[2] is None) else None
-            sinais[k] = dict(px=c, sma=round(m, 6), acao=acao, fecha=K[-1][0] + tf * 60, prox=K[-1][0] + 2 * tf * 60, desde=desde,
-                             pe=ult[1] if (ult and ult[2] is None) else None)
+            acao = "comprar" if (c > m and c0 <= m0) else "short" if (c < m and c0 >= m0) else "manter" if c > m else "vendido"
+            ult = T[-1] if T and T[-1][3] is None else None
+            sinais[k] = dict(px=c, sma=round(m, 6), acao=acao, fecha=K[-1][0] + tf * 60, prox=K[-1][0] + 2 * tf * 60,
+                             lado=ult[0] if ult else None, desde=(K[ult[1]][0] + tf * 60) if ult else None, pe=ult[2] if ult else None)
     # ---- carteira de acompanhamento: vela fechada a vela fechada, em ordem de tempo entre todas as moedas ----
-    abertas = {o["k"]: o for o in S["ops"] if "ts_s" not in o}
-    pat = lambda: S["caixa"] + sum(o["q"] * o["pa"] * (1 - TAXA) for o in abertas.values())
-    EV = []; MM = {}
-    for k, (K, T) in D.items():
-        tf = int(k.split("|")[1]) * 60; C = [x[4] for x in K]; MM[k] = media(C)
-        ini = S["proc"].get(k, S["inicio"] - tf)  # sem leitura anterior: velas que fecham a partir do início da carteira
-        for i in range(N, len(K)):
-            if K[i][0] > ini: EV.append((K[i][0] + tf, k, i))
-        S["proc"][k] = K[-1][0]
-    EV.sort()
-    for t, k, i in EV:
-        K = D[k][0]; M = MM[k]; c, c0 = K[i][4], K[i - 1][4]; kq = k + "|m50"; o = abertas.get(kq)
-        if o is not None: o["pa"] = c
-        if o is None and c > M[i] and c0 <= M[i - 1]:
-            v = min(pat() / PARTES, S["caixa"] / (1 + TAXA))
-            if v >= 1:
-                S["seq"] += 1; S["caixa"] -= v * (1 + TAXA)
-                o = dict(id=S["seq"], k=kq, tp="m50", lado="l", te=t, pe=c, v=round(v, 2), q=v / c, pa=c, sma=round(M[i], 6),
-                         sim=t < S.get("aovivo", 0))
-                S["ops"].append(o); abertas[kq] = o; S["curva"].append([t, round(pat(), 2)])
-        elif o is not None and c < M[i]:
-            lq = o["q"] * c * (1 - TAXA); S["caixa"] += lq
-            o.update(ts_s=t, ps=c, why="m50", r=round(lq - o["v"] * (1 + TAXA), 2), rp=round((lq / (o["v"] * (1 + TAXA)) - 1) * 100, 2))
-            o.pop("pa", None); del abertas[kq]; S["curva"].append([t, round(pat(), 2)])
-    p = pat()
-    S["patrimonio"] = round(p, 2); S["caixa"] = round(S["caixa"], 4); S["ts"] = agora
+    W = dict(caixa=S["caixa"], ops=S["ops"], abertas={o["k"]: o for o in S["ops"] if "ts_s" not in o}, curva=S["curva"], seq=S["seq"], aovivo=S.get("aovivo"))
+    EV = _eventos(D, MM, lambda k, tf: S["proc"].get(k, S["inicio"] - tf))
+    for k, (K, T) in D.items(): S["proc"][k] = K[-1][0]
+    p = _roda(EV, D, MM, W)
+    S["caixa"] = round(W["caixa"], 4); S["seq"] = W["seq"]
+    S["patrimonio"] = round(p, 2); S["ts"] = agora
     S["curva"] = [x for x in S["curva"] if x[0] != agora] + [[agora, round(p, 2)]]
     S["m50"] = dict(ts=agora, sinais=sinais, n=N, tfs=list(TFS))
-    S["sims"] = {str(d): simula(D, agora - d * 86400, agora) for d in (90, 180, 365)}
+    S["sims"] = {str(d): simula(D, MM, agora - d * 86400, agora) for d in (90, 180, 365)}
     json.dump(S, open(caminho, "w"), ensure_ascii=False, separators=(",", ":"))
     return S
 
@@ -149,5 +147,5 @@ if __name__ == "__main__":
     import sys
     S = atualiza(sys.argv[1] if len(sys.argv) > 1 else "carteira.json")
     print("carteira:", S["patrimonio"], len(S["ops"]))
-    for k, v in S["m50"]["sinais"].items(): print(k, v["acao"], v["px"], round(v["sma"], 4), v["desde"])
+    for k, v in S["m50"]["sinais"].items(): print(k, v["acao"], v["px"], round(v["sma"], 4), v["lado"], v["desde"], v["pe"])
     for d, s in S["sims"].items(): print(d, "dias:", s["patrimonio"], len(s["ops"]))

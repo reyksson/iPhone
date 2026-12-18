@@ -23,3 +23,9 @@ do Bitcoin dentro e fora da amostra (resultados brutos de custos). Estudo amplo 
 
 Aplicado no app: 12 horas e 1 dia; BTC, ETH e NEAR; só compra. Escolhas sem teste: 1/6 do patrimônio por entrada
 e entrada só no cruzamento. Carteira combinada com o dono: ativação em 01/12/2026, contando desde 01/11/2026.
+
+## Short espelhado (18/12/2026)
+Vende a descoberto quando fecha abaixo da média de 50 e recompra quando fecha acima (`media50_short.py`, taxa de 0,1%,
+sem custo de financiamento). 12h e 1 dia: lucro nas 12 combinações (3 moedas × 2 tempos × 2 períodos), por exemplo BTC
+diário 2013–2023 +169% (queda máx. 62%), ETH 12h 2017–2023 +979%, ETH diário dez/2023–hoje +354%. 4h: perdeu em 3 de 6.
+Médias de 20 a 200 no BTC diário: todas positivas. Aplicado no app junto com a compra, em 12h e 1 dia.
