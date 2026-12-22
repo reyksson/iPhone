@@ -592,6 +592,12 @@ def main():
         print("carteira: patrimônio R$ %.2f · %d operações · %d leituras" % (cs["patrimonio"], len(cs["ops"]), len(cs["curva"])))
     except Exception as e:
         FALHAS.append("carteira: %s" % e)
+    try:  # modelo Spectral (coquetel de análises) em carteira paralela, só para comparar com a média de 50
+        import carteira
+        sp = carteira.atualiza(out, os.path.join(ROOT, "carteira_spectral.json"), notas, tfc=TFC)
+        print("spectral: patrimônio R$ %.2f · %d operações · %d leituras" % (sp["patrimonio"], len(sp["ops"]), len(sp["curva"])))
+    except Exception as e:
+        FALHAS.append("spectral: %s" % e)
     print(f"ok: BTC US$ {nf(p)} · {len(IND)} indicadores · {len(out['velas'])} séries · regra aprovada em {len(out['regra'])} de {out['regra_n']} · {len(man)} matérias · falhas: {len(FALHAS)}")
     for f in FALHAS: print("  falha:", f)
 
