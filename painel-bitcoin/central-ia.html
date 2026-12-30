@@ -324,8 +324,16 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .duo .live{grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:start}
 .duo .cc{display:contents}.duo .tb{grid-column:2;grid-row:1;justify-content:flex-end;align-self:center}
 .duo #spark{grid-column:1/-1;grid-row:2;height:250px}
-.duo .agir{grid-column:1/-1;grid-row:3;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
-.duo .stage{min-height:420px;height:min(640px,calc(100vh - 24px));position:sticky;top:12px;align-self:start}
+.scol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.duo .stage{flex:1;min-height:340px}
+.sbt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sbt button{min-height:44px;font:600 13.5px var(--mono);color:var(--accent);background:rgba(12,20,38,.9);border:1px solid var(--accent);border-radius:999px;cursor:pointer;box-shadow:0 0 14px rgba(79,195,255,.25);padding:6px 10px}
+.sbt button:hover{background:rgba(79,195,255,.12)}.sbt button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.sbt #sp-agir{color:#03101f;background:var(--accent)}.sbt button[aria-busy=true]{opacity:.7}
+.agir.solo{border:1px solid var(--line);border-radius:10px;background:rgba(12,20,38,.85);padding:12px 14px;margin-top:0}
+.sres{position:absolute;z-index:4;left:50%;bottom:14px;transform:translateX(-50%);width:min(92%,330px);text-align:center;background:rgba(5,9,19,.92);border:1px solid var(--accent);border-radius:10px;padding:10px 12px;box-shadow:0 0 22px rgba(79,195,255,.3)}
+.sres[hidden]{display:none}.sres b{display:block;font:700 17px var(--display);letter-spacing:.04em}.sres p{margin:4px 0 0;font-size:12px;color:var(--muted)}.sres ul{margin:6px 0 0;padding:0;list-style:none;font:600 12.5px var(--mono);color:var(--fg)}
+.sres button{margin-top:8px;min-height:36px;font:600 12.5px var(--body);color:var(--accent);background:none;border:1px solid var(--accent);border-radius:999px;padding:4px 14px;cursor:pointer}
 .sbox{position:absolute;z-index:3;max-width:min(44%,330px);background:rgba(5,9,19,.9);border:1px solid var(--muted);border-radius:8px;padding:7px 10px;pointer-events:none;opacity:0;transition:opacity .35s,top .5s,left .5s,right .5s,bottom .5s}
 .sbox[hidden]{display:none}
 .sbox[data-c=tl]{top:12px;left:12px}.sbox[data-c=tr]{top:12px;right:12px}.sbox[data-c=br]{bottom:12px;right:12px}.sbox[data-c=bl]{bottom:12px;left:12px}
@@ -382,7 +390,19 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
   #spark{grid-column:1/-1;grid-row:2}
   .agir{grid-column:1/-1;grid-row:3;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
 }
-@media (max-width:700px){.duo{grid-template-columns:1fr}.duo .stage{position:relative;top:auto;height:auto;min-height:400px}.duo #spark{height:190px}}
+.sph{display:none}
+@media (max-width:700px){
+  /* celular: no slide do gráfico de preço, o Spectral fica num espaço reservado ao lado do gráfico (posicionado pelo script) */
+  .duo{grid-template-columns:minmax(0,1fr);position:relative}
+  .duo .live{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px 8px;align-content:start}
+  .duo .live .lv{grid-column:1/-1;grid-row:1}
+  .duo .tb{grid-column:1/-1;grid-row:2;justify-content:flex-start;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .duo #spark{grid-column:1;grid-row:3;height:380px}.sph{display:block;grid-column:2;grid-row:3;height:380px}
+  .scol{position:absolute;z-index:5;gap:6px}.duo.fora .scol,.duo.alt .scol{display:none}
+  .duo .stage{min-height:0;flex:1}.sbt{grid-template-columns:1fr;gap:6px}.sbt button{min-height:40px;font-size:12.5px;padding:4px 6px}
+  .sbox{max-width:94%;padding:5px 7px}.sbox .h1{font-size:10px}.sbox p{font-size:10.5px}.sbox p.d,.sbox .ev{display:none}
+    .hint{display:none}
+}
 @media (max-width:380px){.big{font-size:19px}.chg{font-size:11px}}
 @media (max-width:520px){
   .live{grid-template-columns:minmax(0,1fr) auto}
@@ -434,10 +454,32 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <div class="seg" id="c-tf" role="group" aria-label="Tempo gráfico"><button type="button" data-v="1">1m</button><button type="button" data-v="5">5m</button><button type="button" data-v="15">15m</button><button type="button" data-v="60" aria-pressed="true">1h</button><button type="button" data-v="240">4h</button><button type="button" data-v="1440">1D</button><button type="button" data-v="10080">1S</button></div>
 
 </div>
-<canvas id="spark" role="img" aria-label="Gráfico simulado do preço do Bitcoin"></canvas>
+<canvas id="spark" role="img" aria-label="Gráfico simulado do preço do Bitcoin"></canvas><div class="sph" id="sph" aria-hidden="true"></div>
 </div>
-<section class="agir" id="agir" aria-label="Devo agir agora?">
-<h2>Devo agir agora? <small style="font-weight:400;font-size:11px;color:var(--muted)">· Bitcoin</small></h2>
+
+</div>
+</div>
+</section>
+<div class="scol" id="scol">
+<div class="stage" id="stage">
+<canvas id="head" hidden aria-hidden="true"></canvas>
+<canvas id="gl" hidden aria-hidden="true"></canvas>
+<iframe id="ser" src="agente/index.html?embed=1" title="Agente de inteligência artificial feito de partículas. Ele olha na direção do cursor e se transforma no gráfico do tema escolhido." allow="autoplay"></iframe>
+<div class="sbox" id="sbox" hidden></div>
+<div class="sres" id="sres" hidden aria-live="polite"></div>
+<div class="overlay" id="overlay">
+<div class="ctitle" id="ctitle"></div>
+<div class="clabels" id="clabels"></div>
+<p class="csub" id="csub"></p>
+<p class="hint" id="hint">Mova o cursor ou toque para a IA olhar · escolha um tema abaixo</p>
+</div>
+<button class="btn" id="back" type="button" hidden>Voltar à IA</button>
+</div>
+<div class="sbt"><button type="button" id="sp-scan"><span aria-hidden="true">◎</span> Escanear</button><button type="button" id="sp-agir">Devo agir agora?</button></div>
+</div>
+</div>
+<section class="agir solo" id="agir" aria-label="Termômetro do mercado">
+<h2>Termômetro do mercado <small style="font-weight:400;font-size:11px;color:var(--muted)">· Bitcoin</small></h2>
 <div class="ag-top"><span class="ag-dot" id="ag-dot"></span><span class="ag-z" id="ag-z" aria-live="polite">—</span><span class="ag-d" id="ag-d"></span><span class="ag-n"><span id="ag-n">—</span><small> /100</small></span></div>
 <p class="ag-t" id="ag-t" role="button" tabindex="0" aria-expanded="false"></p>
 <div class="tape ag-cat" id="ag-cat" aria-label="Notícias e rumores na nota"><div class="track" id="ag-ct"></div></div>
@@ -450,23 +492,6 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <button type="button" class="ag-fomo" id="fomo-open" hidden>🧯 <span><b>Euforia no mercado.</b> Antes de comprar, abra o anti-FOMO</span></button>
 <button type="button" class="ag-pan" id="pan-open" hidden>🛟 <span><b>Medo extremo.</b> Antes de vender, abra o modo anti-pânico</span></button>
 </section>
-</div>
-</div>
-</section>
-<div class="stage" id="stage">
-<canvas id="head" hidden aria-hidden="true"></canvas>
-<canvas id="gl" hidden aria-hidden="true"></canvas>
-<iframe id="ser" src="agente/index.html?embed=1" title="Agente de inteligência artificial feito de partículas. Ele olha na direção do cursor e se transforma no gráfico do tema escolhido." allow="autoplay"></iframe>
-<div class="sbox" id="sbox" hidden></div>
-<div class="overlay" id="overlay">
-<div class="ctitle" id="ctitle"></div>
-<div class="clabels" id="clabels"></div>
-<p class="csub" id="csub"></p>
-<p class="hint" id="hint">Mova o cursor ou toque para a IA olhar · escolha um tema abaixo</p>
-</div>
-<button class="btn" id="back" type="button" hidden>Voltar à IA</button>
-</div>
-</div>
 <dialog id="cart" aria-labelledby="ct-t">
 <div class="ct" tabindex="-1" autofocus>
 <p class="k cart-eb">Carteira · registro real, operado pelo Spectral</p>
@@ -853,11 +878,40 @@ TECH['IFR de 14 dias']=(a,P)=>{const r=STUDIES[6](a,P);r.t=onChart(r.t);return r
 /* cartão para os indicadores que não vêm do gráfico */
 const REFL={'Preço vs média de 200 dias':'ma200d','Preço vs média de 200 semanas':'ma200w','Preço médio do mercado (MVRV)':'mvrv','Custo dos holders antigos':'lth','Custo dos compradores recentes':'sth','Preço vs custo médio da Strategy':'mstr','Regra de tendência da pesquisa':'ma200d'};
 function wrapT(t,maxW,lines){const ws=t.split(' '),out=[];let l='';for(const w of ws){const tt=l?l+' '+w:w;if(sx.measureText(tt).width>maxW&&l){out.push(l);l=w;if(out.length===lines)break;}else l=tt;}if(out.length<lines&&l)out.push(l);else if(out.length===lines&&l&&out[lines-1]!==l)out[lines-1]=out[lines-1].replace(/\s*\S*$/,'')+'…';return out.slice(0,lines);}
+/* Indicadores que não saem das velas do gráfico: o desenho usa a leitura real deles. Linhas de preço quando a leitura
+   traz um preço (médias, máxima e mínima, preço de 24 h ou 12 meses atrás, topo histórico, faixa da volatilidade
+   implícita); para os demais, um medidor da leitura e a curva do pilar do indicador nas últimas leituras de hora em hora. */
+const PILC={'On-chain':['onchain','pilar on-chain'],'Sentimento':['sent','pilar sentimento'],'Fluxo':['sent','pilar sentimento e fluxo'],'Derivativos':['sent','pilar sentimento e fluxo'],'Volatilidade':['sent','pilar sentimento e fluxo'],'Macro':['macro','pilar macro'],'Momento':['tend','pilar tendência'],'Tendência':['tend','pilar tendência']};
+const pnum=t=>{const m=String(t).match(/[−-]?\d+(?:\.\d{3})*(?:,\d+)?/g);return m?m.map(x=>+x.replace(/\./g,'').replace(',','.').replace('−','-')):[];};
+function pline(P,k,v,col,lab){if(!(v>0))return;const yT=6,yB=P.h-6,y=P.Y(v);sx.font='10px IBM Plex Mono, monospace';sx.fillStyle=col;
+  if(y>yT&&y<yB){sx.setLineDash([6,4]);sx.strokeStyle=col;sx.lineWidth=1.4;sx.beginPath();sx.moveTo(0,y);sx.lineTo((P.w-60)*k,y);sx.stroke();sx.setLineDash([]);sx.fillText(lab+' '+fmtP(v),6,y-4);}
+  else{const up=y<=yT;pline.n=(pline.n||0)+1;sx.fillText((up?'▲ ':'▼ ')+lab+' US$ '+fmtP(v)+(up?' (acima da tela)':' (abaixo da tela)'),6,up?16+12*(pline.u=(pline.u||0)+1):P.h-8-12*(pline.b=(pline.b||0)+1));}}
+function gauge(P,k,v){const x=P.w-60-22,top=P.h*.12,hh=P.h*.5,Yg=u=>top+(1-u)/2*hh;const g=sx.createLinearGradient(0,top,0,top+hh);g.addColorStop(0,UP);g.addColorStop(.5,NE);g.addColorStop(1,DN);
+  sx.globalAlpha*=.85;sx.fillStyle=g;sx.fillRect(x,top,6,hh*Math.min(1,k*1.4));sx.globalAlpha/=.85;
+  sx.font='9px IBM Plex Mono, monospace';sx.fillStyle='#8c9bbd';sx.fillText('leitura',x-26,top-4);
+  if(v==null){sx.fillText('sem',x-24,top+hh/2);return;}const y=Yg(Math.max(-1,Math.min(1,v))*Math.min(1,k*1.6));sx.fillStyle='#fff';sx.beginPath();sx.moveTo(x-3,y);sx.lineTo(x-10,y-5);sx.lineTo(x-10,y+5);sx.fill();
+  sx.font='600 10px IBM Plex Mono, monospace';sx.fillStyle=v>.15?UP:v<-.15?DN:NE;sx.fillText((v>=0?'+':'−')+Math.round(Math.abs(v)*100),x-28,y+14>top+hh?y-8:y+14);}
+function pilHist(P,k,cat){const H=window.HIS,pc=PILC[cat];if(!pc||!Array.isArray(H)||H.length<3)return;const V=H.slice(-72).map(r=>r&&r.pil?r.pil[pc[0]]:null).filter(v=>typeof v==='number');if(V.length<3)return;
+  const top=P.h*.7,bh=P.h*.24,x0=4,x1=P.w-66,Yr=v=>top+(1-Math.max(-1,Math.min(1,v)))/2*bh,Xr=i=>x0+i/(V.length-1)*(x1-x0),e=Math.round((V.length-1)*k);
+  sx.fillStyle='rgba(5,9,19,.8)';sx.fillRect(0,top-3,x1+4,bh+6);sx.setLineDash([3,3]);sx.strokeStyle='rgba(140,155,189,.6)';sx.lineWidth=1;sx.beginPath();sx.moveTo(x0,Yr(0));sx.lineTo(x1,Yr(0));sx.stroke();sx.setLineDash([]);
+  sx.strokeStyle='#c38bff';sx.lineWidth=1.6;sx.beginPath();for(let i=0;i<=e;i++)i?sx.lineTo(Xr(i),Yr(V[i])):sx.moveTo(Xr(i),Yr(V[i]));sx.stroke();
+  sx.font='9.5px IBM Plex Mono, monospace';sx.fillStyle='#8c9bbd';const lb=pc[1]+' · últimas '+V.length+' leituras';sx.fillText(lb,x1-sx.measureText(lb).width,top+9);}
+const XDRAW={
+ 'Cruzamento das médias de 50 e 200 dias':(P,k,t)=>{const n=pnum(t).filter(v=>v>0);if(n.length<4&&!/mil/.test(t))return false;const m=[...String(t).matchAll(/\(([\d.,]+) mil\)/g)].map(x=>+x[1].replace(',','.')*1000);if(m.length<2)return false;pline(P,k,m[0],'#ffb547','média de 50 dias');pline(P,k,m[1],'#c38bff','média de 200 dias');return true;},
+ 'Máxima e mínima de 52 semanas':(P,k,t,p)=>{const m=String(t).match(/([\d,]+)% acima da mínima e ([\d,]+)% abaixo da máxima/);if(!m)return false;const a=+m[1].replace(',','.')/100,b=+m[2].replace(',','.')/100;pline(P,k,p/(1+a),DN,'mínima do ano');pline(P,k,p/(1-b),UP,'máxima do ano');return true;},
+ 'Inclinação da média de 200 dias':(P,k)=>{if(AS!=='BTC'||!REF.ma200d)return false;pline(P,k,REF.ma200d,'#c38bff','média de 200 dias');return true;},
+ 'Retorno de 12 meses':(P,k,t,p)=>{const r=pnum(t)[0];if(r==null)return false;pline(P,k,p/(1+r/100),'#4fc3ff','preço há 12 meses');return true;},
+ 'Variação em 24 horas':(P,k)=>{if(AS!=='BTC'||!REF.d24)return false;pline(P,k,REF.d24,'#4fc3ff','preço há 24 h');return true;},
+ 'Variação em 7 dias':(P,k)=>{if(AS!=='BTC'||!REF.d7)return false;pline(P,k,REF.d7,'#4fc3ff','preço há 7 dias');return true;},
+ 'Distância do topo histórico':(P,k,t,p)=>{if(AS!=='BTC'||!REF.ath)return false;pline(P,k,REF.ath,UP,'topo histórico');return true;},
+ 'Volatilidade implícita (DVOL)':(P,k,t,p)=>{const iv=pnum(t)[0];if(!(iv>0))return false;const d=iv/100*Math.sqrt(7/365),x=P.w-60-40,y1=P.Y(p*(1+d)),y2=P.Y(p*(1-d));
+   sx.fillStyle='rgba(195,139,255,.14)';sx.fillRect(x-60*k,Math.max(0,y1),60*k,Math.min(P.h,y2)-Math.max(0,y1));pline(P,k,p*(1+d),'#c38bff','faixa esperada em 7 dias:');pline(P,k,p*(1-d),'#c38bff','e');return true;}};
 function cardStudy(x,P){let row=x;try{const r=lastSnap&&lastSnap.rows.find(y=>y[0]===x[0]);if(r)row=r;}catch(e){}
   const has=row[3]!=null,v=has?row[4]:null,s=!has?'sem':v>0.15?'alta':v<-0.15?'queda':'neutro',rk=REFL[x[0]],ref=rk&&AS==='BTC'?REF[rk]:null;
-  return {s,t:has?row[3]:'sem leitura no retrato · aguarda dado ao vivo',d:k=>{if(ref==null)return;const yT=6,yB=P.h-6,y=P.Y(ref);sx.font='10px IBM Plex Mono, monospace';
-      if(y>yT&&y<yB){sx.setLineDash([6,4]);sx.strokeStyle=NE;sx.lineWidth=1.4;sx.beginPath();sx.moveTo(0,y);sx.lineTo((P.w-60)*k,y);sx.stroke();sx.setLineDash([]);sx.fillStyle=NE;sx.fillText('referência '+fmtP(ref),6,y-4);}
-      else{const up=y<=yT,yy=up?54:P.h-10;sx.fillStyle=NE;sx.fillText((up?'▲ ':'▼ ')+'referência US$ '+fmtP(ref)+(up?' (acima da tela)':' (abaixo da tela)'),P.w-260,yy);}},
+  return {s,t:has?row[3]:'sem leitura no retrato · aguarda dado ao vivo',d:k=>{pline.u=pline.b=0;const p=hist[hist.length-1];
+      if(ref!=null)pline(P,k,ref,NE,'referência');
+      const xd=XDRAW[x[0]],ok=has&&xd&&xd(P,k,row[3],p);
+      if(!ok&&ref==null)pilHist(P,k,x[1]);gauge(P,k,v);},
     k:{cat:x[1],ev:x[2],has,desc:row[5]||x[5]||('O que mede: '+x[0].toLowerCase()+'. Peso '+x[2]+' na nota quando tiver leitura.')}};}
 let ROT=null;
 function buildRot(){try{const L=[];let j=0;IND.forEach((x,i)=>{L.push({x,i});if((i+1)%14===0&&j<STUDIES.length)L.push({f:STUDIES[j++]});});while(j<STUDIES.length)L.push({f:STUDIES[j++]});ROT=L;}catch(e){ROT=null;}}
@@ -866,7 +920,7 @@ function rotStudy(a,P){if(!ROT)buildRot();if(!ROT){const r=STUDIES[studyI%STUDIE
 
 /* caixa da análise da vez: aparece num canto do ser Spectral (um canto por análise, em rodízio) e ele vira a cabeça para lá */
 const sbox=document.getElementById('sbox'),stg=document.getElementById('stage'),sr=document.getElementById('ser'),CORN=['tl','tr','br','bl'];let sbK='',sbA=-1,ptrT=-1e9,serIn=false;
-function sboxUI(st,al){let tp=null;try{tp=cur;}catch(e){}if(sbox.hidden!==!!tp)sbox.hidden=!!tp;if(tp)return;
+function sboxUI(st,al){let tp=null;try{tp=cur;}catch(e){}tp=tp||!sres.hidden||performance.now()-scanT<SCAN_MS||document.getElementById('duo').classList.contains('fora');if(sbox.hidden!==!!tp)sbox.hidden=!!tp;if(tp)return;
   const col=st.s==='alta'?UP:st.s==='queda'?DN:st.s==='sem'?'#8c9bbd':NE,tag=st.s==='alta'?'▲ ALTA':st.s==='queda'?'▼ QUEDA':st.s==='sem'?'○ SEM LEITURA':'● NEUTRO',c=CORN[studyI%4],key=studyI+'|'+st.n+'|'+st.t;
   if(key!==sbK){sbK=key;sbox.dataset.c=c;stg.dataset.c=c;sbox.style.borderColor=col;sbox.replaceChildren();
     const el=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e;};
@@ -874,10 +928,30 @@ function sboxUI(st,al){let tp=null;try{tp=cur;}catch(e){}if(sbox.hidden!==!!tp)s
     const h=el('div','h1');h.append(el('b',null,st.n));const g=el('span','tg',tag);g.style.color=col;h.append(g);sbox.append(h);
     sbox.append(el('p',null,(st.c?st.c+' · ':'')+st.t));if(st.k&&st.k.desc)sbox.append(el('p','d',st.k.desc));setTimeout(aimBox,60);}
   if(Math.abs(al-sbA)>.04){sbA=al;sbox.style.opacity=al.toFixed(2);}}
-function aimBox(){if(sbox.hidden||serIn||performance.now()-ptrT<3000||!sr.contentWindow)return;const r=sr.getBoundingClientRect(),c=sbox.dataset.c||'tl';if(!r.width)return;
+function aimBox(){if(performance.now()-scanT<SCAN_MS&&sr.contentWindow){const r=sr.getBoundingClientRect(),sp=document.getElementById('spark').getBoundingClientRect();sr.contentWindow.postMessage({t:'look',x:sp.left+sp.width/2-r.left,y:sp.top+sp.height/2-r.top},'*');return;}
+  if(sbox.hidden||serIn||performance.now()-ptrT<3000||!sr.contentWindow)return;const r=sr.getBoundingClientRect(),c=sbox.dataset.c||'tl';if(!r.width)return;
   sr.contentWindow.postMessage({t:'look',x:c[1]==='l'?0:r.width,y:c[0]==='t'?0:r.height},'*');}  /* olha para o canto da caixa */
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse')ptrT=performance.now();});
-setInterval(aimBox,900);sr.addEventListener('pointerenter',()=>serIn=true);sr.addEventListener('pointerleave',()=>{serIn=false;ptrT=performance.now();});
+setInterval(aimBox,500);sr.addEventListener('pointerenter',()=>serIn=true);sr.addEventListener('pointerleave',()=>{serIn=false;ptrT=performance.now();});
+
+/* Escanear: o Spectral varre o gráfico e diz se a regra da média de 50 tem alguma entrada agora (as mesmas indicações da carteira) */
+const SCAN_MS=2600,sres=document.getElementById('sres');let scanT=-1e9,sresT=0;
+const NM={BTC:'Bitcoin',ETH:'Ethereum',NEAR:'NEAR'},TQ={720:'12h',1440:'1 dia'};
+function indAgora(){const M=window.CARTR&&window.CARTR.m50;if(!M||!M.sinais)return null;const L=[];
+  Object.entries(M.sinais).forEach(([k,v])=>{const [a,tf]=k.split('|');if(v.acao==='comprar'||v.acao==='short')L.push((NM[a]||a)+' '+(TQ[tf]||tf)+': '+(v.acao==='comprar'?'comprar':'vender a descoberto'));});return L;}
+function scanRes(){const L=indAgora();sres.replaceChildren();const el=(t,tx)=>{const e=document.createElement(t);e.textContent=tx;return e;};
+  if(L===null){const b=el('b','SEM LEITURA');b.style.color='var(--muted)';sres.append(b,el('p','As indicações ainda não foram carregadas. Tente de novo em instantes.'));}
+  else if(!L.length){const b=el('b','SEM ENTRADA');b.style.color='var(--amber)';sres.append(b,el('p','Nenhuma moeda cruzou a média de 50 na última vela (Bitcoin, Ethereum e NEAR · 12h e 1 dia). Aguarde o gatilho.'));}
+  else{const b=el('b',L.length===1?'1 INDICAÇÃO AGORA':L.length+' INDICAÇÕES AGORA');b.style.color='var(--ok)';const u=document.createElement('ul');L.forEach(t=>u.append(el('li',t)));sres.append(b,u);}
+  const bt=el('button','Ver indicações e gatilhos');bt.type='button';bt.addEventListener('click',abreInd);sres.append(bt);
+  sres.hidden=false;sresT=performance.now();document.getElementById('sp-scan').removeAttribute('aria-busy');}
+function abreInd(){const o=document.getElementById('cart-open');if(!o)return;o.click();setTimeout(()=>{const pb=document.getElementById('ct-pb'),pw=document.getElementById('ct-pw');if(pb&&pw&&pw.hidden)pb.click();
+  document.querySelectorAll('#ct-coq .cq-h').forEach(h=>{const bd=h.nextElementSibling;if(/indica/.test(h.textContent)&&bd&&bd.hidden)h.click();});
+  if(pw)pw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});},120);}
+document.getElementById('sp-scan').addEventListener('click',e=>{let tp=null;try{tp=cur;}catch(x){}if(tp)closeTopic();try{deck.show('');}catch(x){}sres.hidden=true;scanT=performance.now();  /* volta ao gráfico de preço para varrer */e.currentTarget.setAttribute('aria-busy','true');
+  setTimeout(scanRes,RM.matches?0:SCAN_MS);});
+document.getElementById('sp-agir').addEventListener('click',abreInd);
+setInterval(()=>{if(!sres.hidden&&performance.now()-sresT>20000)sres.hidden=true;},1000);
 let studyI=0,studyT0=performance.now(),spW=0,spH=0,lastStudy='';
 const easeO=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3);
 
@@ -899,6 +973,9 @@ function drawSpark(now){now=now||performance.now();
   if(st.o){sx.save();sx.globalAlpha=Math.max(0,al);st.o(rv);sx.restore();}
   const lx=X(hist.length-1),ly=Y(price);sx.fillStyle='#fff';sx.shadowColor='#4fc3ff';sx.shadowBlur=16;sx.beginPath();sx.arc(lx,ly,3.5,0,7);sx.fill();sx.shadowBlur=0;
   sboxUI(st,Math.max(0,al));
+  {const q=(now-scanT)/SCAN_MS;if(q>=0&&q<1){const x=X(0)+(X(hist.length-1)-X(0))*q,g2=sx.createLinearGradient(x-70,0,x,0);g2.addColorStop(0,'rgba(79,195,255,0)');g2.addColorStop(1,'rgba(79,195,255,.28)');
+    sx.fillStyle=g2;sx.fillRect(x-70,0,70,h);sx.strokeStyle='#bfe9ff';sx.lineWidth=2;sx.shadowColor='#4fc3ff';sx.shadowBlur=14;sx.beginPath();sx.moveTo(x,0);sx.lineTo(x,h);sx.stroke();sx.shadowBlur=0;
+    sx.font='600 10px IBM Plex Mono, monospace';sx.fillStyle='#bfe9ff';sx.fillText('ESCANEANDO…',Math.max(4,Math.min(x+6,w-130)),14);}}
   const lbl=st.n+': '+(st.s==='sem'?'sem leitura':st.s)+', '+st.t;if(lbl!==lastStudy){lastStudy=lbl;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'. Estudo em destaque: '+lbl+'.');}
   document.getElementById('lp').textContent='US$ '+fmtP(price);
   const lv=LIVE&&A.v24!=null,c=lv?A.v24:(price/A.p-1)*100,lc=document.getElementById('lc');lc.textContent=(c>=0?'▲ +':'▼ −')+nf(Math.abs(c),2)+(lv?'% em 24 h':'% desde o retrato');lc.style.color=c>=0?'var(--ok)':'var(--bad)';
@@ -1383,13 +1460,19 @@ function layoutChart(id,send){
 }
 let gsize=10;
 const backBtn=document.getElementById('back');
-function openTopic(id){
+function openTopic(id){document.getElementById('duo').classList.add('alt');
   const t=T.find(x=>x.id===id);cur=id;overlay.classList.remove('on');layoutChart(id);mdir=1;if(RM.matches)morph=1.4;
   document.getElementById('ctitle').textContent=t.title;document.getElementById('csub').textContent=t.sub;
   document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
   backBtn.hidden=false;stage.setAttribute('aria-label','Gráfico: '+t.title+'. '+t.sub);
 }
-function closeTopic(){mdir=-1;cur=null;ser.contentWindow.postMessage({t:'agent'},'*');overlay.classList.remove('on');document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed','false'));backBtn.hidden=true;if(RM.matches){morph=0;cur=null;}}
+function closeTopic(){document.getElementById('duo').classList.remove('alt');mdir=-1;cur=null;ser.contentWindow.postMessage({t:'agent'},'*');overlay.classList.remove('on');document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed','false'));backBtn.hidden=true;if(RM.matches){morph=0;cur=null;}}
+{const duo=document.getElementById('duo'),sc=document.getElementById('scol'),ph=document.getElementById('sph');
+ const place=()=>{if(innerWidth>700){if(sc.style.width)sc.removeAttribute('style');return;}const d=duo.getBoundingClientRect(),r=ph.getBoundingClientRect();
+   const st={left:(r.left-d.left)+'px',top:(r.top-d.top)+'px',width:r.width+'px',height:r.height+'px'};for(const k in st)if(sc.style[k]!==st[k])sc.style[k]=st[k];};
+ addEventListener('resize',place);document.getElementById('slides').addEventListener('scroll',place,{passive:true});setInterval(place,700);place();}
+/* no celular, quando o carrossel sai do gráfico de preço para um tema, o tema usa a largura toda; ao voltar ao gráfico, o Spectral volta a ser o agente */
+{const lv=document.querySelector('.live.slide'),duo=document.getElementById('duo');if(lv&&window.IntersectionObserver)new IntersectionObserver(es=>es.forEach(e=>{const on=e.intersectionRatio>.5;duo.classList.toggle('fora',!on);if(on&&cur&&innerWidth<=700)closeTopic();}),{root:document.getElementById('slides'),threshold:[0,.5,1]}).observe(lv);}
 document.querySelectorAll('.topic').forEach(b=>b.addEventListener('click',()=>{if(cur===b.dataset.id&&mdir===1){closeTopic();return;}deck.show(b.dataset.id);if(innerWidth<900||document.getElementById('duo').getBoundingClientRect().top<0)document.getElementById('duo').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});openTopic(b.dataset.id);}));
 backBtn.addEventListener('click',closeTopic);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeTopic();});
@@ -2066,7 +2149,7 @@ Estratégia da pessoa: `;
     fillTape('news',NEWS,mkNews,Math.max(60,NEWS.length*11));document.querySelectorAll('#news .ni[aria-hidden]').forEach(e=>e.tabIndex=-1);
     const d=new Date(n.ts*1000);document.getElementById('news').parentNode.setAttribute('aria-label','Manchetes das últimas 24 horas, lidas às '+z(d.getHours())+':'+z(d.getMinutes()));}
   const get=f=>fetch(f,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  let rt=0;function load(){clearTimeout(rt);get('live.json').then(j=>{if(!j)throw new Error('sem leitura');window.LIVEERR=0;const novo=!LIVE||j.ts>LIVE.ts;if(novo)try{apply(j);}catch(e){console.warn(e);}return novo?get('noticias.json'):null;}).then(n=>{if(n)try{applyNews(n);}catch(e){console.warn(e);}status();return get('carteira.json');}).then(c=>{if(c&&c.inicio&&(!window.CARTR||c.ts>=window.CARTR.ts))window.CARTR=c;return get('carteira_spectral.json').catch(()=>null);}).then(b=>{if(b&&b.inicio&&(!window.SPEC||b.ts>=window.SPEC.ts)){window.SPEC=b;try{window.cmpUI&&window.cmpUI();}catch(e){console.warn(e);}}}).catch(e=>{console.warn(e);if(!LIVE){window.LIVEERR=(window.LIVEERR||0)+1;rt=setTimeout(load,Math.min(60000,8000*window.LIVEERR));}});}
+  let rt=0;function load(){clearTimeout(rt);get('live.json').then(j=>{if(!j)throw new Error('sem leitura');window.LIVEERR=0;const novo=!LIVE||j.ts>LIVE.ts;if(novo)try{apply(j);}catch(e){console.warn(e);}return novo?get('noticias.json'):null;}).then(n=>{if(n)try{applyNews(n);}catch(e){console.warn(e);}status();if(!window.HIS)get('historico.json').then(h=>{if(Array.isArray(h))window.HIS=h;});return get('carteira.json');}).then(c=>{if(c&&c.inicio&&(!window.CARTR||c.ts>=window.CARTR.ts))window.CARTR=c;return get('carteira_spectral.json').catch(()=>null);}).then(b=>{if(b&&b.inicio&&(!window.SPEC||b.ts>=window.SPEC.ts)){window.SPEC=b;try{window.cmpUI&&window.cmpUI();}catch(e){console.warn(e);}}}).catch(e=>{console.warn(e);if(!LIVE){window.LIVEERR=(window.LIVEERR||0)+1;rt=setTimeout(load,Math.min(60000,8000*window.LIVEERR));}});}
   /* dados embutidos na própria página pela atualização de hora em hora: abre com dado real mesmo sem conseguir buscar os arquivos */
   {const emb=id=>{const e=document.getElementById(id);if(!e)return null;try{return JSON.parse(e.textContent);}catch(x){return null;}},j=emb('emb-live');if(j){try{apply(j);}catch(e){console.warn(e);}const n=emb('emb-noticias');if(n)try{applyNews(n);}catch(e){console.warn(e);}status();}window.CARTR=emb('emb-carteira');window.SPEC=emb('emb-spectral');}
   load();setInterval(load,5*60000);setInterval(status,60000);})();
