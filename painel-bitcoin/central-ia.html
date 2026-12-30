@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spectral</title>
+<meta name="claude:search" content="Painel de Bitcoin e cripto para iniciantes: gráfico do preço com análises técnicas ao lado de um ser de partículas que vira a cabeça para cada análise. Traz termômetro de decisão, carteira de acompanhamento, comparação de modelos e notícias. Fundo escuro com azul neon.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -317,7 +318,22 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .seg button[aria-pressed="true"]{color:#03101f;background:var(--accent)}
 .seg svg{width:14px;height:11px;fill:none;stroke:currentColor;stroke-width:1.5}
 .seg button:focus-visible,.sel select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.main{display:grid;grid-template-columns:250px 1fr 250px;gap:12px;align-items:stretch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:start}
+/* gráfico e ser Spectral dividem a mesma linha: a análise é desenhada no gráfico e a caixa dela aparece num canto do ser */
+.duo{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:12px;align-items:stretch}
+.duo .live{grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:start}
+.duo .cc{display:contents}.duo .tb{grid-column:2;grid-row:1;justify-content:flex-end;align-self:center}
+.duo #spark{grid-column:1/-1;grid-row:2;height:250px}
+.duo .agir{grid-column:1/-1;grid-row:3;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
+.duo .stage{min-height:420px;height:min(640px,calc(100vh - 24px));position:sticky;top:12px;align-self:start}
+.sbox{position:absolute;z-index:3;max-width:min(44%,330px);background:rgba(5,9,19,.9);border:1px solid var(--muted);border-radius:8px;padding:7px 10px;pointer-events:none;opacity:0;transition:opacity .35s,top .5s,left .5s,right .5s,bottom .5s}
+.sbox[hidden]{display:none}
+.sbox[data-c=tl]{top:12px;left:12px}.sbox[data-c=tr]{top:12px;right:12px}.sbox[data-c=br]{bottom:12px;right:12px}.sbox[data-c=bl]{bottom:12px;left:12px}
+.sbox .h1{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font:600 11px var(--mono);color:var(--fg);text-transform:uppercase}
+.sbox .h1 b{font-weight:600}.sbox .tg{white-space:nowrap}
+.sbox p{margin:3px 0 0;font-size:11.5px;line-height:1.35;color:var(--muted)}.sbox p.d{color:#b8c4de}
+.sbox .ev{font:9.5px var(--mono);color:var(--muted);text-transform:uppercase;margin-bottom:2px}
+.stage[data-c=tl] .hint,.stage[data-c=tr] .hint{top:auto;bottom:14px}
 .side{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
 .topic{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:9px 12px;background:rgba(12,20,38,.8);transition:background .2s,box-shadow .2s,border-color .2s}
 .side.r .topic{border-left:1px solid var(--line);border-right:3px solid var(--accent)}
@@ -357,9 +373,6 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 }
 @media (prefers-reduced-motion:reduce){.tape{white-space:normal}.tape .track{flex-wrap:wrap;padding:9px 14px}}
 @media (max-width:900px){
-  .main{grid-template-columns:1fr 1fr}
-  .stage{grid-column:1 / -1;grid-row:1;min-height:440px}
-  .side.l{grid-row:2}.side.r{grid-row:2}
   .side.r .topic{border-right:1px solid var(--line);border-left:3px solid var(--accent)}
 }
 @media (max-width:900px){
@@ -369,6 +382,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
   #spark{grid-column:1/-1;grid-row:2}
   .agir{grid-column:1/-1;grid-row:3;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
 }
+@media (max-width:700px){.duo{grid-template-columns:1fr}.duo .stage{position:relative;top:auto;height:auto;min-height:400px}.duo #spark{height:190px}}
 @media (max-width:380px){.big{font-size:19px}.chg{font-size:11px}}
 @media (max-width:520px){
   .live{grid-template-columns:minmax(0,1fr) auto}
@@ -382,8 +396,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
   .seg button{padding:4px 6px;font-size:11px}
   #c-ty button{font-size:0;gap:0;padding:4px 8px}#c-ty svg{width:16px;height:12px}
   .main{grid-template-columns:1fr}
-  .side.l,.side.r{grid-row:auto}
-  .stage{min-height:400px}
+  .sbox{max-width:58%;padding:6px 8px}.sbox p.d{display:none}.hint{font-size:10.5px;padding:0 10px}
   .cl{font-size:10px}.csub{font-size:12.5px;bottom:50px}
 }
 </style>
@@ -399,6 +412,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 
 <div class="tape q" aria-label="Cotações de 05/12/2026"><div class="track" id="quotes"></div></div>
 
+<div class="duo" id="duo">
 <section class="deck" id="deck" aria-roledescription="carrossel" aria-label="Cotação e gráficos dos temas">
 <div class="dk-bar"><div class="dk-prog" id="dk-prog" aria-hidden="true"></div>
 <div class="dk-ctl"><span class="dk-n" id="dk-n" aria-live="polite"></span>
@@ -439,6 +453,20 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 </div>
 </div>
 </section>
+<div class="stage" id="stage">
+<canvas id="head" hidden aria-hidden="true"></canvas>
+<canvas id="gl" hidden aria-hidden="true"></canvas>
+<iframe id="ser" src="agente/index.html?embed=1" title="Agente de inteligência artificial feito de partículas. Ele olha na direção do cursor e se transforma no gráfico do tema escolhido." allow="autoplay"></iframe>
+<div class="sbox" id="sbox" hidden></div>
+<div class="overlay" id="overlay">
+<div class="ctitle" id="ctitle"></div>
+<div class="clabels" id="clabels"></div>
+<p class="csub" id="csub"></p>
+<p class="hint" id="hint">Mova o cursor ou toque para a IA olhar · escolha um tema abaixo</p>
+</div>
+<button class="btn" id="back" type="button" hidden>Voltar à IA</button>
+</div>
+</div>
 <dialog id="cart" aria-labelledby="ct-t">
 <div class="ct" tabindex="-1" autofocus>
 <p class="k cart-eb">Carteira · registro real, operado pelo Spectral</p>
@@ -609,18 +637,6 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 
 <div class="main">
 <ul class="side l" id="side-l" aria-label="Temas de mercado"></ul>
-<div class="stage" id="stage">
-<canvas id="head" hidden aria-hidden="true"></canvas>
-<canvas id="gl" hidden aria-hidden="true"></canvas>
-<iframe id="ser" src="agente/index.html?embed=1" title="Agente de inteligência artificial feito de partículas. Ele olha na direção do cursor e se transforma no gráfico do tema escolhido." allow="autoplay"></iframe>
-<div class="overlay" id="overlay">
-<div class="ctitle" id="ctitle"></div>
-<div class="clabels" id="clabels"></div>
-<p class="csub" id="csub"></p>
-<p class="hint" id="hint">Mova o cursor ou toque para a IA olhar · escolha um tema ao lado</p>
-</div>
-<button class="btn" id="back" type="button" hidden>Voltar à IA</button>
-</div>
 <ul class="side r" id="side-r" aria-label="Temas de macro e decisão"></ul>
 </div>
 
@@ -842,15 +858,26 @@ function cardStudy(x,P){let row=x;try{const r=lastSnap&&lastSnap.rows.find(y=>y[
   return {s,t:has?row[3]:'sem leitura no retrato · aguarda dado ao vivo',d:k=>{if(ref==null)return;const yT=6,yB=P.h-6,y=P.Y(ref);sx.font='10px IBM Plex Mono, monospace';
       if(y>yT&&y<yB){sx.setLineDash([6,4]);sx.strokeStyle=NE;sx.lineWidth=1.4;sx.beginPath();sx.moveTo(0,y);sx.lineTo((P.w-60)*k,y);sx.stroke();sx.setLineDash([]);sx.fillStyle=NE;sx.fillText('referência '+fmtP(ref),6,y-4);}
       else{const up=y<=yT,yy=up?54:P.h-10;sx.fillStyle=NE;sx.fillText((up?'▲ ':'▼ ')+'referência US$ '+fmtP(ref)+(up?' (acima da tela)':' (abaixo da tela)'),P.w-260,yy);}},
-    o:k=>{const cw=Math.min(P.w-70,380),ch=74,x0=8,y0=P.h-ch-8;sx.fillStyle='rgba(5,9,19,.9)';sx.strokeStyle=s==='alta'?UP:s==='queda'?DN:s==='sem'?'rgba(140,155,189,.6)':NE;sx.lineWidth=1;sx.beginPath();sx.roundRect?sx.roundRect(x0,y0,cw,ch,8):sx.rect(x0,y0,cw,ch);sx.fill();sx.stroke();
-      sx.font='9.5px IBM Plex Mono, monospace';sx.fillStyle='#8c9bbd';sx.fillText(x[1].toUpperCase()+' · EVIDÊNCIA '+x[2]+(has?'':' · FORA DA NOTA'),x0+10,y0+15);
-      sx.font='600 12px IBM Plex Sans, sans-serif';sx.fillStyle=has?'#e6eeff':'#8c9bbd';sx.fillText(wrapT(has?row[3]:'Sem leitura agora (aguarda dado ao vivo)',cw-20,1)[0],x0+10,y0+32);
-      sx.font='10.5px IBM Plex Sans, sans-serif';sx.fillStyle='#b8c4de';wrapT(row[5]||x[5]||('O que mede: '+x[0].toLowerCase()+'. Peso '+x[2]+' na nota quando tiver leitura.'),cw-20,2).forEach((l,i)=>sx.fillText(l,x0+10,y0+48+i*14));}};}
+    k:{cat:x[1],ev:x[2],has,desc:row[5]||x[5]||('O que mede: '+x[0].toLowerCase()+'. Peso '+x[2]+' na nota quando tiver leitura.')}};}
 let ROT=null;
 function buildRot(){try{const L=[];let j=0;IND.forEach((x,i)=>{L.push({x,i});if((i+1)%14===0&&j<STUDIES.length)L.push({f:STUDIES[j++]});});while(j<STUDIES.length)L.push({f:STUDIES[j++]});ROT=L;}catch(e){ROT=null;}}
 function rotStudy(a,P){if(!ROT)buildRot();if(!ROT){const r=STUDIES[studyI%STUDIES.length](a,P);return r;}const it=ROT[studyI%ROT.length];
   if(it.f){const r=it.f(a,P);r.c='estudo clássico';return r;}const f=TECH[it.x[0]],r=f?f(a,P):cardStudy(it.x,P);r.n=it.x[0];r.c=(it.i+1)+'/100';return r;}
 
+/* caixa da análise da vez: aparece num canto do ser Spectral (um canto por análise, em rodízio) e ele vira a cabeça para lá */
+const sbox=document.getElementById('sbox'),stg=document.getElementById('stage'),sr=document.getElementById('ser'),CORN=['tl','tr','br','bl'];let sbK='',sbA=-1,ptrT=-1e9,serIn=false;
+function sboxUI(st,al){let tp=null;try{tp=cur;}catch(e){}if(sbox.hidden!==!!tp)sbox.hidden=!!tp;if(tp)return;
+  const col=st.s==='alta'?UP:st.s==='queda'?DN:st.s==='sem'?'#8c9bbd':NE,tag=st.s==='alta'?'▲ ALTA':st.s==='queda'?'▼ QUEDA':st.s==='sem'?'○ SEM LEITURA':'● NEUTRO',c=CORN[studyI%4],key=studyI+'|'+st.n+'|'+st.t;
+  if(key!==sbK){sbK=key;sbox.dataset.c=c;stg.dataset.c=c;sbox.style.borderColor=col;sbox.replaceChildren();
+    const el=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e;};
+    if(st.k)sbox.append(el('div','ev',st.k.cat+' · evidência '+st.k.ev+(st.k.has?'':' · fora da nota')));
+    const h=el('div','h1');h.append(el('b',null,st.n));const g=el('span','tg',tag);g.style.color=col;h.append(g);sbox.append(h);
+    sbox.append(el('p',null,(st.c?st.c+' · ':'')+st.t));if(st.k&&st.k.desc)sbox.append(el('p','d',st.k.desc));setTimeout(aimBox,60);}
+  if(Math.abs(al-sbA)>.04){sbA=al;sbox.style.opacity=al.toFixed(2);}}
+function aimBox(){if(sbox.hidden||serIn||performance.now()-ptrT<3000||!sr.contentWindow)return;const r=sr.getBoundingClientRect(),c=sbox.dataset.c||'tl';if(!r.width)return;
+  sr.contentWindow.postMessage({t:'look',x:c[1]==='l'?0:r.width,y:c[0]==='t'?0:r.height},'*');}  /* olha para o canto da caixa */
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse')ptrT=performance.now();});
+setInterval(aimBox,900);sr.addEventListener('pointerenter',()=>serIn=true);sr.addEventListener('pointerleave',()=>{serIn=false;ptrT=performance.now();});
 let studyI=0,studyT0=performance.now(),spW=0,spH=0,lastStudy='';
 const easeO=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3);
 
@@ -871,13 +898,7 @@ function drawSpark(now){now=now||performance.now();
     sx.beginPath();sx.moveTo(x,Y(c.h));sx.lineTo(x,Y(c.l));sx.stroke();const y0=Y(Math.max(c.o,c.c)),y1=Y(Math.min(c.o,c.c));sx.fillRect(x-bw/2,y0,bw,Math.max(1,y1-y0));});}
   if(st.o){sx.save();sx.globalAlpha=Math.max(0,al);st.o(rv);sx.restore();}
   const lx=X(hist.length-1),ly=Y(price);sx.fillStyle='#fff';sx.shadowColor='#4fc3ff';sx.shadowBlur=16;sx.beginPath();sx.arc(lx,ly,3.5,0,7);sx.fill();sx.shadowBlur=0;
-  // selo do estudo
-  const col=st.s==='alta'?UP:st.s==='queda'?DN:st.s==='sem'?'#8c9bbd':NE,tag=st.s==='alta'?'▲ ALTA':st.s==='queda'?'▼ QUEDA':st.s==='sem'?'○ SEM LEITURA':'● NEUTRO';
-  sx.save();sx.globalAlpha=Math.max(0,al);sx.font='600 11px IBM Plex Mono, monospace';const mxw=w-80,w2=sx.measureText(tag).width,t1=wrapT(st.n.toUpperCase(),Math.max(60,mxw-w2-16),1)[0],w1=sx.measureText(t1).width;sx.font='10.5px IBM Plex Sans, sans-serif';const t2=wrapT((st.c?st.c+' · ':'')+st.t,mxw,1)[0];sx.font='600 11px IBM Plex Mono, monospace';
-  sx.font='10.5px IBM Plex Sans, sans-serif';const w3=sx.measureText(t2).width,bw=Math.max(w1+w2+16,w3)+18;
-  sx.fillStyle='rgba(5,9,19,.86)';sx.strokeStyle=col;sx.lineWidth=1;sx.beginPath();sx.roundRect?sx.roundRect(6,6,bw,36,6):sx.rect(6,6,bw,36);sx.fill();sx.stroke();
-  sx.font='600 11px IBM Plex Mono, monospace';sx.fillStyle='#e6eeff';sx.fillText(t1,15,20);sx.fillStyle=col;sx.fillText(tag,15+w1+12,20);
-  sx.font='10.5px IBM Plex Sans, sans-serif';sx.fillStyle='#8c9bbd';sx.fillText(t2,15,35);sx.restore();
+  sboxUI(st,Math.max(0,al));
   const lbl=st.n+': '+(st.s==='sem'?'sem leitura':st.s)+', '+st.t;if(lbl!==lastStudy){lastStudy=lbl;sp.setAttribute('aria-label','Gráfico simulado de '+A.name+', '+(TYPE==='candle'?'candles':'linha')+'. Estudo em destaque: '+lbl+'.');}
   document.getElementById('lp').textContent='US$ '+fmtP(price);
   const lv=LIVE&&A.v24!=null,c=lv?A.v24:(price/A.p-1)*100,lc=document.getElementById('lc');lc.textContent=(c>=0?'▲ +':'▼ −')+nf(Math.abs(c),2)+(lv?'% em 24 h':'% desde o retrato');lc.style.color=c>=0?'var(--ok)':'var(--bad)';
@@ -1369,7 +1390,7 @@ function openTopic(id){
   backBtn.hidden=false;stage.setAttribute('aria-label','Gráfico: '+t.title+'. '+t.sub);
 }
 function closeTopic(){mdir=-1;cur=null;ser.contentWindow.postMessage({t:'agent'},'*');overlay.classList.remove('on');document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed','false'));backBtn.hidden=true;if(RM.matches){morph=0;cur=null;}}
-document.querySelectorAll('.topic').forEach(b=>b.addEventListener('click',()=>{if(cur===b.dataset.id&&mdir===1){closeTopic();return;}deck.show(b.dataset.id);if(innerWidth<900)document.getElementById('deck').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});openTopic(b.dataset.id);}));
+document.querySelectorAll('.topic').forEach(b=>b.addEventListener('click',()=>{if(cur===b.dataset.id&&mdir===1){closeTopic();return;}deck.show(b.dataset.id);if(innerWidth<900||document.getElementById('duo').getBoundingClientRect().top<0)document.getElementById('duo').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});openTopic(b.dataset.id);}));
 backBtn.addEventListener('click',closeTopic);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeTopic();});
 
