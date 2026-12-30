@@ -396,9 +396,10 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
   .duo{grid-template-columns:minmax(0,1fr);position:relative}
   .duo .live{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px 8px;align-content:start}
   .duo .live .lv{grid-column:1/-1;grid-row:1}
-  .duo .tb{grid-column:1/-1;grid-row:2;justify-content:flex-start;flex-direction:row;flex-wrap:wrap;align-items:center}
-  .duo #spark{grid-column:1;grid-row:3;height:380px}.sph{display:block;grid-column:2;grid-row:3;height:380px}
-  .scol{position:absolute;z-index:5;gap:6px}.duo.fora .scol,.duo.alt .scol{display:none}
+  .duo .tb{grid-column:1/-1;grid-row:2;justify-content:flex-start;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px}
+  .duo .tr1{flex-wrap:nowrap;gap:6px}.duo .sel select{max-width:118px}.duo .sel>span{display:none}
+  .duo #spark{grid-column:1;grid-row:3;height:380px}.sph{display:block;grid-column:2;grid-row:3;height:380px;min-width:0}
+  .sph .scol{height:100%;gap:6px}
   .duo .stage{min-height:0;flex:1}.sbt{grid-template-columns:1fr;gap:6px}.sbt button{min-height:40px;font-size:12.5px;padding:4px 6px}
   .sbox{max-width:94%;padding:5px 7px}.sbox .h1{font-size:10px}.sbox p{font-size:10.5px}.sbox p.d,.sbox .ev{display:none}
     .hint{display:none}
@@ -410,8 +411,6 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
   .big{white-space:nowrap}
   .tb{flex-direction:column;align-items:flex-end;gap:6px}
   .tr1{gap:6px}
-  #c-tf{display:grid;grid-template-columns:repeat(4,1fr)}#c-tf button{justify-content:center;border-bottom:1px solid var(--line)}
-  #c-tf button:nth-child(4n){border-right:0}#c-tf button:nth-child(n+5){border-bottom:0}
   .sel>span{display:none}.sel select{font-size:12px;padding:4px 6px;max-width:130px}
   .seg button{padding:4px 6px;font-size:11px}
   #c-ty button{font-size:0;gap:0;padding:4px 8px}#c-ty svg{width:16px;height:12px}
@@ -451,7 +450,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <div class="tb" role="toolbar" aria-label="Opções do gráfico">
 <div class="tr1"><label class="sel"><span>Ativo</span><select id="c-asset" aria-label="Ativo"><option value="BTC">Bitcoin · BTC</option><option value="ETH">Ethereum · ETH</option><option value="NEAR">NEAR</option><option value="OURO">Ouro</option></select></label>
 <div class="seg" id="c-ty" role="group" aria-label="Tipo de gráfico"><button type="button" data-v="line" aria-pressed="true"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 10 5 5l3 3 7-7"/></svg>Linha</button><button type="button" data-v="candle"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M4 1v10M11 2v9"/><rect x="2.5" y="3" width="3" height="5"/><rect x="9.5" y="4" width="3" height="4"/></svg>Candles</button></div></div>
-<div class="seg" id="c-tf" role="group" aria-label="Tempo gráfico"><button type="button" data-v="1">1m</button><button type="button" data-v="5">5m</button><button type="button" data-v="15">15m</button><button type="button" data-v="60" aria-pressed="true">1h</button><button type="button" data-v="240">4h</button><button type="button" data-v="1440">1D</button><button type="button" data-v="10080">1S</button></div>
+<label class="sel"><span>Tempo</span><select id="c-tf" aria-label="Tempo gráfico"><option value="1">1 minuto</option><option value="5">5 minutos</option><option value="15">15 minutos</option><option value="60" selected>1 hora</option><option value="240">4 horas</option><option value="1440">1 dia</option><option value="10080">1 semana</option></select></label>
 
 </div>
 <canvas id="spark" role="img" aria-label="Gráfico simulado do preço do Bitcoin"></canvas><div class="sph" id="sph" aria-hidden="true"></div>
@@ -1467,10 +1466,9 @@ function openTopic(id){document.getElementById('duo').classList.add('alt');
   backBtn.hidden=false;stage.setAttribute('aria-label','Gráfico: '+t.title+'. '+t.sub);
 }
 function closeTopic(){document.getElementById('duo').classList.remove('alt');mdir=-1;cur=null;ser.contentWindow.postMessage({t:'agent'},'*');overlay.classList.remove('on');document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed','false'));backBtn.hidden=true;if(RM.matches){morph=0;cur=null;}}
-{const duo=document.getElementById('duo'),sc=document.getElementById('scol'),ph=document.getElementById('sph');
- const place=()=>{if(innerWidth>700){if(sc.style.width)sc.removeAttribute('style');return;}const d=duo.getBoundingClientRect(),r=ph.getBoundingClientRect();
-   const st={left:(r.left-d.left)+'px',top:(r.top-d.top)+'px',width:r.width+'px',height:r.height+'px'};for(const k in st)if(sc.style[k]!==st[k])sc.style[k]=st[k];};
- addEventListener('resize',place);document.getElementById('slides').addEventListener('scroll',place,{passive:true});setInterval(place,700);place();}
+{const duo=document.getElementById('duo'),sc=document.getElementById('scol'),ph=document.getElementById('sph'),dk=document.getElementById('deck');
+ const mount=()=>{const m=innerWidth<=700;if(m&&sc.parentNode!==ph)ph.appendChild(sc);else if(!m&&sc.parentNode!==duo)dk.after(sc);};
+ addEventListener('resize',mount);mount();}
 /* no celular, quando o carrossel sai do gráfico de preço para um tema, o tema usa a largura toda; ao voltar ao gráfico, o Spectral volta a ser o agente */
 {const lv=document.querySelector('.live.slide'),duo=document.getElementById('duo');if(lv&&window.IntersectionObserver)new IntersectionObserver(es=>es.forEach(e=>{const on=e.intersectionRatio>.5;duo.classList.toggle('fora',!on);if(on&&cur&&innerWidth<=700)closeTopic();}),{root:document.getElementById('slides'),threshold:[0,.5,1]}).observe(lv);}
 document.querySelectorAll('.topic').forEach(b=>b.addEventListener('click',()=>{if(cur===b.dataset.id&&mdir===1){closeTopic();return;}deck.show(b.dataset.id);if(innerWidth<900||document.getElementById('duo').getBoundingClientRect().top<0)document.getElementById('duo').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});openTopic(b.dataset.id);}));
@@ -1923,7 +1921,7 @@ const zoneOf=v=>v<40?['Aguarde','#ff5d6c']:v<=60?['Neutro','#f2c14e']:['Compre',
 (function(){const press=(g,b)=>g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
   const tf=document.getElementById('c-tf'),ty=document.getElementById('c-ty');
   document.getElementById('c-asset').addEventListener('change',e=>{AS=e.target.value;useSeries();});
-  tf.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TF=+b.dataset.v;press(tf,b);useSeries();});
+  tf.addEventListener('change',()=>{TF=+tf.value;useSeries();});tf.value=String(TF);
   ty.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TYPE=b.dataset.v;press(ty,b);useSeries();});
 })();
 </script>
