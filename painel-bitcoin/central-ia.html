@@ -254,7 +254,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
   .bx table.stack thead{display:none}.bx .stack tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 2px;border-top:1px solid rgba(29,42,72,.8)}
   .bx .stack td{border:0;padding:2px 4px;white-space:normal}.bx .stack td.n{text-align:left}.bx .stack td::before{content:attr(data-l);display:block;font-family:var(--mono);font-size:10px;color:var(--muted)}
   .bx .stack td.empty{grid-column:1/-1}.bx .stack td.empty::before{content:none}}
-.bt-b{margin-top:6px}.bt-i{font-size:20px;width:26px;text-align:center}
+.bt-b{margin-top:6px}.bt-w{grid-column:1/-1;margin-top:0;min-height:52px;font-size:13.5px;padding:8px 14px}.bt-w b{font-size:14.5px}.bt-i{font-size:20px;width:26px;text-align:center}
 .nx{padding:18px 20px 20px}#nw{max-width:min(600px,94vw);max-height:88vh;width:100%;padding:0;border:1px solid rgba(255,181,71,.55);border-radius:14px;background:#0a1222;color:var(--fg);box-shadow:0 0 60px rgba(255,181,71,.15)}#nw::backdrop{background:rgba(2,5,12,.8)}
 .nx .k{margin:0;font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center}.nx .ch{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--bg);background:var(--amber);border-radius:3px;padding:1px 6px}
 .nx .ch.k-rumor{background:#c38bff}.nx .ch.k-agenda{background:#4fc3ff}.nx h2{margin:8px 0 12px;font-family:var(--display);font-size:clamp(19px,3vw,24px);line-height:1.25}
@@ -326,10 +326,10 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 .duo #spark{grid-column:1/-1;grid-row:2;height:250px}
 .scol{display:flex;flex-direction:column;gap:8px;min-width:0}
 .duo .stage{flex:1;min-height:340px}
-.sbt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sbt{display:grid;grid-template-columns:1fr;gap:8px}
 .sbt button{min-height:44px;font:600 13.5px var(--mono);color:var(--accent);background:rgba(12,20,38,.9);border:1px solid var(--accent);border-radius:999px;cursor:pointer;box-shadow:0 0 14px rgba(79,195,255,.25);padding:6px 10px}
 .sbt button:hover{background:rgba(79,195,255,.12)}.sbt button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.sbt #sp-agir{color:#03101f;background:var(--accent)}.sbt button[aria-busy=true]{opacity:.7}
+.sbt button[aria-busy=true]{opacity:.7}
 .agir.solo{border:1px solid var(--line);border-radius:10px;background:rgba(12,20,38,.85);padding:12px 14px;margin-top:0}
 .sres{position:absolute;z-index:4;left:50%;bottom:14px;transform:translateX(-50%);width:min(92%,330px);text-align:center;background:rgba(5,9,19,.92);border:1px solid var(--accent);border-radius:10px;padding:10px 12px;box-shadow:0 0 22px rgba(79,195,255,.3)}
 .sres[hidden]{display:none}.sres b{display:block;font:700 17px var(--display);letter-spacing:.04em}.sres p{margin:4px 0 0;font-size:12px;color:var(--muted)}.sres ul{margin:6px 0 0;padding:0;list-style:none;font:600 12.5px var(--mono);color:var(--fg)}
@@ -398,7 +398,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
   .duo .live .lv{grid-column:1/-1;grid-row:1}
   .duo .tb{grid-column:1/-1;grid-row:2;justify-content:flex-start;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px}
   .duo .tr1{flex-wrap:nowrap;gap:6px}.duo .sel select{max-width:118px}.duo .sel>span{display:none}
-  .duo #spark{grid-column:1;grid-row:3;height:380px}.sph{display:block;grid-column:2;grid-row:3;height:380px;min-width:0}
+  .duo #spark{grid-column:1;grid-row:3;height:380px}.sph{display:block;grid-column:2;grid-row:3;height:380px;min-width:0}.duo .live .bt-w{grid-column:1/-1;grid-row:4}
   .sph .scol{height:100%;gap:6px}
   .duo .stage{min-height:0;flex:1}.sbt{grid-template-columns:1fr;gap:6px}.sbt button{min-height:40px;font-size:12.5px;padding:4px 6px}
   .sbox{max-width:94%;padding:5px 7px}.sbox .h1{font-size:10px}.sbox p{font-size:10.5px}.sbox p.d,.sbox .ev{display:none}
@@ -474,8 +474,9 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 </div>
 <button class="btn" id="back" type="button" hidden>Voltar à IA</button>
 </div>
-<div class="sbt"><button type="button" id="sp-scan"><span aria-hidden="true">◎</span> Escanear</button><button type="button" id="sp-agir">Devo agir agora?</button></div>
+<div class="sbt"><button type="button" id="sp-scan"><span aria-hidden="true">◎</span> Escanear</button></div>
 </div>
+<button type="button" class="ag-rad bt-b bt-w" id="bt-open"><span class="bt-i" aria-hidden="true">🧪</span><span><b>Testar minha estratégia</b><small>Explique sua regra e veja se teria dado lucro, com preços reais desde 2013</small></span></button>
 </div>
 <section class="agir solo" id="agir" aria-label="Termômetro do mercado">
 <h2>Termômetro do mercado <small style="font-weight:400;font-size:11px;color:var(--muted)">· Bitcoin</small></h2>
@@ -487,7 +488,7 @@ h1 b{color:var(--accent);text-shadow:0 0 14px rgba(79,195,255,.7)}
 <canvas class="ag-h" id="ag-h" role="img" aria-label="Nota do termômetro nos últimos 3 minutos"></canvas>
 <div class="ag-ft"><span id="ag-c"></span><button type="button" id="ag-open">Ver os 100 indicadores</button></div>
 <button type="button" class="ag-rad" id="rad-open"><span class="rd" aria-hidden="true"></span><span><b>Radar de fundo e topo</b><small id="rad-sum"></small></span></button>
-<button type="button" class="ag-rad bt-b" id="bt-open"><span class="bt-i" aria-hidden="true">🧪</span><span><b>Testar minha estratégia</b><small>Explique sua regra e veja se teria dado lucro, com preços reais desde 2013</small></span></button>
+
 <button type="button" class="ag-fomo" id="fomo-open" hidden>🧯 <span><b>Euforia no mercado.</b> Antes de comprar, abra o anti-FOMO</span></button>
 <button type="button" class="ag-pan" id="pan-open" hidden>🛟 <span><b>Medo extremo.</b> Antes de vender, abra o modo anti-pânico</span></button>
 </section>
@@ -949,7 +950,7 @@ function abreInd(){const o=document.getElementById('cart-open');if(!o)return;o.c
   if(pw)pw.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});},120);}
 document.getElementById('sp-scan').addEventListener('click',e=>{let tp=null;try{tp=cur;}catch(x){}if(tp)closeTopic();try{deck.show('');}catch(x){}sres.hidden=true;scanT=performance.now();  /* volta ao gráfico de preço para varrer */e.currentTarget.setAttribute('aria-busy','true');
   setTimeout(scanRes,RM.matches?0:SCAN_MS);});
-document.getElementById('sp-agir').addEventListener('click',abreInd);
+
 setInterval(()=>{if(!sres.hidden&&performance.now()-sresT>20000)sres.hidden=true;},1000);
 let studyI=0,studyT0=performance.now(),spW=0,spH=0,lastStudy='';
 const easeO=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3);
@@ -1467,7 +1468,8 @@ function openTopic(id){document.getElementById('duo').classList.add('alt');
 }
 function closeTopic(){document.getElementById('duo').classList.remove('alt');mdir=-1;cur=null;ser.contentWindow.postMessage({t:'agent'},'*');overlay.classList.remove('on');document.querySelectorAll('.topic').forEach(b=>b.setAttribute('aria-pressed','false'));backBtn.hidden=true;if(RM.matches){morph=0;cur=null;}}
 {const duo=document.getElementById('duo'),sc=document.getElementById('scol'),ph=document.getElementById('sph'),dk=document.getElementById('deck');
- const mount=()=>{const m=innerWidth<=700;if(m&&sc.parentNode!==ph)ph.appendChild(sc);else if(!m&&sc.parentNode!==duo)dk.after(sc);};
+ const bw=document.getElementById('bt-open');
+ const mount=()=>{const m=innerWidth<=700;if(m&&sc.parentNode!==ph){ph.appendChild(sc);ph.after(bw);}else if(!m&&sc.parentNode!==duo){dk.after(sc);sc.after(bw);}};
  addEventListener('resize',mount);mount();}
 /* no celular, quando o carrossel sai do gráfico de preço para um tema, o tema usa a largura toda; ao voltar ao gráfico, o Spectral volta a ser o agente */
 {const lv=document.querySelector('.live.slide'),duo=document.getElementById('duo');if(lv&&window.IntersectionObserver)new IntersectionObserver(es=>es.forEach(e=>{const on=e.intersectionRatio>.5;duo.classList.toggle('fora',!on);if(on&&cur&&innerWidth<=700)closeTopic();}),{root:document.getElementById('slides'),threshold:[0,.5,1]}).observe(lv);}
